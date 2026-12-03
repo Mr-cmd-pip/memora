@@ -1,0 +1,14 @@
+# Never send secrets or local databases into the image build.
+.env
+.env.*
+!.env.example
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+node_modules
+.next
+coverage
+.git
+.DS_Store
+npm-debug.log*

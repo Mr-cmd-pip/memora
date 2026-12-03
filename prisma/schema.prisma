@@ -1,0 +1,512 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  username      String         @unique
+  name          String
+  bio           String         @default("")
+  passwordHash  String
+  /// Profile picture bytes (resized client-side), served from /avatars/[userId].
+  avatar        Bytes?
+  avatarType    String?
+  avatarVersion Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sessions      Session[]
+  notes         Note[]
+  decks         Deck[]
+  studySessions StudySession[]
+  noteLikes     NoteLike[]
+  deckLikes     DeckLike[]
+  noteSaves     NoteSave[]
+  deckSaves     DeckSave[]
+  reports       Report[]
+  copiedDecks   Deck[]         @relation("DeckSourceAuthor")
+  cardSchedules CardSchedule[]
+  reviewLogs    ReviewLog[]
+  documents     Document[]
+  collections   Collection[]
+  jobs          Job[]
+  aiCache       AiCache[]
+  summaries     NoteSummary[]
+  aiUsage       AiUsage[]
+}
+
+model Session {
+  id        String   @id // sha256 of the cookie token
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Note {
+  id          String        @id @default(cuid())
+  userId      String
+  title       String        @default("")
+  description String        @default("")
+  subject     String        @default("")
+  category    String        @default("")
+  content     String        @default("")
+  /// First 600 characters of content, kept in sync on save, so lists never load full notes.
+  excerpt      String   @default("")
+  isDraft     Boolean       @default(true)
+  /// "PRIVATE" | "PUBLIC"
+  visibility  String        @default("PRIVATE")
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tags        NoteTag[]
+  likes       NoteLike[]
+  saves       NoteSave[]
+  views       NoteView[]
+  reports     Report[]
+  summaries   NoteSummary[]
+
+  @@index([userId, updatedAt])
+  @@index([userId, subject])
+  @@index([visibility, publishedAt])
+}
+
+model Tag {
+  id    String    @id @default(cuid())
+  name  String    @unique
+  notes NoteTag[]
+  decks DeckTag[]
+}
+
+model DeckTag {
+  deckId String
+  tagId  String
+  deck   Deck   @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([deckId, tagId])
+  @@index([tagId])
+}
+
+model NoteTag {
+  noteId String
+  tagId  String
+  note   Note   @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, tagId])
+  @@index([tagId])
+}
+
+model Deck {
+  id               String         @id @default(cuid())
+  userId           String
+  title            String
+  description      String         @default("")
+  subject          String         @default("")
+  category         String         @default("")
+  /// "PRIVATE" | "PUBLIC"
+  visibility       String         @default("PRIVATE")
+  publishedAt      DateTime?
+  /// When the owner last studied it (other users' study never touches this).
+  lastStudiedAt    DateTime?
+  /// Attribution for decks duplicated from a public deck. Snapshots survive deletion of the original.
+  sourceDeckId     String?
+  sourceAuthorId   String?
+  sourceTitle      String?
+  sourceAuthorName String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceDeck       Deck?          @relation("DeckCopies", fields: [sourceDeckId], references: [id], onDelete: SetNull)
+  copies           Deck[]         @relation("DeckCopies")
+  sourceAuthor     User?          @relation("DeckSourceAuthor", fields: [sourceAuthorId], references: [id], onDelete: SetNull)
+  cards            Card[]
+  studySessions    StudySession[]
+  tags             DeckTag[]
+  likes            DeckLike[]
+  saves            DeckSave[]
+  views            DeckView[]
+  reports          Report[]
+
+  @@index([userId, updatedAt])
+  @@index([userId, lastStudiedAt])
+  @@index([visibility, publishedAt])
+  @@index([sourceDeckId])
+  @@index([sourceAuthorId])
+}
+
+model Card {
+  id          String         @id @default(cuid())
+  deckId      String
+  question    String
+  answer      String
+  position    Int
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  deck        Deck           @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  /// Created by AI generation (always reviewed and approved by the user before saving).
+  aiGenerated Boolean        @default(false)
+  /// For AI cards: where the card came from, e.g. "Biology/cells.pdf · p. 4".
+  source      String         @default("")
+  topic       String         @default("")
+  /// easy | medium | hard (AI cards only).
+  difficulty  String         @default("")
+  results     CardResult[]
+  schedules   CardSchedule[]
+  reviewLogs  ReviewLog[]
+
+  @@index([deckId, position])
+}
+
+model StudySession {
+  id            String       @id @default(cuid())
+  userId        String
+  /// Null once the deck is deleted; the session (and the studier's stats) are kept.
+  deckId        String?
+  /// Snapshot so history still reads well if the deck is deleted.
+  deckTitle     String       @default("")
+  totalCards    Int
+  knownCount    Int
+  practiceCount Int
+  durationSec   Int          @default(0)
+  /// "flashcard" | "random" | "review" | "difficult"
+  mode          String       @default("flashcard")
+  completedAt   DateTime     @default(now())
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deck          Deck?        @relation(fields: [deckId], references: [id], onDelete: SetNull)
+  results       CardResult[]
+
+  @@index([userId, completedAt])
+  @@index([deckId])
+}
+
+model CardResult {
+  id        String       @id @default(cuid())
+  sessionId String
+  cardId    String
+  known     Boolean
+  session   StudySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  card      Card         @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([cardId])
+}
+
+model NoteLike {
+  userId    String
+  noteId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noteId])
+  @@index([noteId, createdAt])
+}
+
+model DeckLike {
+  userId    String
+  deckId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deck      Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  @@id([userId, deckId])
+  @@index([deckId, createdAt])
+}
+
+model NoteSave {
+  userId    String
+  noteId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noteId])
+  @@index([noteId, createdAt])
+}
+
+model DeckSave {
+  userId    String
+  deckId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deck      Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  @@id([userId, deckId])
+  @@index([deckId, createdAt])
+}
+
+/// One row per viewer per item per day. viewerKey is the user id, or a hash of IP + user agent.
+model NoteView {
+  id        String   @id @default(cuid())
+  noteId    String
+  viewerKey String
+  day       String
+  createdAt DateTime @default(now())
+  note      Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@unique([noteId, viewerKey, day])
+  @@index([noteId, createdAt])
+}
+
+model DeckView {
+  id        String   @id @default(cuid())
+  deckId    String
+  viewerKey String
+  day       String
+  createdAt DateTime @default(now())
+  deck      Deck     @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  @@unique([deckId, viewerKey, day])
+  @@index([deckId, createdAt])
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  reporterId String
+  noteId     String?
+  deckId     String?
+  /// "spam" | "inappropriate" | "misleading" | "copyright" | "other"
+  reason     String
+  details    String   @default("")
+  /// "OPEN" | "REVIEWED" | "DISMISSED"
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+  reporter   User     @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  note       Note?    @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  deck       Deck?    @relation(fields: [deckId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, noteId])
+  @@unique([reporterId, deckId])
+  @@index([status])
+  @@index([noteId])
+  @@index([deckId])
+}
+
+/// Spaced-repetition state for one user and one card (SM-2 style).
+model CardSchedule {
+  userId         String
+  cardId         String
+  easeFactor     Float     @default(2.5)
+  intervalDays   Float     @default(0)
+  repetitions    Int       @default(0)
+  lapses         Int       @default(0)
+  reviewCount    Int       @default(0)
+  correctCount   Int       @default(0)
+  lastRating     Int?
+  dueAt          DateTime  @default(now())
+  lastReviewedAt DateTime?
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card           Card      @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@id([userId, cardId])
+  @@index([userId, dueAt])
+  @@index([cardId])
+}
+
+/// Every individual card rating a user makes. Rating: 1 Again, 2 Hard, 3 Good, 4 Easy.
+model ReviewLog {
+  id           String   @id @default(cuid())
+  userId       String
+  cardId       String?
+  rating       Int
+  correct      Boolean
+  mode         String
+  intervalDays Float
+  reviewedAt   DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Kept (with cardId null) if the card's owner later deletes the card.
+  card         Card?    @relation(fields: [cardId], references: [id], onDelete: SetNull)
+
+  @@index([userId, reviewedAt])
+  @@index([cardId])
+}
+
+/// An uploaded PDF/TXT. Only the extracted text is kept, one entry per page (JSON array of strings).
+model Document {
+  id        String        @id @default(cuid())
+  userId    String
+  filename  String
+  mimeType  String
+  sizeBytes Int
+  pageCount Int
+  charCount Int
+  pages     String
+  createdAt DateTime      @default(now())
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  summaries NoteSummary[]
+  /// Set for files uploaded through the multi-file / archive uploader.
+  collectionId String?
+  collection   Collection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  /// Original path inside the upload, e.g. "Biology/Week 1/cells.pdf" (display only; never a filesystem path).
+  path         String      @default("")
+  /// SHA-256 of the original file bytes, for duplicate detection and caching.
+  sha256       String      @default("")
+  /// ready | skipped | failed | duplicate. Only "ready" documents have text.
+  status       String      @default("ready")
+  statusReason String      @default("")
+  /// Detected format, e.g. pdf, docx, png.
+  format       String      @default("")
+  /// Text came from OCR.
+  ocr          Boolean     @default(false)
+  /// Prepared, token-aware chunks (JSON) and the pipeline version that made them.
+  chunks       String      @default("[]")
+  prepVersion  Int         @default(0)
+  duplicateOf  String      @default("")
+
+  @@index([userId, createdAt])
+  @@index([userId, sha256])
+  @@index([collectionId])
+}
+
+/// A saved AI summary. The source note or document is never modified.
+model NoteSummary {
+  id          String    @id @default(cuid())
+  userId      String
+  noteId      String?
+  documentId  String?
+  sourceTitle String
+  summary     String
+  /// JSON: string[]
+  keyPoints   String    @default("[]")
+  /// JSON: { term: string, definition: string }[]
+  keyTerms    String    @default("[]")
+  createdAt   DateTime  @default(now())
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  note        Note?     @relation(fields: [noteId], references: [id], onDelete: SetNull)
+  document    Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([noteId])
+  @@index([documentId])
+}
+
+/// One row per AI request, for per-user processing limits and cost visibility.
+model AiUsage {
+  id           String   @id @default(cuid())
+  userId       String
+  kind         String
+  status       String   @default("pending")
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  /// openai | gemini | anthropic | cache
+  provider     String   @default("anthropic")
+  model        String   @default("")
+  mode         String   @default("")
+  /// Estimated from configured prices, not billed amounts.
+  costUsd      Float    @default(0)
+  /// Served by the fallback provider after the primary failed.
+  fallback     Boolean  @default(false)
+  /// Served from the cache (no provider call); tokensSaved estimates what it avoided.
+  cached       Boolean  @default(false)
+  tokensSaved  Int      @default(0)
+  errorKind    String   @default("")
+  latencyMs    Int      @default(0)
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@index([provider, createdAt])
+}
+
+/// Admin-editable AI settings (JSON values). API keys are never stored here: they come from the environment.
+model AiSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+  updatedBy String   @default("")
+}
+
+/// Provider events for the admin dashboard: auth failures, quota exhaustion, outages, fallbacks, key rotations, tests.
+model AiEvent {
+  id        String   @id @default(cuid())
+  provider  String
+  kind      String
+  message   String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([provider, kind, createdAt])
+}
+
+/// Per-user cache of AI results, keyed by content hash and settings (never by provider), so
+/// identical requests are not sent twice. Private: only ever read for the same user.
+model AiCache {
+  id           String   @id @default(cuid())
+  userId       String
+  key          String
+  kind         String
+  /// Hash of the source chunk, so entries can be removed when the document is deleted.
+  chunkHash    String   @default("")
+  result       String
+  provider     String
+  model        String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  hits         Int      @default(0)
+  createdAt    DateTime @default(now())
+  lastUsedAt   DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, key])
+  @@index([userId, chunkHash])
+  @@index([lastUsedAt])
+}
+
+/// A set of uploaded files (one upload session, possibly containing archives).
+model Collection {
+  id        String     @id @default(cuid())
+  userId    String
+  title     String
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documents Document[]
+  jobs      Job[]
+
+  @@index([userId, createdAt])
+}
+
+/// Background job (file extraction or AI generation). Persisted so it survives restarts and can resume.
+model Job {
+  id              String      @id @default(cuid())
+  userId          String
+  collectionId    String?
+  /// extract | generate
+  kind            String
+  /// queued | running | done | failed | canceled
+  status          String      @default("queued")
+  stage           String      @default("")
+  total           Int         @default(0)
+  done            Int         @default(0)
+  payload         String      @default("{}")
+  /// Resumable progress (e.g. finished generation batches).
+  state           String      @default("{}")
+  result          String      @default("{}")
+  error           String      @default("")
+  dedupeKey       String      @default("")
+  attempts        Int         @default(0)
+  cancelRequested Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection      Collection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([userId, dedupeKey])
+  @@index([collectionId])
+}

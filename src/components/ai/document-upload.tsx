@@ -1,0 +1,139 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import { CheckCircle2, FileUp, XCircle } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
+
+const MAX_BYTES = 10 * 1024 * 1024;
+
+type Status =
+  | { state: "idle" }
+  | { state: "uploading"; name: string; pct: number }
+  | { state: "processing"; name: string }
+  | { state: "done"; name: string; pages: number; chars: number }
+  | { state: "error"; message: string };
+
+/** Pre-checks run in the browser for quick feedback; the server validates everything again. */
+function precheck(file: File) {
+  const ext = file.name.toLowerCase().split(".").pop();
+  if (ext !== "pdf" && ext !== "txt") return "Only PDF and TXT files are supported.";
+  if (file.size === 0) return "The file is empty.";
+  if (file.size > MAX_BYTES) return `Files can be up to 10 MB (this one is ${(file.size / 1024 / 1024).toFixed(1)} MB).`;
+  return null;
+}
+
+export function DocumentUpload() {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<Status>({ state: "idle" });
+  const [dragging, setDragging] = useState(false);
+  const busy = status.state === "uploading" || status.state === "processing";
+
+  function upload(file: File) {
+    const problem = precheck(file);
+    if (problem) return setStatus({ state: "error", message: problem });
+
+    const body = new FormData();
+    body.append("file", file);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/documents");
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      const pct = Math.round((e.loaded / e.total) * 100);
+      setStatus(pct >= 100 ? { state: "processing", name: file.name } : { state: "uploading", name: file.name, pct });
+    };
+    xhr.upload.onload = () => setStatus({ state: "processing", name: file.name });
+    xhr.onload = () => {
+      const res = xhr.response as { ok: boolean; id?: string; error?: string; pageCount?: number; charCount?: number } | null;
+      if (xhr.status === 200 && res?.ok && res.id) {
+        setStatus({ state: "done", name: file.name, pages: res.pageCount ?? 0, chars: res.charCount ?? 0 });
+        router.push(`/ai/documents/${res.id}`);
+      } else {
+        setStatus({ state: "error", message: res?.error ?? `Upload failed (${xhr.status}). Try again.` });
+      }
+    };
+    xhr.onerror = () => setStatus({ state: "error", message: "Upload failed. Check your connection and try again." });
+    xhr.ontimeout = () => setStatus({ state: "error", message: "The upload timed out. Try a smaller file." });
+    xhr.timeout = 120_000;
+    setStatus({ state: "uploading", name: file.name, pct: 0 });
+    xhr.send(body);
+  }
+
+  return (
+    <div>
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (!busy) setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const file = e.dataTransfer.files[0];
+          if (file && !busy) upload(file);
+        }}
+        className={cn(
+          "flex flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors",
+          dragging ? "border-accent bg-accent-soft/40" : "border-line bg-surface",
+        )}
+      >
+        <FileUp className="mb-2 h-6 w-6 text-accent" aria-hidden />
+        <p className="font-medium">Drop a PDF or TXT file here</p>
+        <p className="mt-0.5 text-xs text-muted">Up to 10 MB · PDFs up to 300 pages · text-based PDFs (no scans)</p>
+        <label
+          className={cn(
+            "mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover",
+            "focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+            busy && "pointer-events-none opacity-60",
+          )}
+        >
+          Choose file
+          <input
+            ref={input}
+            type="file"
+            accept=".pdf,.txt,application/pdf,text/plain"
+            className="sr-only"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) upload(file);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      </div>
+
+      <div className="mt-3 min-h-6 text-sm" role="status" aria-live="polite">
+        {status.state === "uploading" && (
+          <div>
+            <p className="flex items-center gap-2 text-muted">
+              <Spinner className="h-4 w-4" /> Uploading {status.name}… {status.pct}%
+            </p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200">
+              <div className="h-full bg-accent transition-[width]" style={{ width: `${status.pct}%` }} />
+            </div>
+          </div>
+        )}
+        {status.state === "processing" && (
+          <p className="flex items-center gap-2 text-muted">
+            <Spinner className="h-4 w-4" /> Extracting text from {status.name}…
+          </p>
+        )}
+        {status.state === "done" && (
+          <p className="flex items-center gap-2 text-emerald-700">
+            <CheckCircle2 className="h-4 w-4" aria-hidden /> Extracted {status.chars.toLocaleString("en-US")} characters. Opening…
+          </p>
+        )}
+        {status.state === "error" && (
+          <p className="flex items-start gap-2 text-red-600" role="alert">
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {status.message}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

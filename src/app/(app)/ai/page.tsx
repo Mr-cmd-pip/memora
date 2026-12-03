@@ -1,0 +1,161 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BookOpenText, FileText, NotebookPen, ShieldCheck, Sparkles } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { LIMITS, remainingThisHour } from "@/lib/ai";
+import { Card, EmptyState, PageHeader } from "@/components/ui/card";
+import { ButtonLink } from "@/components/ui/button";
+import { DocumentUpload } from "@/components/ai/document-upload";
+import { DeleteAiItemButton } from "@/components/ai/delete-buttons";
+import { pluralize, timeAgo } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "AI Studio" };
+
+export default async function AiStudioPage() {
+  const user = await requireUser();
+  const [documents, summaries, notes, remaining] = await Promise.all([
+    db.document.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, filename: true, mimeType: true, pageCount: true, charCount: true, createdAt: true },
+    }),
+    db.noteSummary.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+      select: { id: true, sourceTitle: true, summary: true, createdAt: true, noteId: true, documentId: true },
+    }),
+    db.note.findMany({
+      where: { userId: user.id, content: { not: "" } },
+      orderBy: { updatedAt: "desc" },
+      take: 6,
+      select: { id: true, title: true, subject: true, updatedAt: true },
+    }),
+    remainingThisHour(user.id),
+  ]);
+
+  return (
+    <div className="animate-fade-up">
+      <PageHeader
+        title="AI Studio"
+        description="Turn notes and documents into flashcards and summaries. You review everything before it's saved."
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="min-w-0 space-y-8">
+          <section aria-labelledby="upload-heading">
+            <h2 id="upload-heading" className="mb-3 text-lg font-semibold">Upload a document</h2>
+            <DocumentUpload />
+            {documents.length > 0 && (
+              <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
+                {documents.map((d) => (
+                  <li key={d.id} className="flex items-center gap-3 px-4 py-3">
+                    <FileText className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/ai/documents/${d.id}`} className="block truncate font-medium hover:text-accent">
+                        {d.filename}
+                      </Link>
+                      <p className="text-xs text-muted">
+                        {d.mimeType === "application/pdf" ? pluralize(d.pageCount, "page") : "Text file"} ·{" "}
+                        {d.charCount.toLocaleString("en-US")} characters · {timeAgo(d.createdAt)}
+                      </p>
+                    </div>
+                    <ButtonLink href={`/ai/generate?source=document:${d.id}`} size="sm" variant="secondary" className="hidden sm:inline-flex">
+                      Flashcards
+                    </ButtonLink>
+                    <DeleteAiItemButton kind="document" id={d.id} compact />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="notes-heading">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h2 id="notes-heading" className="text-lg font-semibold">From your notes</h2>
+              <Link href="/notes" className="text-sm text-accent hover:underline">All notes</Link>
+            </div>
+            {notes.length === 0 ? (
+              <EmptyState
+                icon={<NotebookPen className="h-5 w-5" />}
+                title="No notes yet"
+                description="Write a note, then generate flashcards or a summary from it. You can also use public notes from Explore."
+                action={<ButtonLink href="/notes/new">New note</ButtonLink>}
+              />
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {notes.map((n) => (
+                  <li key={n.id}>
+                    <Card className="flex h-full flex-col p-4">
+                      <Link href={`/notes/${n.id}`} className="truncate font-medium hover:text-accent">
+                        {n.title || "Untitled note"}
+                      </Link>
+                      <p className="mb-3 text-xs text-muted">
+                        {n.subject || "No subject"} · edited {timeAgo(n.updatedAt)}
+                      </p>
+                      <div className="mt-auto flex gap-2">
+                        <ButtonLink href={`/ai/generate?source=note:${n.id}`} size="sm">
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden /> Flashcards
+                        </ButtonLink>
+                        <ButtonLink href={`/ai/summarize?source=note:${n.id}`} size="sm" variant="secondary">
+                          Summarize
+                        </ButtonLink>
+                      </div>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="summaries-heading">
+            <h2 id="summaries-heading" className="mb-3 text-lg font-semibold">Saved summaries</h2>
+            {summaries.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                Summaries you save appear here. You can create flashcards from any of them.
+              </p>
+            ) : (
+              <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
+                {summaries.map((s) => (
+                  <li key={s.id} className="flex items-center gap-3 px-4 py-3">
+                    <BookOpenText className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/ai/summaries/${s.id}`} className="block truncate font-medium hover:text-accent">
+                        {s.sourceTitle}
+                      </Link>
+                      <p className="truncate text-xs text-muted">
+                        {timeAgo(s.createdAt)} · {s.summary.replace(/[#*_`>]/g, "").slice(0, 120)}
+                      </p>
+                    </div>
+                    <ButtonLink href={`/ai/generate?source=summary:${s.id}`} size="sm" variant="secondary" className="hidden sm:inline-flex">
+                      Flashcards
+                    </ButtonLink>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <aside>
+          <Card className="space-y-3 p-5 text-sm lg:sticky lg:top-6">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <ShieldCheck className="h-4 w-4 text-accent" aria-hidden /> How AI works here
+            </h2>
+            <ul className="list-disc space-y-1.5 pl-4 text-stone-700">
+              <li>Generated cards and summaries are previews until you approve and save them.</li>
+              <li>Nothing AI-generated is ever published automatically. New decks start private.</li>
+              <li>Your original notes and files are never changed.</li>
+              <li>The AI is told to use only your material, but it can still make mistakes. Check answers before you study them.</li>
+              <li>Uploaded files are private. Only their extracted text is kept.</li>
+            </ul>
+            <p className="border-t border-line pt-3 text-xs text-muted">
+              {remaining} of {LIMITS.perHour} AI requests left this hour · {LIMITS.perDay} per day.
+            </p>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}

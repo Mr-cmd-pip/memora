@@ -1,0 +1,111 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Lock, Pencil } from "lucide-react";
+import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { authorSelect, readableNote, recordView, viewerState } from "@/lib/community";
+import { Markdown } from "@/components/markdown";
+import { Badge } from "@/components/ui/card";
+import { ButtonLink } from "@/components/ui/button";
+import { NoteAiActions } from "@/components/ai/note-ai-actions";
+import { AuthorLink } from "@/components/community/author-link";
+import { LikeButton, SaveButton, ViewCount } from "@/components/community/engagement";
+import { ShareButton } from "@/components/community/share-button";
+import { ReportButton } from "@/components/community/report-button";
+import { formatDate } from "@/lib/utils";
+
+async function load(id: string, viewerId?: string) {
+  return db.note.findFirst({
+    where: readableNote(id, viewerId),
+    include: {
+      user: authorSelect,
+      tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
+      _count: { select: { likes: true, saves: true, views: true } },
+    },
+  });
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  const note = await load(id, user?.id);
+  if (!note) return { title: "Not found" };
+  return { title: note.title || "Untitled note", description: note.description || undefined };
+}
+
+export default async function PublicNotePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  const note = await load(id, user?.id);
+  if (!note) notFound();
+
+  const isOwner = note.userId === user?.id;
+  const isPublic = note.visibility === "PUBLIC" && !note.isDraft;
+  await recordView("note", note.id, note.userId, user?.id);
+  const state = await viewerState("note", note.id, user?.id);
+
+  return (
+    <article className="animate-fade-up mx-auto max-w-3xl">
+      {isOwner && !isPublic && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span className="inline-flex items-center gap-2">
+            <Lock className="h-4 w-4" aria-hidden /> Only you can see this note. Publish it to share it.
+          </span>
+          <Link href={`/notes/${note.id}`} className="font-medium underline">Manage visibility</Link>
+        </div>
+      )}
+
+      <header className="border-b border-line pb-6">
+        <div className="flex flex-wrap items-center gap-2">
+          {note.category && (
+            <Link href={`/explore?category=${encodeURIComponent(note.category)}`}><Badge>{note.category}</Badge></Link>
+          )}
+          {note.subject && (
+            <Link href={`/explore?subject=${encodeURIComponent(note.subject)}`}><Badge tone="accent">{note.subject}</Badge></Link>
+          )}
+        </div>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{note.title || "Untitled note"}</h1>
+        {note.description && <p className="mt-3 text-lg text-muted text-pretty">{note.description}</p>}
+
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <AuthorLink author={note.user} size="md" />
+          <span className="text-muted">
+            {note.publishedAt ? <>Published {formatDate(note.publishedAt)}</> : <>Created {formatDate(note.createdAt)}</>}
+            {" · "}Updated {formatDate(note.updatedAt)}
+          </span>
+        </div>
+
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <LikeButton kind="note" id={note.id} initialLiked={state.liked} initialCount={note._count.likes} signedIn={!!user} disabled={!isPublic} />
+          <SaveButton kind="note" id={note.id} initialSaved={state.saved} initialCount={note._count.saves} signedIn={!!user} disabled={!isPublic} />
+          <ViewCount count={note._count.views} />
+          <div className="ml-auto flex gap-2">
+            {isPublic && <ShareButton path={`/n/${note.id}`} title={note.title} />}
+            {isOwner && (
+              <ButtonLink href={`/notes/${note.id}/edit`} variant="secondary">
+                <Pencil className="h-4 w-4" aria-hidden /> Edit
+              </ButtonLink>
+            )}
+          </div>
+        </div>
+        {user && note.content.trim() && <NoteAiActions noteId={note.id} userId={user.id} foreign={!isOwner} />}
+      </header>
+
+      <div className="py-8 text-[1.0625rem]">
+        {note.content.trim() ? <Markdown>{note.content}</Markdown> : <p className="text-muted">This note has no content.</p>}
+      </div>
+
+      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-sm">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted">
+          {note.tags.map(({ tag }) => (
+            <Link key={tag.id} href={`/explore?tag=${encodeURIComponent(tag.name)}`} className="hover:text-accent">
+              #{tag.name}
+            </Link>
+          ))}
+        </div>
+        {!isOwner && isPublic && <ReportButton kind="note" id={note.id} signedIn={!!user} alreadyReported={state.reported} />}
+      </footer>
+    </article>
+  );
+}

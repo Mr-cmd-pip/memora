@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-canvas: #fafaf9;
+  --color-surface: #ffffff;
+  --color-ink: #1c1917;
+  --color-muted: #78716c;
+  --color-line: #e7e5e4;
+  --color-accent: #4f46e5;
+  --color-accent-hover: #4338ca;
+  --color-accent-soft: #eef2ff;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  /* One consistent, visible keyboard focus ring. Components can still override it. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  a, button, [role="button"], input, select, textarea, label, summary {
+    touch-action: manipulation;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Anchor targets aren't hidden behind the sticky header. */
+  [id] {
+    scroll-margin-top: 5rem;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+/* Markdown preview */
+.prose-note {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.prose-note > * + * { margin-top: 0.9em; }
+.prose-note h1 { font-size: 1.6rem; font-weight: 650; line-height: 1.25; margin-top: 1.4em; }
+.prose-note h2 { font-size: 1.3rem; font-weight: 650; line-height: 1.3; margin-top: 1.3em; }
+.prose-note h3 { font-size: 1.1rem; font-weight: 600; margin-top: 1.2em; }
+.prose-note > :first-child { margin-top: 0; }
+.prose-note a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+.prose-note ul { list-style: disc; padding-left: 1.4em; }
+.prose-note ol { list-style: decimal; padding-left: 1.4em; }
+.prose-note li + li { margin-top: 0.25em; }
+.prose-note li > ul, .prose-note li > ol { margin-top: 0.25em; }
+.prose-note blockquote { border-left: 3px solid var(--color-line); padding-left: 1em; color: var(--color-muted); }
+.prose-note code { font-family: var(--font-mono); font-size: 0.88em; background: #f5f5f4; padding: 0.15em 0.35em; border-radius: 4px; }
+.prose-note pre { background: #1c1917; color: #f5f5f4; padding: 1em; border-radius: 10px; overflow-x: auto; font-size: 0.88em; }
+.prose-note pre code { background: none; padding: 0; color: inherit; }
+.prose-note hr { border-color: var(--color-line); }
+.prose-note table { width: 100%; border-collapse: collapse; font-size: 0.95em; display: block; overflow-x: auto; }
+.prose-note th, .prose-note td { border: 1px solid var(--color-line); padding: 0.4em 0.7em; text-align: left; }
+.prose-note th { background: #f5f5f4; font-weight: 600; }
+.prose-note input[type="checkbox"] { margin-right: 0.4em; }
+.prose-note img { max-width: 100%; border-radius: 8px; }
+
+/* Flashcard flip */
+.flip-scene {
+  transition: transform 0.2s ease-out;
+}
+@media (hover: hover) {
+  .flip-scene:hover { transform: translateY(-2px); }
+}
+.flip-card {
+  position: relative;
+  transform-style: preserve-3d;
+  /* Springy, slightly overshooting turn; only transform animates (compositor-friendly). */
+  transition: transform 0.6s cubic-bezier(0.3, 1.25, 0.4, 1);
+  will-change: transform;
+}
+/* Each new card fades in on a wrapper outside the 3D element (see study-session.tsx). */
+.card-enter {
+  /* perspective applies to direct children, so it sits on this wrapper around .flip-card. */
+  perspective: 1400px;
+  animation: card-enter 0.22s ease-out;
+}
+.flip-card[data-flipped="true"] { transform: rotateY(180deg); }
+.flip-card:active { transition-duration: 0.45s; }
+@keyframes card-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back { transform: rotateY(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-card { transition: none; }
+  .card-enter { animation: none; }
+  .flip-scene, .flip-scene:hover { transition: none; transform: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.animate-toast-in { animation: toast-in 0.18s ease-out; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-up { animation: fade-up 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-toast-in, .animate-fade-up { animation: none; }
+}
+
+/* Skeleton shimmer for loading states. */
+@keyframes shimmer {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, #f0efee 25%, #f7f6f5 37%, #f0efee 63%) 0 0 / 300% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; background: #f0efee; }
 }

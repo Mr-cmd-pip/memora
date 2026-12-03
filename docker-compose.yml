@@ -1,0 +1,40 @@
+# Production stack: Cardio behind Caddy (automatic HTTPS via Let's Encrypt).
+# 1. Point your domain's DNS A/AAAA record at this server.
+# 2. Create .env.production next to this file (see DEPLOYMENT.md) with CARDIO_DOMAIN and ANTHROPIC_API_KEY.
+# 3. docker compose --env-file .env.production up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: file:/data/cardio.db
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - cardio-data:/data
+      - ./backups:/backups
+    expose:
+      - "3000"
+    # Exactly one instance: SQLite and the in-memory rate limits assume a single server.
+    deploy:
+      replicas: 1
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CARDIO_DOMAIN: ${CARDIO_DOMAIN:?Set CARDIO_DOMAIN, e.g. cardio.example.com}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  cardio-data:
+  caddy-data:
+  caddy-config:

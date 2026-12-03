@@ -1,0 +1,13 @@
+# Public community pages may be indexed; signed-in areas are private.
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /notes
+Disallow: /decks
+Disallow: /review
+Disallow: /ai
+Disallow: /analytics
+Disallow: /saved
+Disallow: /profile
+Disallow: /settings
+Disallow: /api/

@@ -1,0 +1,149 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { GitFork, Lock, Pencil, Play } from "lucide-react";
+import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { authorSelect, readableDeck, recordView, viewerState } from "@/lib/community";
+import { Badge, Card } from "@/components/ui/card";
+import { ButtonLink } from "@/components/ui/button";
+import { AuthorLink } from "@/components/community/author-link";
+import { LikeButton, SaveButton, ViewCount } from "@/components/community/engagement";
+import { ShareButton } from "@/components/community/share-button";
+import { ReportButton } from "@/components/community/report-button";
+import { DuplicateDeckButton } from "@/components/community/duplicate-deck-button";
+import { formatDate, pluralize } from "@/lib/utils";
+import { deckModeCounts } from "@/lib/review";
+import { StudyModeTabs } from "@/components/study/mode-tabs";
+
+async function load(id: string, viewerId?: string) {
+  return db.deck.findFirst({
+    where: readableDeck(id, viewerId),
+    include: {
+      user: authorSelect,
+      cards: { orderBy: { position: "asc" } },
+      tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
+      sourceAuthor: { select: { username: true } },
+      sourceDeck: { select: { id: true, visibility: true } },
+      _count: { select: { likes: true, saves: true, views: true, copies: true } },
+    },
+  });
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  const deck = await load(id, user?.id);
+  return deck ? { title: deck.title, description: deck.description || undefined } : { title: "Not found" };
+}
+
+export default async function PublicDeckPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const user = await getCurrentUser();
+  const deck = await load(id, user?.id);
+  if (!deck) notFound();
+
+  const isOwner = deck.userId === user?.id;
+  const isPublic = deck.visibility === "PUBLIC";
+  await recordView("deck", deck.id, deck.userId, user?.id);
+  const state = await viewerState("deck", deck.id, user?.id);
+
+  return (
+    <div className="animate-fade-up">
+      {isOwner && !isPublic && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span className="inline-flex items-center gap-2">
+            <Lock className="h-4 w-4" aria-hidden /> Only you can see this deck. Publish it to share it.
+          </span>
+          <Link href={`/decks/${deck.id}`} className="font-medium underline">Manage visibility</Link>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {deck.category && <Link href={`/explore?category=${encodeURIComponent(deck.category)}`}><Badge>{deck.category}</Badge></Link>}
+        {deck.subject && <Link href={`/explore?subject=${encodeURIComponent(deck.subject)}`}><Badge tone="accent">{deck.subject}</Badge></Link>}
+      </div>
+      <h1 className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{deck.title}</h1>
+      {deck.description && <p className="mt-2 max-w-2xl text-muted text-pretty">{deck.description}</p>}
+
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <AuthorLink author={deck.user} size="md" />
+        <span className="text-muted">
+          {pluralize(deck.cards.length, "card")} ·{" "}
+          {deck.publishedAt ? <>Published {formatDate(deck.publishedAt)}</> : <>Created {formatDate(deck.createdAt)}</>}
+          {" · "}Updated {formatDate(deck.updatedAt)}
+          {deck._count.copies > 0 && <> · copied {pluralize(deck._count.copies, "time")}</>}
+        </span>
+      </div>
+
+      {deck.sourceAuthorName && (
+        <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted">
+          <GitFork className="h-3.5 w-3.5" aria-hidden />
+          Based on{" "}
+          {deck.sourceDeck?.visibility === "PUBLIC" ? (
+            <Link href={`/d/${deck.sourceDeck.id}`} className="font-medium text-ink hover:text-accent">“{deck.sourceTitle}”</Link>
+          ) : (
+            <span className="font-medium text-ink">“{deck.sourceTitle}”</span>
+          )}{" "}
+          by{" "}
+          {deck.sourceAuthor ? (
+            <Link href={`/u/${deck.sourceAuthor.username}`} className="hover:text-accent">{deck.sourceAuthorName}</Link>
+          ) : (
+            deck.sourceAuthorName
+          )}
+        </p>
+      )}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        {deck.cards.length > 0 && (
+          <ButtonLink href={`/d/${deck.id}/study`}>
+            <Play className="h-4 w-4" aria-hidden /> Study
+          </ButtonLink>
+        )}
+        {!isOwner && isPublic && <DuplicateDeckButton id={deck.id} signedIn={!!user} />}
+        {isOwner && (
+          <ButtonLink href={`/decks/${deck.id}/edit`} variant="secondary">
+            <Pencil className="h-4 w-4" aria-hidden /> Edit
+          </ButtonLink>
+        )}
+        {isPublic && <ShareButton path={`/d/${deck.id}`} title={deck.title} />}
+        <div className="flex items-center gap-2 sm:ml-auto">
+          <LikeButton kind="deck" id={deck.id} initialLiked={state.liked} initialCount={deck._count.likes} signedIn={!!user} disabled={!isPublic} />
+          <SaveButton kind="deck" id={deck.id} initialSaved={state.saved} initialCount={deck._count.saves} signedIn={!!user} disabled={!isPublic} />
+          <ViewCount count={deck._count.views} />
+        </div>
+      </div>
+
+      {user && deck.cards.length > 0 && (
+        <section className="mt-6" aria-label="Study modes">
+          <StudyModeTabs base={`/d/${deck.id}/study`} counts={await deckModeCounts(user.id, deck.id, deck.cards.length)} />
+          <p className="mt-2 text-xs text-muted">Your progress and review schedule are saved to your account only.</p>
+        </section>
+      )}
+
+      <section className="mt-8" aria-labelledby="preview-heading">
+        <h2 id="preview-heading" className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">Cards</h2>
+        <ol className="space-y-2">
+          {deck.cards.map((card, i) => (
+            <li key={card.id}>
+              <Card className="grid gap-2 p-4 sm:grid-cols-[2rem_1fr_1fr] sm:gap-4">
+                <span className="text-sm text-muted tabular-nums">{i + 1}</span>
+                <p className="font-medium whitespace-pre-wrap">{card.question}</p>
+                <p className="text-stone-600 whitespace-pre-wrap">{card.answer}</p>
+              </Card>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-sm">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted">
+          {deck.tags.map(({ tag }) => (
+            <Link key={tag.id} href={`/explore?tag=${encodeURIComponent(tag.name)}`} className="hover:text-accent">#{tag.name}</Link>
+          ))}
+        </div>
+        {!isOwner && isPublic && <ReportButton kind="deck" id={deck.id} signedIn={!!user} alreadyReported={state.reported} />}
+      </footer>
+    </div>
+  );
+}

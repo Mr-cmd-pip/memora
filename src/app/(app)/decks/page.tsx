@@ -1,0 +1,121 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Layers, Play, Plus } from "lucide-react";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { ButtonLink } from "@/components/ui/button";
+import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/card";
+import { cn, pluralize, timeAgo } from "@/lib/utils";
+
+export const metadata: Metadata = { title: "Flashcards" };
+
+export default async function DecksPage({ searchParams }: { searchParams: Promise<{ subject?: string }> }) {
+  const user = await requireUser();
+  const { subject } = await searchParams;
+
+  const [decks, subjectRows] = await Promise.all([
+    db.deck.findMany({
+      where: { userId: user.id, ...(subject !== undefined ? { subject } : {}) },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        _count: { select: { cards: true } },
+        studySessions: {
+          where: { userId: user.id },
+          orderBy: { completedAt: "desc" },
+          take: 1,
+          select: { knownCount: true, totalCards: true },
+        },
+      },
+    }),
+    db.deck.groupBy({ by: ["subject"], where: { userId: user.id }, _count: { _all: true }, orderBy: { subject: "asc" } }),
+  ]);
+  const total = subjectRows.reduce((n, r) => n + r._count._all, 0);
+
+  return (
+    <>
+      <PageHeader
+        title="Flashcards"
+        description={total ? pluralize(total, "deck") : undefined}
+        actions={
+          <ButtonLink href="/decks/new">
+            <Plus className="h-4 w-4" aria-hidden /> New deck
+          </ButtonLink>
+        }
+      />
+
+      {total === 0 ? (
+        <EmptyState
+          icon={<Layers className="h-5 w-5" />}
+          title="No decks yet"
+          description="Create a deck of question-and-answer cards, then study it in flip-card mode."
+          action={<ButtonLink href="/decks/new"><Plus className="h-4 w-4" aria-hidden /> Create a deck</ButtonLink>}
+        />
+      ) : (
+        <>
+          {subjectRows.length > 1 && (
+            <nav className="-mx-1 mb-6 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Filter by subject">
+              <Chip href="/decks" active={subject === undefined}>All <span className="text-muted">{total}</span></Chip>
+              {subjectRows.map((r) => (
+                <Chip key={r.subject} href={`/decks?subject=${encodeURIComponent(r.subject)}`} active={subject === r.subject}>
+                  {r.subject || "No subject"} <span className="text-muted">{r._count._all}</span>
+                </Chip>
+              ))}
+            </nav>
+          )}
+          {decks.length === 0 ? (
+            <EmptyState title="No decks in this subject" action={<ButtonLink href="/decks" variant="secondary">Show all</ButtonLink>} />
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {decks.map((deck) => {
+                const last = deck.studySessions[0];
+                const score = last ? Math.round((last.knownCount / last.totalCards) * 100) : null;
+                return (
+                  <Card key={deck.id} className="group relative flex flex-col p-4 transition-shadow hover:shadow-md">
+                    {/* Stacked-card edge for a little depth */}
+                    <div aria-hidden className="absolute inset-x-3 -bottom-1.5 -z-10 h-3 rounded-b-xl border border-t-0 border-line bg-stone-50" />
+                    <Link href={`/decks/${deck.id}`} className="after:absolute after:inset-0">
+                      <h3 className="line-clamp-2 font-medium group-hover:text-accent">{deck.title}</h3>
+                    </Link>
+                    {deck.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{deck.description}</p>}
+                    <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs text-muted">
+                      {deck.visibility === "PUBLIC" && <Badge tone="success">Public</Badge>}
+                      {deck.subject && <Badge tone="accent">{deck.subject}</Badge>}
+                      <span>{pluralize(deck._count.cards, "card")}</span>
+                      {score !== null && <span>· last {score}%</span>}
+                      <span className="ml-auto">
+                        {deck.lastStudiedAt ? `Studied ${timeAgo(deck.lastStudiedAt)}` : "Not studied yet"}
+                      </span>
+                    </div>
+                    {deck._count.cards > 0 && (
+                      <Link
+                        href={`/decks/${deck.id}/study`}
+                        className="relative z-10 mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg border border-line py-1.5 text-sm font-medium text-ink hover:border-accent hover:bg-accent-soft hover:text-accent"
+                      >
+                        <Play className="h-3.5 w-3.5" aria-hidden /> Study
+                      </Link>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap",
+        active ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-stone-600 hover:border-stone-300",
+      )}
+    >
+      {children}
+    </Link>
+  );
+}

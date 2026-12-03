@@ -1,0 +1,46 @@
+import Link from "next/link";
+import type { CurrentUser } from "@/lib/auth";
+import { AppShell } from "./app-shell";
+import { ToastProvider } from "@/components/ui/toast";
+import { Logo } from "@/components/logo";
+import { ButtonLink } from "@/components/ui/button";
+import { dueCount } from "@/lib/review";
+
+/** The signed-in app shell, or a light public header for visitors. */
+export async function Shell({ user, children }: { user: CurrentUser | null; children: React.ReactNode }) {
+  if (user) {
+    const due = await dueCount(user.id);
+    return (
+      <ToastProvider>
+        <AppShell
+          user={{ id: user.id, name: user.name, username: user.username, email: user.email, avatarVersion: user.avatarVersion, dueCount: due }}
+        >
+          {children}
+        </AppShell>
+      </ToastProvider>
+    );
+  }
+  return (
+    <ToastProvider>
+      <div className="min-h-dvh">
+        <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
+          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+            <div className="flex items-center gap-5">
+              <Link href="/" aria-label="Cardio home">
+                <Logo />
+              </Link>
+              <Link href="/explore" className="text-sm font-medium text-stone-600 hover:text-ink">
+                Explore
+              </Link>
+            </div>
+            <nav className="flex gap-2">
+              <ButtonLink href="/login" variant="ghost" size="sm">Log in</ButtonLink>
+              <ButtonLink href="/register" size="sm">Sign up</ButtonLink>
+            </nav>
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-6 outline-none sm:px-6 lg:py-10">{children}</main>
+      </div>
+    </ToastProvider>
+  );
+}

@@ -1,0 +1,25 @@
+# Reverse proxy with automatic HTTPS (certificates from Let's Encrypt, renewed automatically).
+{$CARDIO_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	# Uploads are capped at 10 MB by the app; allow a little room for form overhead.
+	request_body {
+		max_size 12MB
+	}
+
+	# Caddy replaces any client-supplied X-Forwarded-For with the real client address,
+	# which the app's rate limiter relies on.
+	reverse_proxy app:3000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
+
+# Redirect www to the bare domain (remove if you don't use www).
+www.{$CARDIO_DOMAIN} {
+	redir https://{$CARDIO_DOMAIN}{uri} permanent
+}
