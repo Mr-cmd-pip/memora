@@ -17,7 +17,7 @@ import { LandingMotion } from "@/components/landing/landing-motion";
 import { FORWARD, PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = {
-  title: { absolute: "Card.io: notes and flashcards that remind you when to review" },
+  title: { absolute: "Card.io" },
   description:
     "Write notes, turn them into flashcards yourself or with AI Studio, and review each card just before you'd forget it. Free account.",
 };
