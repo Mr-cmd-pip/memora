@@ -8,6 +8,7 @@ import {
   AiError,
   DIFFICULTIES,
   MAX_CARDS,
+  MODES,
   cleanCards,
   generateCards,
   regenerateCard,
@@ -23,6 +24,15 @@ import { limit, retryMessage } from "@/lib/rate-limit";
 
 const MAX_DECK_CARDS = 500;
 
+/** Only known, length-limited fields reach the database. */
+const cardFields = (c: GeneratedCard) => ({
+  question: c.question,
+  answer: c.answer,
+  difficulty: ["easy", "medium", "hard"].includes(c.difficulty ?? "") ? c.difficulty! : "",
+  topic: (c.topic ?? "").slice(0, 80),
+  source: (c.source ?? "").slice(0, 300),
+});
+
 function fail(e: unknown): { ok: false; error: string } {
   if (e instanceof AiError) return { ok: false, error: e.message };
   log.error("ai.action_failed", undefined, e);
@@ -33,13 +43,16 @@ const sourceInput = z.object({
   source: z.string().max(80),
   pageFrom: z.number().int().min(1).max(10_000).optional(),
   pageTo: z.number().int().min(1).max(10_000).optional(),
+  mode: z.enum(MODES).optional(),
 });
 
 async function resolve(userId: string, input: z.infer<typeof sourceInput>) {
   const ref = parseSourceRef(input.source);
   const src = ref ? await loadSource(userId, ref) : null;
   if (!src) throw new AiError("That material wasn't found or you don't have access to it.", "invalid");
-  return { src, text: sourceSlice(src, input.pageFrom, input.pageTo) };
+  const text = sourceSlice(src, input.pageFrom, input.pageTo);
+  const pages = input.pageFrom ? (input.pageTo && input.pageTo !== input.pageFrom ? ` · pp. ${input.pageFrom}–${input.pageTo}` : ` · p. ${input.pageFrom}`) : "";
+  return { src, text, label: `${src.title}${pages}` };
 }
 
 /* ---------- flashcards ---------- */
@@ -53,13 +66,15 @@ const generateInput = sourceInput.extend({
 /** Generate a preview of flashcards. Nothing is saved. */
 export async function generateFlashcards(
   input: z.infer<typeof generateInput>,
-): Promise<ActionResult<{ cards: GeneratedCard[]; note: string; requested: number }>> {
+): Promise<ActionResult<{ cards: GeneratedCard[]; note: string; requested: number; provider: string; cached: boolean; fallback: boolean }>> {
   const user = await requireUser();
   const parsed = generateInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid options" };
   try {
-    const { src, text } = await resolve(user.id, parsed.data);
+    const { src, text, label } = await resolve(user.id, parsed.data);
     const result = await generateCards({
+      mode: parsed.data.mode,
+      sourceLabel: label,
       userId: user.id,
       title: src.title,
       text,
@@ -73,7 +88,13 @@ export async function generateFlashcards(
   }
 }
 
-const cardInput = z.object({ question: z.string().max(1000), answer: z.string().max(2000) });
+const cardInput = z.object({
+  question: z.string().max(1000),
+  answer: z.string().max(2000),
+  difficulty: z.string().max(10).optional(),
+  topic: z.string().max(120).optional(),
+  source: z.string().max(400).optional(),
+});
 
 /** Replace one card in the preview with a new one. Nothing is saved. */
 export async function regenerateFlashcard(
@@ -85,8 +106,10 @@ export async function regenerateFlashcard(
     .safeParse(input);
   if (!parsed.success) return { ok: false, error: "Invalid card" };
   try {
-    const { src, text } = await resolve(user.id, parsed.data);
+    const { src, text, label } = await resolve(user.id, parsed.data);
     const card = await regenerateCard({
+      mode: parsed.data.mode,
+      sourceLabel: label,
       userId: user.id,
       title: src.title,
       text,
@@ -148,7 +171,7 @@ export async function saveGeneratedCards(
         category: target.category,
         visibility: "PRIVATE",
         tags: { create: await tagConnections(["ai-generated"]) },
-        cards: { create: cards.map((c, i) => ({ ...c, position: i, aiGenerated: true })) },
+        cards: { create: cards.map((c, i) => ({ ...cardFields(c), position: i, aiGenerated: true })) },
       },
     });
     revalidatePath("/decks");
@@ -172,7 +195,7 @@ export async function saveGeneratedCards(
   const start = deck.cards.reduce((m, c) => Math.max(m, c.position + 1), 0);
   await db.$transaction([
     db.card.createMany({
-      data: cards.map((c, i) => ({ ...c, deckId: deck.id, position: start + i, aiGenerated: true })),
+      data: cards.map((c, i) => ({ ...cardFields(c), deckId: deck.id, position: start + i, aiGenerated: true })),
     }),
     db.deck.update({ where: { id: deck.id }, data: { updatedAt: new Date() } }),
   ]);
@@ -192,7 +215,7 @@ export async function summarizeSource(input: z.infer<typeof sourceInput>): Promi
   try {
     const { src, text } = await resolve(user.id, parsed.data);
     if (src.kind === "summary") return { ok: false, error: "That's already a summary." };
-    return { ok: true, data: await summarize({ userId: user.id, title: src.title, text }) };
+    return { ok: true, data: await summarize({ userId: user.id, title: src.title, text, mode: parsed.data.mode }) };
   } catch (e) {
     return fail(e);
   }

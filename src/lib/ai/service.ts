@@ -57,6 +57,9 @@ const COOLDOWN_MS: Partial<Record<ProviderErrorKind, number>> = {
   timeout: 60_000,
 };
 
+/** Failures that usually affect one model rather than the whole account. */
+const PER_MODEL = new Set<ProviderErrorKind>(["model_unavailable", "unavailable", "timeout"]);
+
 function circuitKey(provider: ProviderId, model?: string) {
   return model ? `${provider}:${model}` : provider;
 }
@@ -73,8 +76,8 @@ export function providerCircuit(provider: ProviderId, model?: string): Circuit |
 function tripCircuit(err: ProviderError, model: string) {
   const ms = COOLDOWN_MS[err.kind];
   if (!ms) return;
-  // A missing model only blocks that model; everything else blocks the provider.
-  const key = err.kind === "model_unavailable" ? circuitKey(err.provider, model) : circuitKey(err.provider);
+  // Model-specific problems block only that model; account problems block the provider.
+  const key = PER_MODEL.has(err.kind) ? circuitKey(err.provider, model) : circuitKey(err.provider);
   circuits.set(key, { until: Date.now() + ms, kind: err.kind, detail: err.detail });
 }
 
@@ -236,77 +239,85 @@ async function execute<T extends z.ZodType>(opts: RunOptions<T>, settings: AiSet
   try {
     for (const [i, providerId] of configured.entries()) {
       const provider = PROVIDERS[providerId];
-      const model = settings.models[providerId][opts.mode];
       const isFallback = i > 0 || providerId !== settings.primary;
-      const open = providerCircuit(providerId, model);
-      if (open) {
-        // Known to be failing: skip without spending a request (saves quota and time).
-        errors.push(new ProviderError(providerId, open.kind, `skipped: ${open.detail}`));
-        continue;
-      }
-      let attempt = 0;
-      while (true) {
-        const started = Date.now();
-        try {
-          const res = await provider.generate(
-            {
-              system: opts.system,
-              prompt: opts.prompt,
-              schema: opts.schema,
-              schemaName: opts.schemaName,
-              maxOutputTokens: opts.maxOutputTokens,
-              effort: EFFORT[opts.mode],
-              timeoutMs: Math.min(TIMEOUT[opts.mode], Math.max(5000, deadline - Date.now())),
-            },
-            model,
-          );
-          let data = res.data;
-          if (opts.validate) data = opts.validate(data);
-          const cost = estimateCost(settings, model, res.inputTokens, res.outputTokens) ?? 0;
-          await db.aiUsage.create({
-            data: { userId: opts.userId, kind: opts.kind, mode: opts.mode, provider: providerId, model: res.model, status: "ok", inputTokens: res.inputTokens, outputTokens: res.outputTokens, costUsd: cost, fallback: isFallback, latencyMs: Date.now() - started },
-          });
-          if (isFallback) await recordEvent(providerId, "fallback_used", `Served by ${PROVIDER_LABELS[providerId]} after: ${errors.map((e) => `${e.provider} ${e.kind}`).join(", ")}`, 60_000);
-          if (!opts.noCache) {
-            await db.aiCache
-              .upsert({
-                where: { userId_key: { userId: opts.userId, key } },
-                create: { userId: opts.userId, key, kind: opts.kind, chunkHash: opts.chunkHash ?? "", result: JSON.stringify(data), provider: providerId, model: res.model, inputTokens: res.inputTokens, outputTokens: res.outputTokens },
-                update: { result: JSON.stringify(data), provider: providerId, model: res.model, inputTokens: res.inputTokens, outputTokens: res.outputTokens, lastUsedAt: new Date() },
-              })
+      // If the mode's model is overloaded or unavailable, the provider's Economy model is tried
+      // before moving on (overload is often per model, e.g. a busy "flash" while "flash-lite" works).
+      const candidates = [...new Set([settings.models[providerId][opts.mode], settings.models[providerId].economy])];
+      models: for (const [mi, model] of candidates.entries()) {
+        const open = providerCircuit(providerId, model);
+        if (open) {
+          // Known to be failing: skip without spending a request (saves quota and time).
+          errors.push(new ProviderError(providerId, open.kind, `skipped: ${open.detail}`));
+          if (PER_MODEL.has(open.kind) && mi < candidates.length - 1) continue models;
+          break models;
+        }
+        let attempt = 0;
+        while (true) {
+          const started = Date.now();
+          try {
+            const res = await provider.generate(
+              {
+                system: opts.system,
+                prompt: opts.prompt,
+                schema: opts.schema,
+                schemaName: opts.schemaName,
+                maxOutputTokens: opts.maxOutputTokens,
+                effort: EFFORT[opts.mode],
+                timeoutMs: Math.min(TIMEOUT[opts.mode], Math.max(5000, deadline - Date.now())),
+              },
+              model,
+            );
+            let data = res.data;
+            if (opts.validate) data = opts.validate(data);
+            const cost = estimateCost(settings, model, res.inputTokens, res.outputTokens) ?? 0;
+            await db.aiUsage.create({
+              data: { userId: opts.userId, kind: opts.kind, mode: opts.mode, provider: providerId, model: res.model, status: "ok", inputTokens: res.inputTokens, outputTokens: res.outputTokens, costUsd: cost, fallback: isFallback, latencyMs: Date.now() - started },
+            });
+            if (isFallback) await recordEvent(providerId, "fallback_used", `Served by ${PROVIDER_LABELS[providerId]} after: ${errors.map((e) => `${e.provider} ${e.kind}`).join(", ")}`, 60_000);
+            if (!opts.noCache) {
+              await db.aiCache
+                .upsert({
+                  where: { userId_key: { userId: opts.userId, key } },
+                  create: { userId: opts.userId, key, kind: opts.kind, chunkHash: opts.chunkHash ?? "", result: JSON.stringify(data), provider: providerId, model: res.model, inputTokens: res.inputTokens, outputTokens: res.outputTokens },
+                  update: { result: JSON.stringify(data), provider: providerId, model: res.model, inputTokens: res.inputTokens, outputTokens: res.outputTokens, lastUsedAt: new Date() },
+                })
+                .catch(() => {});
+            }
+            return { data, provider: providerId, model: res.model, cached: false, fallback: isFallback, inputTokens: res.inputTokens, outputTokens: res.outputTokens };
+          } catch (raw) {
+            const err = raw instanceof ProviderError ? raw : raw instanceof AiError ? null : new ProviderError(providerId, "malformed", String((raw as Error)?.message ?? raw).slice(0, 200));
+            if (!err) throw raw;
+            errors.push(err);
+            await db.aiUsage
+              .create({ data: { userId: opts.userId, kind: opts.kind, mode: opts.mode, provider: providerId, model, status: `error:${err.kind}`, errorKind: err.kind, fallback: isFallback, latencyMs: Date.now() - started } })
               .catch(() => {});
-          }
-          return { data, provider: providerId, model: res.model, cached: false, fallback: isFallback, inputTokens: res.inputTokens, outputTokens: res.outputTokens };
-        } catch (raw) {
-          const err = raw instanceof ProviderError ? raw : raw instanceof AiError ? null : new ProviderError(providerId, "malformed", String((raw as Error)?.message ?? raw).slice(0, 200));
-          if (!err) throw raw;
-          errors.push(err);
-          await db.aiUsage
-            .create({ data: { userId: opts.userId, kind: opts.kind, mode: opts.mode, provider: providerId, model, status: `error:${err.kind}`, errorKind: err.kind, fallback: isFallback, latencyMs: Date.now() - started } })
-            .catch(() => {});
-          log.warn("ai.provider_error", { provider: providerId, model, kind: err.kind, status: err.status, attempt });
+            log.warn("ai.provider_error", { provider: providerId, model, kind: err.kind, status: err.status, attempt });
 
-          if (err.kind === "auth") {
-            log.error("ai.credential_rejected", { provider: providerId });
-            await recordEvent(providerId, "auth_failed", `${PROVIDER_LABELS[providerId]} rejected its credential (${provider.envVar}). Update it in the deployment environment. ${err.detail}`);
-          } else if (err.kind === "quota") {
-            await recordEvent(providerId, "quota_exhausted", `${PROVIDER_LABELS[providerId]} quota or credits are exhausted. ${err.detail}`);
-          } else if (err.kind === "model_unavailable") {
-            await recordEvent(providerId, "model_unavailable", `Model "${model}" isn't available to this key. Choose another model in the AI dashboard. ${err.detail}`);
-          } else if (err.kind === "unavailable" || err.kind === "timeout") {
-            await recordEvent(providerId, "outage", `${PROVIDER_LABELS[providerId]} ${err.kind}. ${err.detail}`);
-          }
+            if (err.kind === "auth") {
+              log.error("ai.credential_rejected", { provider: providerId });
+              await recordEvent(providerId, "auth_failed", `${PROVIDER_LABELS[providerId]} rejected its credential (${provider.envVar}). Update it in the deployment environment. ${err.detail}`);
+            } else if (err.kind === "quota") {
+              await recordEvent(providerId, "quota_exhausted", `${PROVIDER_LABELS[providerId]} quota or credits are exhausted. ${err.detail}`);
+            } else if (err.kind === "model_unavailable") {
+              await recordEvent(providerId, "model_unavailable", `Model "${model}" isn't available to this key. Choose another model in the AI dashboard. ${err.detail}`);
+            } else if (err.kind === "unavailable" || err.kind === "timeout") {
+              await recordEvent(providerId, "outage", `${PROVIDER_LABELS[providerId]} ${err.kind}. ${err.detail}`);
+            }
 
-          // Content/request problems: never retry or fall back.
-          if (!err.fallback) throw userFacing(err);
-          // Bounded retries with exponential backoff and jitter, within the overall deadline.
-          if (attempt < err.retries && Date.now() < deadline - 10_000) {
-            attempt++;
-            await sleep(Math.min(8000, 1000 * 2 ** (attempt - 1)) + Math.random() * 400);
-            continue;
+            // Content/request problems: never retry or fall back.
+            if (!err.fallback) throw userFacing(err);
+            // Bounded retries with exponential backoff and jitter, within the overall deadline.
+            if (attempt < err.retries && Date.now() < deadline - 10_000) {
+              attempt++;
+              const base = Number(process.env.AI_BACKOFF_BASE_MS) || 1000;
+              await sleep(Math.min(8 * base, base * 2 ** (attempt - 1)) + Math.random() * (base * 0.4));
+              continue;
+            }
+            tripCircuit(err, model);
+            // Per-model problem: try the next model of this provider; otherwise the next provider.
+            if (PER_MODEL.has(err.kind) && mi < candidates.length - 1) continue models;
+            break models;
           }
-          tripCircuit(err, model);
-          break; // next provider
         }
       }
     }

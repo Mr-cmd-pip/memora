@@ -12,10 +12,11 @@ import { CategorySelect } from "@/components/ui/category-select";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { cn, pluralize } from "@/lib/utils";
+import { AiProviderNotice, ModePicker, type AiMode } from "./mode-picker";
 import { PageRange, defaultRange, rangeChars, type Range, type SourceInfo } from "./page-range";
 
 type Difficulty = "easy" | "medium" | "hard";
-type Draft = { key: number; question: string; answer: string; busy?: boolean };
+type Draft = { key: number; question: string; answer: string; difficulty?: string; topic?: string; source?: string; busy?: boolean };
 type DeckOption = { id: string; title: string; visibility: string; cardCount: number };
 
 const COUNTS = [5, 10, 15, 20, 25, 30];
@@ -40,9 +41,10 @@ export function CardGenerator({
   const toast = useToast();
   const [count, setCount] = useState(10);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [mode, setMode] = useState<AiMode>("balanced");
   const [range, setRange] = useState<Range | null>(source.pageChars ? defaultRange(source.pageChars, maxChars) : null);
   // Settings the current preview was generated with (regenerating one card reuses them).
-  const used = useRef<{ difficulty: Difficulty; range: Range | null }>({ difficulty, range });
+  const used = useRef<{ difficulty: Difficulty; range: Range | null; mode: AiMode }>({ difficulty, range, mode });
 
   const [cards, setCards] = useState<Draft[]>([]);
   const [note, setNote] = useState("");
@@ -75,6 +77,7 @@ export function CardGenerator({
       source: source.ref,
       count,
       difficulty,
+      mode,
       ...rangeArgs(range),
       avoid: append ? cards.map((c) => c.question) : undefined,
     }).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Check your connection." }));
@@ -83,12 +86,16 @@ export function CardGenerator({
       setError(res.error);
       return;
     }
-    used.current = { difficulty, range };
+    used.current = { difficulty, range, mode };
     const fresh = res.data.cards.map((c) => ({ ...c, key: nextKey.current++ }));
     setCards(append ? [...cards, ...fresh] : fresh);
     const short = res.data.cards.length < res.data.requested;
     setNote(
-      [short ? `Generated ${res.data.cards.length} of ${res.data.requested} requested cards.` : "", res.data.note]
+      [
+        short ? `Generated ${res.data.cards.length} of ${res.data.requested} requested cards.` : "",
+        res.data.cached ? "Reused your earlier result for this exact material and settings (no AI allowance used)." : "",
+        res.data.note,
+      ]
         .filter(Boolean)
         .join(" "),
     );
@@ -103,8 +110,9 @@ export function CardGenerator({
     const res = await regenerateFlashcard({
       source: source.ref,
       difficulty: used.current.difficulty,
+      mode: used.current.mode,
       ...rangeArgs(used.current.range),
-      card: { question: card.question, answer: card.answer },
+      card: { question: card.question, answer: card.answer, source: card.source },
       others: cards.filter((c) => c.key !== card.key).map((c) => c.question),
     }).catch(() => ({ ok: false as const, error: "Couldn't reach the server." }));
     if (!res.ok) {
@@ -125,7 +133,7 @@ export function CardGenerator({
     setSaving(true);
     const res = await saveGeneratedCards({
       source: source.ref,
-      cards: cards.map(({ question, answer }) => ({ question, answer })),
+      cards: cards.map(({ question, answer, difficulty, topic, source }) => ({ question, answer, difficulty, topic, source })),
       target:
         target === "new"
           ? { kind: "new", title: deckTitle, subject, category }
@@ -203,6 +211,8 @@ export function CardGenerator({
               </div>
             </fieldset>
 
+            <ModePicker value={mode} onChange={setMode} disabled={generating} />
+
             {source.pageChars && range && (
               <PageRange source={source} range={range} onChange={setRange} max={maxChars} disabled={generating} />
             )}
@@ -218,6 +228,7 @@ export function CardGenerator({
               {generating ? "Generating…" : cards.length ? "Generate a new set" : "Generate flashcards"}
             </Button>
             <p className="text-xs text-muted">{remaining} AI requests left this hour.</p>
+            <AiProviderNotice />
           </Card>
         </aside>
 
@@ -273,7 +284,11 @@ export function CardGenerator({
               <li key={c.key}>
                 <Card className={cn("p-4", c.busy && "opacity-60")} aria-busy={c.busy || undefined}>
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-muted">Card {i + 1}</span>
+                    <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-semibold text-muted">
+                      Card {i + 1}
+                      {c.topic && <Badge>{c.topic}</Badge>}
+                      {c.difficulty && <Badge tone="accent">{c.difficulty}</Badge>}
+                    </span>
                     <div className="flex gap-1">
                       <Button
                         variant="ghost"
@@ -324,6 +339,7 @@ export function CardGenerator({
                       />
                     </div>
                   </div>
+                  {c.source && <p className="mt-2 truncate text-xs text-muted">Source: {c.source}</p>}
                 </Card>
               </li>
             ))}

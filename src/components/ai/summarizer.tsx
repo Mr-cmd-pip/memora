@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Pencil, Save, Sparkles, Trash2 } from "lucide-react";
 import { saveSummary, summarizeSource } from "@/actions/ai";
+import { AiProviderNotice, type AiMode } from "./mode-picker";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FormError, Input, Textarea } from "@/components/ui/field";
+import { FormError, Input, Textarea, inputClass } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { Markdown } from "@/components/markdown";
@@ -21,6 +22,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
   const toast = useToast();
   const [range, setRange] = useState<Range | null>(source.pageChars ? defaultRange(source.pageChars, maxChars) : null);
   const [result, setResult] = useState<Result | null>(null);
+  const [mode, setMode] = useState<AiMode>("balanced");
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -35,6 +37,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
     setError("");
     const res = await summarizeSource({
       source: source.ref,
+      mode,
       ...(range ? { pageFrom: range.from, pageTo: range.to } : {}),
     }).catch(() => ({ ok: false as const, error: "Couldn't reach the server. Check your connection." }));
     setLoading(false);
@@ -86,6 +89,14 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
           </p>
         )}
         <div className="flex flex-col items-start gap-1 sm:items-end">
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-muted">Mode</span>
+            <select value={mode} onChange={(e) => setMode(e.target.value as AiMode)} disabled={loading} className={cn(inputClass, "h-9 w-auto")}>
+              <option value="economy">Economy</option>
+              <option value="balanced">Balanced</option>
+              <option value="comprehensive">Comprehensive (more tokens)</option>
+            </select>
+          </label>
           <Button onClick={run} loading={loading} disabled={tooLong || saving}>
             {!loading && <Sparkles className="h-4 w-4" aria-hidden />}
             {loading ? "Summarizing…" : result ? "Summarize again" : "Summarize"}
@@ -93,6 +104,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
           <span className="text-xs text-muted">{remaining} AI requests left this hour</span>
         </div>
       </Card>
+      <AiProviderNotice className="-mt-4 mb-6" />
 
       <FormError message={error} />
 

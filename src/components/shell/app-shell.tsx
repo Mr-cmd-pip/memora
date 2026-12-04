@@ -16,6 +16,7 @@ import {
   Menu,
   Plus,
   Settings,
+  ShieldCheck,
   UserRound,
   X,
 } from "lucide-react";
@@ -24,7 +25,7 @@ import { logout } from "@/actions/auth";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
-export type ShellUser = { id: string; name: string; username: string; email: string; avatarVersion: number; dueCount?: number };
+export type ShellUser = { id: string; name: string; username: string; email: string; avatarVersion: number; dueCount?: number; isAdmin?: boolean };
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -67,7 +68,7 @@ function SidebarContent({ user, onNavigate }: { user: ShellUser; onNavigate?: ()
       </div>
 
       <nav className="mt-5 flex-1 space-y-0.5 px-3" aria-label="Main">
-        {nav.map((item) => {
+        {(user.isAdmin ? [...nav, { href: "/admin/ai", label: "AI Admin", icon: ShieldCheck }] : nav).map((item) => {
           const active =
             pathname === item.href ||
             pathname.startsWith(item.href + "/") ||

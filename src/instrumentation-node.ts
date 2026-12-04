@@ -16,8 +16,11 @@ export async function checkStartup() {
     });
     throw new Error("DATABASE_URL must be an absolute file: path in production (e.g. file:/data/cardio.db).");
   }
-  if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN && !process.env.ANTHROPIC_PROFILE) {
-    log.warn("config.ai_disabled", { hint: "Set ANTHROPIC_API_KEY to enable AI features. Everything else works without it." });
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && !process.env.OPENAI_API_KEY) {
+    log.warn("config.ai_disabled", { hint: "Set GOOGLE_GENERATIVE_AI_API_KEY to enable AI features. Everything else works without it." });
+  }
+  for (const v of Object.keys(process.env)) {
+    if (v.startsWith("NEXT_PUBLIC_") && /KEY|SECRET|TOKEN/i.test(v)) log.warn("config.public_secret", { variable: v, hint: "Secrets must not use the NEXT_PUBLIC_ prefix." });
   }
   // SQLite tuning. WAL lets reads continue during a write and is stored in the database
   // file, so this only needs to succeed once; it's harmless to repeat.

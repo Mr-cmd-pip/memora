@@ -4,7 +4,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
 import { ProviderError, redact, type AiProvider, type StructuredRequest } from "../types";
 
-// Optional third provider (off by default). Uses ANTHROPIC_API_KEY or an `ant auth login` profile.
+// Claude, used as the fallback provider. Credentials: ANTHROPIC_API_KEY (servers), or for local
+// development an `ant auth login` profile with AI_ENABLE_ANTHROPIC="true".
 const ENV = "ANTHROPIC_API_KEY";
 let client: Anthropic | null = null;
 
@@ -13,7 +14,8 @@ function getClient() {
   return client;
 }
 
-const configured = () => !!(process.env[ENV] || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE);
+const configured = () =>
+  !!(process.env[ENV] || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE || process.env.AI_ENABLE_ANTHROPIC === "true");
 
 function classify(e: unknown): ProviderError {
   if (e instanceof ProviderError) return e;
@@ -43,13 +45,13 @@ export const anthropicProvider: AiProvider = {
 
   async generate<T extends z.ZodType>(req: StructuredRequest<T>, model: string) {
     try {
-      const isOpus = model.startsWith("claude-opus");
+      // Server-side refusal fallback: Opus 5.5 and Sonnet 5.5 support the "default" form; Haiku has none.
+      const refusalFallback = /^claude-(opus|sonnet)-5-5/.test(model) || model.startsWith("claude-fable");
       const r = await getClient().beta.messages.parse(
         {
           model,
           max_tokens: req.maxOutputTokens,
-          // Server-side refusal fallback is only requested for Opus (Haiku has none).
-          ...(isOpus ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+          ...(refusalFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
           output_config: { effort: req.effort, format: betaZodOutputFormat(req.schema) },
           system: req.system,
           messages: [{ role: "user", content: req.prompt }],

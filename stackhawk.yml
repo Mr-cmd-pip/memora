@@ -1,0 +1,32 @@
+# HawkScan configuration for Cardio (https://docs.stackhawk.com/hawkscan/configuration/)
+#
+# Assumptions recorded during setup (review these):
+# - Target: the app running locally with `npm run build && npm start` (port 3000).
+#   Override with APP_HOST, e.g. APP_HOST=https://staging.example.com hawk scan
+# - Cardio is a server-rendered Next.js app whose forms use server actions (JavaScript-driven),
+#   so the Ajax spider is on to reach client-side navigation and forms.
+# - No OpenAPI spec: the only JSON routes are /api/health (GET) and /api/documents (POST upload).
+# - Not yet authenticated: most pages sit behind login. Without authentication the scan covers
+#   the public pages (home, login, register, explore, public notes/decks/profiles) only.
+# - Tech flags were set on the StackHawk app directly (Node.js/JavaScript, SQLite, Git, Linux,
+#   macOS); the org plan doesn't allow custom scan policies, so the DEFAULT policy applies.
+app:
+  applicationId: ${APP_ID:7dcd2f0a-f46a-419d-9e5e-94eabedf6725}
+  env: ${APP_ENV:Production}
+  host: ${APP_HOST:http://localhost:3000}
+  excludePaths:
+    # Static build assets: hashed JS/CSS bundles, nothing to attack.
+    - "/_next/static/.*"
+    - "/_next/image.*"
+
+hawk:
+  spider:
+    base: true
+    ajax: true
+    maxDurationMinutes: 5
+
+tags:
+  - name: _STACKHAWK_AGENT
+    value: ${HAWK_AGENT:none}
+  - name: git_origin
+    value: mr-cmd-pip/cardio

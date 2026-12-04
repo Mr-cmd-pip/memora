@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BookOpenText, FileText, NotebookPen, ShieldCheck, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { LIMITS, remainingThisHour } from "@/lib/ai";
+import { usageAllowance } from "@/lib/ai";
 import { Card, EmptyState, PageHeader } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { DocumentUpload } from "@/components/ai/document-upload";
@@ -32,7 +32,7 @@ export default async function AiStudioPage() {
       take: 6,
       select: { id: true, title: true, subject: true, updatedAt: true },
     }),
-    remainingThisHour(user.id),
+    usageAllowance(user.id),
   ]);
 
   return (
@@ -151,7 +151,7 @@ export default async function AiStudioPage() {
               <li>Uploaded files are private. Only their extracted text is kept.</li>
             </ul>
             <p className="border-t border-line pt-3 text-xs text-muted">
-              {remaining} of {LIMITS.perHour} AI requests left this hour · {LIMITS.perDay} per day.
+              {remaining.remaining} of {remaining.perHour} AI requests left this hour · {remaining.perDay} per day.
             </p>
           </Card>
         </aside>

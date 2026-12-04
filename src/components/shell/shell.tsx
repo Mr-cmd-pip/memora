@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { Logo } from "@/components/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { dueCount } from "@/lib/review";
+import { isAdminEmail } from "@/lib/ai/config";
 
 /** The signed-in app shell, or a light public header for visitors. */
 export async function Shell({ user, children }: { user: CurrentUser | null; children: React.ReactNode }) {
@@ -13,7 +14,7 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
     return (
       <ToastProvider>
         <AppShell
-          user={{ id: user.id, name: user.name, username: user.username, email: user.email, avatarVersion: user.avatarVersion, dueCount: due }}
+          user={{ id: user.id, name: user.name, username: user.username, email: user.email, avatarVersion: user.avatarVersion, dueCount: due, isAdmin: isAdminEmail(user.email) }}
         >
           {children}
         </AppShell>

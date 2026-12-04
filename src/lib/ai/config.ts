@@ -9,7 +9,7 @@ import { MODES, PROVIDER_IDS, type Mode, type ProviderId } from "./types";
  * only come from server environment variables.
  */
 
-/** Defaults chosen from models verified available to the configured accounts (see README). */
+/** Defaults chosen from models verified available to the configured Gemini key (see README). */
 const DEFAULT_MODELS: Record<ProviderId, Record<Mode, string>> = {
   openai: { economy: "gpt-5-nano", balanced: "gpt-5-mini", comprehensive: "gpt-5" },
   gemini: { economy: "gemini-3.5-flash-lite", balanced: "gemini-3.5-flash", comprehensive: "gemini-3.8-flash" },
@@ -98,12 +98,14 @@ function envDefaults(): AiSettings {
       if (v) models[p][m] = v;
     }
   }
-  const primary = asProvider(e.AI_PRIMARY_PROVIDER, "openai");
+  // Google Gemini is the primary provider and Anthropic Claude the fallback. A provider without
+  // credentials is skipped automatically. OpenAI remains available as an optional extra.
+  const primary = asProvider(e.AI_PRIMARY_PROVIDER, "gemini");
   return {
     primary,
-    fallback: asProvider(e.AI_FALLBACK_PROVIDER, primary === "gemini" ? "openai" : "gemini"),
+    fallback: asProvider(e.AI_FALLBACK_PROVIDER, primary === "anthropic" ? "gemini" : "anthropic"),
     fallbackEnabled: (e.AI_FALLBACK_ENABLED ?? "true") !== "false",
-    enabled: { openai: true, gemini: true, anthropic: e.AI_ENABLE_ANTHROPIC === "true" },
+    enabled: { openai: !!e.OPENAI_API_KEY, gemini: true, anthropic: true },
     models,
     modesEnabled: { economy: true, balanced: true, comprehensive: true },
     prices: DEFAULT_PRICES,

@@ -50,6 +50,8 @@ function classify(e: unknown): ProviderError {
   if (e instanceof LengthFinishReasonError) return new ProviderError("openai", "too_long", "length");
   if (e instanceof ContentFilterFinishReasonError) return new ProviderError("openai", "refusal", "content_filter");
   if (e instanceof SyntaxError) return new ProviderError("openai", "malformed", "invalid JSON");
+  // The SDK validates parsed output with the zod schema; a mismatch is a malformed response.
+  if ((e as Error)?.name === "ZodError") return new ProviderError("openai", "malformed", "schema mismatch");
   return new ProviderError("openai", "unavailable", redact(String((e as Error)?.message ?? e)));
 }
 
