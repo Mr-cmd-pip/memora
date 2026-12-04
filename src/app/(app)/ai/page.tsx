@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { DocumentUpload } from "@/components/ai/document-upload";
 import { DeleteAiItemButton } from "@/components/ai/delete-buttons";
 import { pluralize, timeAgo } from "@/lib/utils";
+import { ownNote } from "@/lib/community";
 
 export const metadata: Metadata = { title: "AI Studio" };
 
@@ -27,7 +28,7 @@ export default async function AiStudioPage() {
       select: { id: true, sourceTitle: true, summary: true, createdAt: true, noteId: true, documentId: true },
     }),
     db.note.findMany({
-      where: { userId: user.id, content: { not: "" } },
+      where: { ...ownNote(user.id), content: { not: "" } },
       orderBy: { updatedAt: "desc" },
       take: 6,
       select: { id: true, title: true, subject: true, updatedAt: true },

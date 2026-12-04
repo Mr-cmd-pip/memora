@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { PUBLIC_DECK, PUBLIC_NOTE } from "@/lib/community";
+import { PUBLIC_DECK, PUBLIC_NOTE, ownNote } from "@/lib/community";
 import { tagConnections } from "@/lib/tags";
 import { fieldErrors, reportSchema, VISIBILITIES, type ActionResult, type Visibility } from "@/lib/validation";
 import { limit, retryMessage } from "@/lib/rate-limit";
@@ -152,7 +152,7 @@ export async function setVisibility(
   }
 
   if (kind === "note") {
-    const note = await db.note.findFirst({ where: { id, userId: user.id } });
+    const note = await db.note.findFirst({ where: { id, ...ownNote(user.id) } });
     if (!note) return { ok: false, error: "Note not found" };
     if (visibility === "PUBLIC") {
       if (note.isDraft) return { ok: false, error: "Save the note before publishing it" };

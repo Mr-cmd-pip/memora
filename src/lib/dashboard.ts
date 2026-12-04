@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { PUBLIC_DECK, PUBLIC_NOTE } from "./community";
+import { PUBLIC_DECK, PUBLIC_NOTE, ownNote } from "./community";
 import { studyableDeck } from "./review";
 import {
   MASTERED_DAYS,
@@ -93,7 +93,7 @@ export async function getDashboard(userId: string, tz: string) {
     }),
     // Cards in your own decks you've never rated.
     db.card.groupBy({ by: ["deckId"], where: { deck: { userId }, schedules: { none: { userId } } }, _count: { _all: true } }),
-    db.note.count({ where: { userId } }),
+    db.note.count({ where: ownNote(userId) }),
     db.recentOpen.findMany({ where: { userId }, orderBy: { openedAt: "desc" }, take: 24, select: { kind: true, itemId: true, openedAt: true } }),
     db.deckSave.findMany({
       where: { userId, deck: { ...PUBLIC_DECK, userId: { not: userId } } },
@@ -223,14 +223,14 @@ export async function getDashboard(userId: string, tz: string) {
       : [],
     // Recently opened (falls back to recently edited notes and studied decks until there's history).
     openedNotes.length
-      ? db.note.findMany({ where: { id: { in: openedNotes.map((o) => o.itemId) }, OR: [{ userId }, PUBLIC_NOTE] }, select: noteSelect })
-      : db.note.findMany({ where: { userId }, orderBy: { updatedAt: "desc" }, take: RECENT_LIMIT, select: noteSelect }),
+      ? db.note.findMany({ where: { id: { in: openedNotes.map((o) => o.itemId) }, OR: [ownNote(userId), PUBLIC_NOTE] }, select: noteSelect })
+      : db.note.findMany({ where: ownNote(userId), orderBy: { updatedAt: "desc" }, take: RECENT_LIMIT, select: noteSelect }),
     openedDecks.length
       ? db.deck.findMany({ where: { id: { in: openedDecks.map((o) => o.itemId) }, OR: [{ userId }, PUBLIC_DECK] }, select: deckSelect })
       : db.deck.findMany({ where: { userId }, orderBy: [{ lastStudiedAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }], take: RECENT_LIMIT, select: deckSelect }),
     // Nothing of your own to study yet: suggest turning your latest note into cards.
     ownCards === 0 && noteCount > 0
-      ? db.note.findFirst({ where: { userId }, orderBy: { updatedAt: "desc" }, select: { id: true, title: true } })
+      ? db.note.findFirst({ where: ownNote(userId), orderBy: { updatedAt: "desc" }, select: { id: true, title: true } })
       : null,
   ]);
 

@@ -16,7 +16,7 @@ import {
   type GeneratedCard,
   type SummaryResult,
 } from "@/lib/ai";
-import { loadSource, parseSourceRef, sourceSlice } from "@/lib/ai-sources";
+import { loadSource, parseSelection, parseSourceRef, selectionText, sourceSlice } from "@/lib/ai-sources";
 import { tagConnections } from "@/lib/tags";
 import { CATEGORIES, type ActionResult } from "@/lib/validation";
 import { log } from "@/lib/logger";
@@ -44,12 +44,20 @@ const sourceInput = z.object({
   pageFrom: z.number().int().min(1).max(10_000).optional(),
   pageTo: z.number().int().min(1).max(10_000).optional(),
   mode: z.enum(MODES).optional(),
+  /** Generate from part of a note: character offsets into its content, plus a fingerprint. */
+  selection: z.object({ from: z.number().int().min(0), to: z.number().int().min(1), hash: z.string().max(8) }).optional(),
 });
 
 async function resolve(userId: string, input: z.infer<typeof sourceInput>) {
   const ref = parseSourceRef(input.source);
   const src = ref ? await loadSource(userId, ref) : null;
   if (!src) throw new AiError("That material wasn't found or you don't have access to it.", "invalid");
+  if (input.selection) {
+    const sel = parseSelection(input.selection.from, input.selection.to, input.selection.hash);
+    const text = sel ? selectionText(src, sel) : null;
+    if (!text) throw new AiError("The note has changed since you selected that text. Select it again in the editor.", "invalid");
+    return { src, text, label: `${src.title} · selection` };
+  }
   const text = sourceSlice(src, input.pageFrom, input.pageTo);
   const pages = input.pageFrom ? (input.pageTo && input.pageTo !== input.pageFrom ? ` · pp. ${input.pageFrom}–${input.pageTo}` : ` · p. ${input.pageFrom}`) : "";
   return { src, text, label: `${src.title}${pages}` };

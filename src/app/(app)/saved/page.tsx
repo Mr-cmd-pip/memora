@@ -40,7 +40,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
     ...noteSaves.map((s) => ({
       savedAt: s.createdAt,
       item: noteToFeed(s.note),
-      available: (s.note.visibility === "PUBLIC" && !s.note.isDraft) || s.note.userId === user.id,
+      available: !s.note.deletedAt && ((s.note.visibility === "PUBLIC" && !s.note.isDraft) || s.note.userId === user.id),
     })),
     ...deckSaves.map((s) => ({
       savedAt: s.createdAt,

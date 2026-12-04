@@ -4,13 +4,15 @@ import { headers } from "next/headers";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 
-/** Notes anyone may see: public and not a draft. */
-export const PUBLIC_NOTE: Prisma.NoteWhereInput = { visibility: "PUBLIC", isDraft: false };
+/** Notes anyone may see: public, not a draft, and not in the trash. */
+export const PUBLIC_NOTE: Prisma.NoteWhereInput = { visibility: "PUBLIC", isDraft: false, deletedAt: null };
+/** The owner's notes outside the trash. Use this for every own-note query except the Trash view. */
+export const ownNote = (userId: string): Prisma.NoteWhereInput => ({ userId, deletedAt: null });
 export const PUBLIC_DECK: Prisma.DeckWhereInput = { visibility: "PUBLIC" };
 
 /** A note the viewer may read: public, or their own. */
 export function readableNote(id: string, viewerId?: string): Prisma.NoteWhereInput {
-  return { id, OR: viewerId ? [PUBLIC_NOTE, { userId: viewerId }] : [PUBLIC_NOTE] };
+  return { id, OR: viewerId ? [PUBLIC_NOTE, ownNote(viewerId)] : [PUBLIC_NOTE] };
 }
 export function readableDeck(id: string, viewerId?: string): Prisma.DeckWhereInput {
   return { id, OR: viewerId ? [PUBLIC_DECK, { userId: viewerId }] : [PUBLIC_DECK] };

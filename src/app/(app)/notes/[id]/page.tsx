@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, Folder, Pencil } from "lucide-react";
+import { countLabel, wordCount } from "@/lib/note-text";
 import { requireUser } from "@/lib/auth";
 import { getOwnNote } from "@/lib/notes";
 import { ButtonLink } from "@/components/ui/button";
@@ -68,6 +69,12 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           {note.publishedAt && <span>Published {formatDate(note.publishedAt)}</span>}
           <span>Updated {formatDate(note.updatedAt)}</span>
+          <span>{countLabel(wordCount(note.content))}</span>
+          {note.folder && (
+            <Link href={`/notes?folder=${note.folder.id}`} className="inline-flex items-center gap-1 hover:text-accent">
+              <Folder className="h-3.5 w-3.5" aria-hidden /> {note.folder.name}
+            </Link>
+          )}
           {note.tags.map(({ tag }) => (
             <Link key={tag.id} href={`/notes?tag=${encodeURIComponent(tag.name)}`} className="hover:text-accent">
               #{tag.name}
