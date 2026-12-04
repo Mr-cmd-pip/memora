@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...rest }: ComponentProps<"div">) {
@@ -48,24 +49,69 @@ export function PageHeader({
   );
 }
 
-export function EmptyState({
+type StateProps = {
+  icon?: ReactNode;
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+};
+
+function StatePanel({
   icon,
   title,
   description,
   action,
-}: {
-  icon?: ReactNode;
-  title: string;
-  description?: string;
-  action?: ReactNode;
-}) {
+  className,
+  frame,
+  iconClass,
+  headingLevel: H = "h3",
+  role,
+}: StateProps & { frame: string; iconClass: string; headingLevel?: "h1" | "h2" | "h3"; role?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
-      {icon && <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-soft [&_svg]:h-5 [&_svg]:w-5">{icon}</div>}
-      <h3 className="text-base font-semibold text-ink">{title}</h3>
-      {description && <p className="mt-1 max-w-sm text-sm text-muted text-pretty">{description}</p>}
-      {action && <div className="mt-5">{action}</div>}
+    <div role={role} className={cn("flex flex-col items-center justify-center rounded-xl px-6 py-12 text-center", frame, className)}>
+      {icon && (
+        <div className={cn("mb-4 flex h-11 w-11 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5", iconClass)} aria-hidden>
+          {icon}
+        </div>
+      )}
+      <H className="text-base font-semibold text-ink">{title}</H>
+      {description && <div className="mt-1 max-w-sm text-sm text-pretty text-muted">{description}</div>}
+      {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
+  );
+}
+
+/** Nothing here yet: say what goes here and offer the one action that adds it. */
+export function EmptyState(props: StateProps) {
+  return <StatePanel {...props} frame="border border-dashed border-line-strong" iconClass="bg-sunken text-ink-soft" />;
+}
+
+/** Something failed to load or save: say what, and offer a way forward (retry, go back). */
+export function ErrorState({ icon = <AlertTriangle />, headingLevel, ...props }: StateProps & { headingLevel?: "h1" | "h2" | "h3" }) {
+  return (
+    <StatePanel
+      {...props}
+      icon={icon}
+      headingLevel={headingLevel}
+      role="alert"
+      frame="border border-danger-line bg-surface"
+      iconClass="bg-danger-soft text-danger"
+    />
+  );
+}
+
+/** A finished task (a session completed, an email confirmed): confirm it and point to what's next. */
+export function SuccessState({ icon = <CheckCircle2 />, headingLevel, ...props }: StateProps & { headingLevel?: "h1" | "h2" | "h3" }) {
+  return (
+    <StatePanel
+      {...props}
+      icon={icon}
+      headingLevel={headingLevel}
+      role="status"
+      frame="border border-success-line bg-surface"
+      iconClass="bg-success-soft text-success"
+    />
   );
 }
 

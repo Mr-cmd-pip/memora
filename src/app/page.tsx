@@ -1,109 +1,218 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { ButtonLink } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
 import { CardDemo } from "@/components/landing/card-demo";
+import { SiteNav } from "@/components/landing/site-nav";
+import { AppPreview } from "@/components/landing/app-preview";
+import { AiDemo } from "@/components/landing/ai-demo";
+import { ScheduleDemo } from "@/components/landing/schedule-demo";
+import { Faq } from "@/components/landing/faq";
+import { Community, ExploreLink, Features, SectionHeading, Workflow } from "@/components/landing/sections";
+import { RATING_LABELS } from "@/lib/srs";
 
-// The loop the app is built around, in order.
-const steps = [
-  {
-    title: "Write it down",
-    body: "Keep notes in Markdown, sorted by subject and tag. Drafts save as you type.",
-  },
-  {
-    title: "Turn it into cards",
-    body: "Write flashcards yourself, or have AI Studio draft them from a note or a PDF for you to edit.",
-  },
-  {
-    title: "Review when it's due",
-    body: "Each card is scheduled by how sure you were. Shaky ones come back soon, easy ones wait.",
-  },
-];
+export const metadata: Metadata = {
+  title: { absolute: "Card.io: notes and flashcards that remind you when to review" },
+  description:
+    "Write notes, turn them into flashcards yourself or with AI Studio, and review each card just before you'd forget it. Free account.",
+};
+
+const section = "mx-auto w-full max-w-6xl px-4 sm:px-6";
+
+const RATING_EFFECTS = [
+  [1, "You'll see it again in a few minutes, and it starts over."],
+  [2, "It comes back later today."],
+  [3, "The gap grows: a day, then a few days, then longer."],
+  [4, "The gap grows faster, and keeps growing."],
+] as const;
 
 export default async function Home() {
   if (await getCurrentUser()) redirect("/dashboard");
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
-        <Link href="/" aria-label="Cardio home" className="rounded-md">
-          <Logo />
-        </Link>
-        <nav className="flex items-center gap-1 sm:gap-2" aria-label="Site">
-          <ButtonLink href="/explore" variant="ghost" className="max-sm:hidden">
-            Explore
-          </ButtonLink>
-          <ButtonLink href="/login" variant="ghost">
-            Log in
-          </ButtonLink>
-          <ButtonLink href="/register">
-            Sign up
-          </ButtonLink>
-        </nav>
-      </header>
+      <SiteNav />
 
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-8 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-16 lg:pb-24">
+        {/* Hero: what it is, what it does for you, and one thing to do. */}
+        <section
+          aria-labelledby="hero-heading"
+          className={`${section} grid items-center gap-12 pt-10 pb-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-20 lg:pb-24`}
+        >
           <div>
-            <h1 className="max-w-xl font-display text-5xl leading-none font-bold tracking-tight text-ink sm:text-6xl">
-              Study from your own notes.
+            <h1 id="hero-heading" className="max-w-xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
+              Remember what you study.
             </h1>
-            <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft">
-              Cardio keeps your notes and flashcards together, and tells you which cards to review each day so
-              you spend your time on what you&apos;re about to forget.
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-soft">
+              Card.io turns your notes into flashcards, written by you or drafted by AI, and brings each card back just before
+              you&apos;d forget it.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href="/register" size="lg">
                 Create a free account
               </ButtonLink>
-              <ButtonLink href="/explore" size="lg" variant="secondary">
-                Browse shared decks
+              <ButtonLink href="#how" size="lg" variant="secondary">
+                See how it works
               </ButtonLink>
             </div>
+            <p className="mt-4 text-sm text-muted">Your notes stay private unless you choose to publish them.</p>
           </div>
           <div className="flex justify-center lg:justify-end">
             <CardDemo />
           </div>
         </section>
 
-        <section aria-labelledby="how-heading" className="border-t border-line bg-surface">
-          <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
-            <h2 id="how-heading" className="font-display text-2xl font-semibold text-ink sm:text-3xl">
-              How it works
-            </h2>
-            <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-0">
-              {steps.map((s, n) => (
-                <li key={s.title} className="md:border-l md:border-line md:px-8 md:first:border-l-0 md:first:pl-0">
-                  <span className="font-display text-4xl font-bold text-rule" aria-hidden>
-                    {n + 1}
-                  </span>
-                  <h3 className="mt-2 text-lg font-semibold text-ink">{s.title}</h3>
-                  <p className="mt-2 max-w-sm text-ink-soft">{s.body}</p>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-12 max-w-2xl border-t border-line pt-8 text-ink-soft">
-              Made something useful? Publish it. You can also{" "}
-              <Link href="/explore" className="font-medium text-accent underline-offset-2 hover:underline">
-                study decks and notes other people have shared
-              </Link>
-              , and save the ones you want to keep.
+        <section aria-labelledby="preview-heading" className="border-t border-line bg-surface">
+          <div className={`${section} py-16 lg:py-24`}>
+            <SectionHeading id="preview-heading" title="Your notes, your decks, your day's reviews">
+              One place for what you&apos;re learning. The dashboard shows what&apos;s due today, and every note is a click away
+              from becoming cards.
+            </SectionHeading>
+            <div className="mt-10">
+              <AppPreview />
+            </div>
+          </div>
+        </section>
+
+        <section id="how" aria-labelledby="how-heading" className="scroll-mt-20">
+          <div className={`${section} py-16 lg:py-24`}>
+            <SectionHeading id="how-heading" title="How it works">
+              Four steps you repeat all term. Most days it&apos;s only the third: open Card.io and review what&apos;s due.
+            </SectionHeading>
+            <Workflow />
+          </div>
+        </section>
+
+        <section id="ai" aria-labelledby="ai-heading" className="scroll-mt-20 border-t border-line bg-surface">
+          <div className={`${section} py-16 lg:py-24`}>
+            <SectionHeading id="ai-heading" title="AI Studio drafts the cards. You decide what stays.">
+              Point it at a note or a PDF and pick a difficulty. You get draft cards to edit, remove or redo, and nothing is
+              saved until you choose a deck. It can write a summary too.
+            </SectionHeading>
+            <div className="mt-10">
+              <AiDemo />
+            </div>
+            <p className="mt-4 text-sm text-muted">
+              This example uses prepared cards, so nothing is sent anywhere. In the app, AI Studio works from your own notes and
+              files.
             </p>
+          </div>
+        </section>
+
+        <section id="review" aria-labelledby="review-heading" className="scroll-mt-20">
+          <div className={`${section} grid gap-10 py-16 lg:grid-cols-[1fr_1.25fr] lg:gap-16 lg:py-24`}>
+            <div>
+              <SectionHeading id="review-heading" title="Spaced repetition, without the bookkeeping">
+                Reviewing a card as you&apos;re about to forget it takes less time than rereading everything. Card.io keeps track
+                of when that is, for every card.
+              </SectionHeading>
+              <dl className="mt-8 space-y-3 text-sm">
+                {RATING_EFFECTS.map(([r, text]) => (
+                  <div key={r} className="grid grid-cols-[6.5rem_1fr] gap-3">
+                    <dt className={r >= 3 ? "font-medium text-success-ink" : "font-medium text-warning-ink"}>{RATING_LABELS[r]}</dt>
+                    <dd className="text-ink-soft">{text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <ScheduleDemo />
+          </div>
+        </section>
+
+        <section aria-labelledby="features-heading" className="border-t border-line bg-surface">
+          <div className={`${section} py-16 lg:py-24`}>
+            <SectionHeading id="features-heading" title="Built for long study sessions" />
+            <Features />
+          </div>
+        </section>
+
+        <section id="community" aria-labelledby="community-heading" className="scroll-mt-20">
+          <div className={`${section} py-16 lg:py-24`}>
+            <SectionHeading id="community-heading" title="Share what you make">
+              Made a good deck? Publish it, and others studying the same subject can use it. Everything starts private.
+            </SectionHeading>
+            <Community />
+            <Suspense fallback={null}>
+              <ExploreLink />
+            </Suspense>
+          </div>
+        </section>
+
+        <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 border-t border-line bg-surface">
+          <div className={`${section} grid gap-10 py-16 lg:grid-cols-[1fr_2fr] lg:py-24`}>
+            <SectionHeading id="faq-heading" title="Questions" />
+            <Faq />
+          </div>
+        </section>
+
+        <section aria-labelledby="cta-heading" className="border-t border-line">
+          <div className={`${section} flex flex-col items-start gap-6 py-16 sm:flex-row sm:items-center sm:justify-between lg:py-20`}>
+            <div>
+              <h2 id="cta-heading" className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                Start with one note.
+              </h2>
+              <p className="mt-2 text-ink-soft">Write it, turn it into cards, and review them tomorrow.</p>
+            </div>
+            <ButtonLink href="/register" size="lg">
+              Create a free account
+            </ButtonLink>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-muted sm:px-6">
-          <Logo size="sm" />
-          <nav className="flex gap-5" aria-label="Footer">
-            <Link href="/explore" className="hover:text-ink">Explore</Link>
-            <Link href="/login" className="hover:text-ink">Log in</Link>
-            <Link href="/register" className="hover:text-ink">Sign up</Link>
-          </nav>
+      <footer className="border-t border-line bg-sunken/50">
+        <div className={`${section} grid gap-10 py-12 sm:grid-cols-[1.5fr_1fr_1fr]`}>
+          <div>
+            <Logo size="sm" />
+            <p className="mt-3 max-w-xs text-sm text-muted">Notes and flashcards, with reviews scheduled for you.</p>
+          </div>
+          <FooterLinks
+            title="Product"
+            links={[
+              { href: "#how", label: "How it works" },
+              { href: "#ai", label: "AI Studio" },
+              { href: "#review", label: "Spaced repetition" },
+              { href: "#faq", label: "FAQ" },
+            ]}
+          />
+          <FooterLinks
+            title="Account"
+            links={[
+              { href: "/register", label: "Sign up" },
+              { href: "/login", label: "Log in" },
+              { href: "/forgot-password", label: "Reset password" },
+              { href: "/explore", label: "Explore" },
+            ]}
+          />
         </div>
+        <div className={`${section} border-t border-line py-5 text-sm text-muted`}>© 2026 Card.io</div>
       </footer>
     </div>
+  );
+}
+
+function FooterLinks({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+  return (
+    <nav aria-label={title}>
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      <ul className="mt-3 space-y-2 text-sm">
+        {links.map((l) => (
+          <li key={l.href}>
+            {l.href.startsWith("#") ? (
+              <a href={l.href} className="text-muted hover:text-ink">
+                {l.label}
+              </a>
+            ) : (
+              <Link href={l.href} className="text-muted hover:text-ink">
+                {l.label}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }

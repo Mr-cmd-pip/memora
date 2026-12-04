@@ -7,9 +7,8 @@ import { requireUser } from "@/lib/auth";
 import { getOwnDeck } from "@/lib/decks";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card, EmptyState, MetaList } from "@/components/ui/card";
-import { DeleteDeckButton } from "@/components/decks/delete-deck-button";
 import { VisibilityControl } from "@/components/community/visibility-control";
-import { ShareButton } from "@/components/community/share-button";
+import { ContentActions } from "@/components/community/content-actions";
 import type { Visibility } from "@/lib/validation";
 import { Bookmark, Eye, GitFork, Heart } from "lucide-react";
 import { formatDate, pluralize, timeAgo } from "@/lib/utils";
@@ -81,8 +80,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
           )}
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          {deck.visibility === "PUBLIC" && <ShareButton path={`/d/${deck.id}`} title={deck.title} />}
-          <DeleteDeckButton id={deck.id} title={deck.title} />
+          <ContentActions kind="deck" id={deck.id} title={deck.title} sharePath={deck.visibility === "PUBLIC" ? `/d/${deck.id}` : undefined} />
           <ButtonLink href={`/decks/${deck.id}/edit`} variant="secondary">
             <Pencil className="h-4 w-4" aria-hidden /> Edit
           </ButtonLink>

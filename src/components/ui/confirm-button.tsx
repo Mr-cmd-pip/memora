@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "./button";
+import { Dialog, useDialog } from "./dialog";
 
-/** A button that opens a native modal <dialog> asking the user to confirm. */
+/** A button that opens a modal asking the user to confirm a destructive action. */
 export function ConfirmButton({
   children,
   title,
@@ -25,7 +26,7 @@ export function ConfirmButton({
   className?: string;
   "aria-label"?: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialog = useDialog();
   const [busy, setBusy] = useState(false);
 
   async function confirm() {
@@ -34,39 +35,59 @@ export function ConfirmButton({
       await onConfirm();
     } finally {
       setBusy(false);
-      ref.current?.close();
+      dialog.close();
     }
   }
 
   return (
     <>
-      <Button
-        variant={variant}
-        size={size}
-        className={className}
-        aria-label={ariaLabel}
-        onClick={() => ref.current?.showModal()}
-      >
+      <Button variant={variant} size={size} className={className} aria-label={ariaLabel} onClick={dialog.open}>
         {children}
       </Button>
-      <dialog
-        ref={ref}
-        closedby="any"
-        className="dialog m-auto w-[min(92vw,26rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
-      >
-        <div className="p-6">
-          <h2 className="text-xl font-semibold">{title}</h2>
-          {description && <p className="mt-2 text-muted">{description}</p>}
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="secondary" onClick={() => ref.current?.close()} disabled={busy}>
-              Cancel
-            </Button>
-            <Button variant="danger" onClick={confirm} loading={busy} autoFocus>
-              {confirmLabel}
-            </Button>
-          </div>
-        </div>
-      </dialog>
+      <ConfirmDialog
+        control={dialog}
+        title={title}
+        description={description}
+        confirmLabel={confirmLabel}
+        busy={busy}
+        onConfirm={confirm}
+      />
     </>
+  );
+}
+
+/** The confirmation itself, for callers that open it from elsewhere (a menu item, a shortcut). */
+export function ConfirmDialog({
+  control,
+  title,
+  description,
+  confirmLabel = "Delete",
+  busy,
+  onConfirm,
+}: {
+  control: ReturnType<typeof useDialog>;
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+  busy?: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <Dialog
+      control={control}
+      title={title}
+      description={description}
+      footer={
+        <>
+          {/* Focus starts on the safe choice, so a stray Enter doesn't delete anything. */}
+          <Button variant="secondary" onClick={control.close} disabled={busy} autoFocus>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={onConfirm} loading={busy}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    />
   );
 }

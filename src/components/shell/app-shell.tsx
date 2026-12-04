@@ -25,6 +25,7 @@ import { logout } from "@/actions/auth";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
+import { Tooltip } from "@/components/ui/tooltip";
 
 export type ShellUser = {
   id: string;
@@ -112,7 +113,7 @@ function NavLink({
         {item.label}
         {item.badge && !!dueCount && (
           <span
-            className="ml-auto rounded-md bg-highlight px-1.5 text-xs font-bold text-ink tabular-nums"
+            className="ml-auto rounded-md bg-highlight px-1.5 text-xs font-bold text-on-highlight tabular-nums"
             aria-label={`${dueCount} due`}
           >
             {dueCount > 99 ? "99+" : dueCount}
@@ -147,7 +148,7 @@ function SidebarContent({
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          aria-label="Cardio dashboard"
+          aria-label="Card.io dashboard"
           className="inline-flex rounded-md"
         >
           <Logo />
@@ -158,7 +159,7 @@ function SidebarContent({
         <Link
           href="/notes/new"
           onClick={onNavigate}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-sm font-medium text-white shadow-xs hover:bg-accent-hover"
+          className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-sm font-medium text-on-accent shadow-xs hover:bg-accent-hover"
         >
           <Plus className="h-4 w-4" aria-hidden /> Note
         </Link>
@@ -209,14 +210,15 @@ function SidebarContent({
             </div>
           </Link>
           <form action={logout}>
-            <button
-              type="submit"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
-              aria-label="Log out"
-              title="Log out"
-            >
-              <LogOut className="h-4 w-4" aria-hidden />
-            </button>
+            <Tooltip content="Log out">
+              <button
+                type="submit"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
+                aria-label="Log out"
+              >
+                <LogOut className="h-4 w-4" aria-hidden />
+              </button>
+            </Tooltip>
           </form>
         </div>
       </div>
@@ -262,8 +264,8 @@ export function AppShell({
           </aside>
 
           {/* Mobile top bar */}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
-            <Link href="/dashboard" aria-label="Cardio dashboard">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas px-4 lg:hidden">
+            <Link href="/dashboard" aria-label="Card.io dashboard">
               <Logo />
             </Link>
             <button
@@ -287,7 +289,7 @@ export function AppShell({
           >
             <div
               className={cn(
-                "absolute inset-0 bg-ink/45 transition-opacity duration-200",
+                "absolute inset-0 bg-scrim transition-opacity duration-200",
                 open ? "opacity-100" : "opacity-0",
               )}
               onClick={() => setOpen(false)}

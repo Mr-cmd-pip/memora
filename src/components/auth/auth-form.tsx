@@ -99,7 +99,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
       </form>
 
       <p className="mt-6 text-center text-sm text-muted">
-        {isLogin ? "New to Cardio? " : "Already have an account? "}
+        {isLogin ? "New to Card.io? " : "Already have an account? "}
         <Link
           href={
             isLogin

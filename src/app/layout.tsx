@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/google";
+import { cookies } from "next/headers";
+import { THEME_COLOR, THEME_COOKIE, colorSchemeFor, parseTheme } from "@/lib/theme";
 import "./globals.css";
 
 // Text face built for legibility; display face (with its optical-size axis) for headings and card faces.
@@ -14,11 +16,25 @@ const text = Atkinson_Hyperlegible_Next({
 const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
-  title: { default: "Cardio", template: "%s · Cardio" },
+  title: { default: "Card.io", template: "%s · Card.io" },
   description: "Notes and flashcards for focused, collaborative learning.",
 };
 
-export const viewport: Viewport = { themeColor: "#f4f6f9" };
+// The colour-scheme meta carries the user's light/dark choice (see lib/theme.ts). Every page is
+// already rendered per request (the CSP nonce), so reading the cookie here costs nothing extra.
+export async function generateViewport(): Promise<Viewport> {
+  const pref = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  return {
+    colorScheme: colorSchemeFor(pref),
+    themeColor:
+      pref === "system"
+        ? [
+            { media: "(prefers-color-scheme: light)", color: THEME_COLOR.light },
+            { media: "(prefers-color-scheme: dark)", color: THEME_COLOR.dark },
+          ]
+        : THEME_COLOR[pref],
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -26,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full font-sans">
         <a
           href="#main"
-          className="sr-only z-[100] rounded-md bg-accent px-3 py-2 text-sm font-medium text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+          className="sr-only z-[100] rounded-md bg-accent px-3 py-2 text-sm font-medium text-on-accent focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
         >
           Skip to content
         </a>

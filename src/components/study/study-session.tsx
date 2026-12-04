@@ -22,6 +22,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { cn, pluralize } from "@/lib/utils";
+import { Kbd } from "@/components/ui/kbd";
 
 type StudyCard = { id: string; question: string; answer: string; deckTitle?: string };
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -414,14 +415,6 @@ function RatingGroup({
         ))}
       </div>
     </div>
-  );
-}
-
-function Kbd({ children }: { children: React.ReactNode }) {
-  return (
-    <kbd className="inline-flex min-w-6 items-center justify-center rounded-md border border-line-strong border-b-2 bg-surface px-1.5 py-px font-sans text-2xs font-semibold text-ink">
-      {children}
-    </kbd>
   );
 }
 

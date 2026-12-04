@@ -18,7 +18,7 @@ export function ForgotPasswordForm() {
           <MailCheck className="h-6 w-6 text-accent" aria-hidden />
           <h1 className="mt-3 text-2xl font-semibold">Check your email</h1>
           <p className="mt-2 text-muted">
-            If a Cardio account uses <strong className="font-medium break-all text-ink">{state.email}</strong>, we sent it a link to choose a new
+            If a Card.io account uses <strong className="font-medium break-all text-ink">{state.email}</strong>, we sent it a link to choose a new
             password. The link works for 1 hour.
           </p>
         </div>

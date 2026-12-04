@@ -5,7 +5,7 @@ import { log } from "./logger";
 /*
  * Outgoing email over SMTP, so any provider works (Resend, Postmark, SES, Gmail with an app
  * password, ...). Configure with SMTP_URL, e.g. smtps://user:password@smtp.example.com:465,
- * and EMAIL_FROM, e.g. "Cardio <no-reply@example.com>". Both are server-side secrets.
+ * and EMAIL_FROM, e.g. "Card.io <no-reply@example.com>". Both are server-side secrets.
  *
  * Without SMTP_URL in development, messages are written to the server log instead so links can
  * be followed locally. In production nothing is sent and the send reports failure.

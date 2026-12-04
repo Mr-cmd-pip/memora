@@ -8,7 +8,9 @@ import { FeedGrid } from "@/components/community/feed-card";
 import { ExploreMore } from "@/components/community/explore-more";
 import { AutoSubmitSelect } from "@/components/community/auto-submit-select";
 import { EmptyState, PageHeader } from "@/components/ui/card";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { inputClass } from "@/components/ui/field";
+import { SegmentedNav } from "@/components/ui/segmented";
 import { cn, pluralize } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Explore" };
@@ -70,12 +72,10 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
               type="search"
               defaultValue={q}
               placeholder="Search titles, subjects, tags, card text…"
-              className="h-10 w-full rounded-lg border border-faint bg-surface pr-3 pl-9 text-base text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow] hover:border-muted focus:border-accent focus:ring-3 focus:ring-accent/20 sm:text-sm"
+              className={cn(inputClass, "h-10 pl-9")}
             />
           </div>
-          <button type="submit" className="h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover">
-            Search
-          </button>
+          <Button type="submit">Search</Button>
         </div>
         {type !== "all" && <input type="hidden" name="type" value={type} />}
         {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
@@ -94,21 +94,10 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       </form>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <nav className="inline-flex rounded-lg bg-sunken p-0.5 text-sm font-medium" aria-label="Content type">
-          {TYPES.map((t) => (
-            <Link
-              key={t.value}
-              href={href({ type: t.value, page: undefined })}
-              aria-current={type === t.value ? "page" : undefined}
-              className={cn(
-                "rounded-md px-3 py-1.5",
-                type === t.value ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink",
-              )}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </nav>
+        <SegmentedNav
+          label="Content type"
+          items={TYPES.map((t) => ({ href: href({ type: t.value, page: undefined }), label: t.label, current: type === t.value }))}
+        />
         {filtering && (
           <Link href="/explore" className="text-sm text-accent hover:underline">
             Clear all filters

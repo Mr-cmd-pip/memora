@@ -7,9 +7,8 @@ import { getOwnNote } from "@/lib/notes";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { Markdown } from "@/components/markdown";
-import { DeleteNoteButton } from "@/components/notes/delete-note-button";
 import { VisibilityControl } from "@/components/community/visibility-control";
-import { ShareButton } from "@/components/community/share-button";
+import { ContentActions } from "@/components/community/content-actions";
 import type { Visibility } from "@/lib/validation";
 import { Bookmark, Eye, Heart } from "lucide-react";
 import { formatDate } from "@/lib/utils";
@@ -30,8 +29,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           <ArrowLeft className="h-4 w-4" aria-hidden /> All notes
         </Link>
         <div className="flex flex-wrap gap-2">
-          {note.visibility === "PUBLIC" && <ShareButton path={`/n/${note.id}`} title={note.title} />}
-          <DeleteNoteButton id={note.id} />
+          <ContentActions kind="note" id={note.id} title={note.title} sharePath={note.visibility === "PUBLIC" ? `/n/${note.id}` : undefined} />
           <ButtonLink href={`/notes/${note.id}/edit`}>
             <Pencil className="h-4 w-4" aria-hidden /> Edit
           </ButtonLink>
