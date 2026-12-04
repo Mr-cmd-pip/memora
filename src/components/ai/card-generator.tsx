@@ -534,16 +534,18 @@ export function CardGenerator({
                     >
                       {decks.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.title} ({pluralize(d.cardCount, "card")}{d.visibility === "PUBLIC" ? ", public" : ""})
+                          {d.title} ({pluralize(d.cardCount, "card")}{d.visibility === "PUBLIC" ? ", public" : d.visibility === "UNLISTED" ? ", unlisted" : ""})
                         </option>
                       ))}
                     </select>
                   </Field>
-                  {chosenDeck?.visibility === "PUBLIC" && (
+                  {chosenDeck && chosenDeck.visibility !== "PRIVATE" && (
                     <div className="rounded-lg border border-warning-line bg-warning-soft p-3 text-sm text-warning-ink" role="alert">
                       <p className="flex items-start gap-2 font-medium">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                        This deck is public. Cards you add will be visible to everyone right away.
+                        {chosenDeck.visibility === "PUBLIC"
+                          ? "This deck is public. Cards you add will be visible to everyone right away."
+                          : "This deck is unlisted. Cards you add will be visible right away to anyone with its link."}
                       </p>
                       <label className="mt-2 flex items-center gap-2">
                         <input
@@ -565,7 +567,7 @@ export function CardGenerator({
                 <Button
                   onClick={save}
                   loading={saving}
-                  disabled={busy || approved.length === 0 || (target === "existing" && chosenDeck?.visibility === "PUBLIC" && !confirmPublic)}
+                  disabled={busy || approved.length === 0 || (target === "existing" && !!chosenDeck && chosenDeck.visibility !== "PRIVATE" && !confirmPublic)}
                 >
                   {!saving && <Save className="h-4 w-4" aria-hidden />} Save {pluralize(approved.length, "approved card")}
                 </Button>

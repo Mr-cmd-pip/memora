@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { isShared } from "./community";
 import { dueCount, studyableDeck } from "./review";
 import { MODE_LABELS, parseMode } from "./srs";
 import { dateKey, daysBetween, formatKey, shiftKey, weekdayIndex } from "./time";
@@ -95,7 +96,7 @@ type SessionRow = {
   practiceCount: number;
   mode: string;
   deckId: string | null;
-  deck: { id: string; title: string; subject: string; userId: string; visibility: string } | null;
+  deck: { id: string; title: string; subject: string; userId: string; visibility: string; removedAt: Date | null } | null;
 };
 export type DeckGroup = {
   key: string;
@@ -110,7 +111,7 @@ export type DeckGroup = {
 
 /** Where a session belongs: its deck (if still visible to you), mixed spaced review, or "gone". */
 export function sessionDeck(s: SessionRow, userId: string) {
-  const visible = !!s.deck && (s.deck.userId === userId || s.deck.visibility === "PUBLIC");
+  const visible = !!s.deck && (s.deck.userId === userId || isShared(s.deck));
   const key = s.deckId && visible ? s.deckId : s.mode === "review" && !s.deckId ? "review" : "gone";
   const title = key === "review" ? "Spaced review (mixed decks)" : key === "gone" ? "Deleted or unavailable decks" : s.deck!.title;
   const href = visible ? (s.deck!.userId === userId ? `/decks/${s.deck!.id}` : `/d/${s.deck!.id}`) : key === "review" ? "/review" : null;
@@ -167,7 +168,7 @@ export async function getAnalytics(userId: string, tz: string) {
         mode: true,
         deckId: true,
         deckTitle: true,
-        deck: { select: { id: true, title: true, subject: true, userId: true, visibility: true } },
+        deck: { select: { id: true, title: true, subject: true, userId: true, visibility: true, removedAt: true } },
       },
       orderBy: { completedAt: "asc" },
     }),

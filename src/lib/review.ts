@@ -3,12 +3,13 @@ import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { MASTERY_LEVELS, QUIZ_MODES, difficultyScore, isDifficult, masteryLevel, type Mastery, type MasteryInput, type StudyMode } from "./srs";
 import { quizAvailability } from "./quiz";
+import { SHARED_DECK } from "./community";
 
 export type QueueCard = { id: string; question: string; answer: string; deckId: string; deckTitle: string };
 
-/** Decks a user may study: their own, or public ones. Re-checked every time (a deck can go private). */
+/** Decks a user may study: their own, or shared ones. Re-checked every time (a deck can go private). */
 export const studyableDeck = (userId: string): Prisma.DeckWhereInput => ({
-  OR: [{ userId }, { visibility: "PUBLIC" }],
+  OR: [{ userId }, SHARED_DECK],
 });
 
 const cardSelect = {

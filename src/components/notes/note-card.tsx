@@ -4,6 +4,7 @@ import { Folder, Pin, Star } from "lucide-react";
 import { Badge, Card } from "@/components/ui/card";
 import type { Snippet } from "@/lib/note-search";
 import { timeAgo } from "@/lib/utils";
+import { VisibilityBadge } from "@/components/community/visibility-badge";
 
 export type NoteSummary = {
   id: string;
@@ -14,6 +15,7 @@ export type NoteSummary = {
   excerpt: string;
   isDraft: boolean;
   visibility?: string;
+  removedAt?: Date | null;
   updatedAt: Date;
   tags: string[];
   folderId?: string | null;
@@ -76,8 +78,8 @@ export function NoteCard({
         <div className="relative z-10 -mt-1 -mr-1 flex shrink-0 items-center">
           {note.isDraft ? (
             <Badge tone="warning" className="mr-1">Draft</Badge>
-          ) : note.visibility === "PUBLIC" ? (
-            <Badge tone="success" className="mr-1">Public</Badge>
+          ) : note.visibility ? (
+            <VisibilityBadge visibility={note.visibility} removed={!!note.removedAt} className="mr-1" />
           ) : null}
           {actions ?? (
             <>

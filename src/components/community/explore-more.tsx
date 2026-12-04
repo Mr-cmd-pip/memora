@@ -2,12 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { loadExplorePage } from "@/actions/explore";
-import type { FeedItem } from "@/lib/explore";
-import { FeedGrid } from "./feed-card";
+import type { ExploreFilters, FeedItem } from "@/lib/explore";
+import { FeedGrid, type Viewer } from "./feed-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
-type Query = { q?: string; type: "all" | "notes" | "decks"; subject?: string; category?: string; tag?: string; sort: string };
 
 /**
  * Appends further Explore pages below the server-rendered first results.
@@ -20,14 +19,16 @@ export function ExploreMore({
   hasMore: initialHasMore,
   seen,
   baseHref,
+  viewer,
 }: {
-  query: Query;
+  query: ExploreFilters;
   page: number;
   hasMore: boolean;
   /** Keys (kind:id) already on screen, so shifting results never show twice. */
   seen: string[];
   /** The current Explore URL without a page parameter. */
   baseHref: string;
+  viewer: Viewer;
 }) {
   const nextHref = (n: number) => `${baseHref}${baseHref.includes("?") ? "&" : "?"}page=${n}`;
   const [items, setItems] = useState<FeedItem[]>([]);
@@ -42,7 +43,7 @@ export function ExploreMore({
     setError(null);
     const next = page + 1;
     start(async () => {
-      const res = await loadExplorePage({ ...query, sort: query.sort as never, category: query.category as never, page: next });
+      const res = await loadExplorePage({ ...query, minRating: query.minRating as 3 | 4 | undefined, category: query.category as never, page: next });
       if (!res.ok) {
         setError(res.error);
         return;
@@ -60,7 +61,7 @@ export function ExploreMore({
     <>
       {items.length > 0 && (
         <div className="mt-4">
-          <FeedGrid items={items} />
+          <FeedGrid items={items} viewer={viewer} />
         </div>
       )}
       <div className="mt-6 flex flex-col items-center gap-2" aria-live="polite">

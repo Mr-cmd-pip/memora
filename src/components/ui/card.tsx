@@ -13,7 +13,7 @@ export function Badge({
   className,
 }: {
   children: ReactNode;
-  tone?: "neutral" | "accent" | "warning" | "success";
+  tone?: "neutral" | "accent" | "warning" | "success" | "danger";
   className?: string;
 }) {
   const tones = {
@@ -21,9 +21,10 @@ export function Badge({
     accent: "bg-accent-soft text-accent",
     warning: "bg-warning-soft text-warning-ink ring-1 ring-inset ring-warning-line",
     success: "bg-success-soft text-success-ink",
+    danger: "bg-danger-soft text-danger ring-1 ring-inset ring-danger-line",
   };
   return (
-    <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", tones[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium", tones[tone], className)}>
       {children}
     </span>
   );

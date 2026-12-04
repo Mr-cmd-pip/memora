@@ -452,6 +452,8 @@ function ExploreFiltersSkeleton() {
           <Skeleton key={i} className="h-[42px] rounded-lg" />
         ))}
       </div>
+      {/* "More filters" (collapsed). */}
+      <Skeleton className="h-[38px] rounded-lg" />
     </div>
   );
 }
@@ -1141,8 +1143,8 @@ function ProfileHeaderSkeleton({ actions }: { actions: string[] }) {
           </div>
         )}
       </div>
-      <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {repeat(6, (i) => (
+      <div className="mt-6 grid grid-cols-2 gap-2 min-[30rem]:grid-cols-4 lg:grid-cols-7">
+        {repeat(7, (i) => (
           <CardBox key={i} className="px-3 py-3">
             <Line className="text-xl" w="1.5rem" />
             <Line className="mt-0.5 text-xs" w="70%" />
@@ -1190,13 +1192,20 @@ export function ProfileSkeleton() {
 export function PublicProfileSkeleton() {
   return (
     <LoadingShell label="Loading profile">
-      <ProfileHeaderSkeleton actions={[]} />
-      <div className="mt-8 mb-5 flex gap-1 border-b border-line">
-        {repeat(2, (i) => (
-          <span key={i} className="px-3 py-2 text-sm">
-            <span className="skeleton inline-block h-[0.75em] w-16 rounded-sm align-middle" />
-          </span>
-        ))}
+      <ProfileHeaderSkeleton actions={["11.5rem"]} />
+      <div className="mt-8 mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line">
+        <div className="flex gap-1">
+          {repeat(2, (i) => (
+            <span key={i} className="px-3 py-2 text-sm">
+              <span className="skeleton inline-block h-[0.75em] w-16 rounded-sm align-middle" />
+            </span>
+          ))}
+        </div>
+        <div className="mb-2 flex gap-3 text-sm">
+          {repeat(3, (i) => (
+            <span key={i} className="skeleton inline-block h-[0.75em] w-14 rounded-sm align-middle" />
+          ))}
+        </div>
       </div>
       <CardGridSkeleton kind="feed" count={6} />
     </LoadingShell>

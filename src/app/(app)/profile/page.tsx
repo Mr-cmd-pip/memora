@@ -20,6 +20,7 @@ type Row = {
   title: string;
   subject: string;
   visibility: Visibility;
+  removed: boolean;
   isDraft: boolean;
   updatedAt: Date;
   likes: number;
@@ -38,18 +39,19 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const [stats, notes, decks] = await Promise.all([
     contributionStats(user.id),
     db.note.findMany({
-      where: { ...ownNote(user.id), ...(onlyPublic ? { visibility: "PUBLIC" } : {}) },
+      where: { ...ownNote(user.id), ...(onlyPublic ? { visibility: { not: "PRIVATE" } } : {}) },
       orderBy: { updatedAt: "desc" },
-      select: { id: true, title: true, subject: true, visibility: true, isDraft: true, updatedAt: true, _count },
+      select: { id: true, title: true, subject: true, visibility: true, isDraft: true, removedAt: true, updatedAt: true, _count },
     }),
     db.deck.findMany({
-      where: { userId: user.id, ...(onlyPublic ? { visibility: "PUBLIC" } : {}) },
+      where: { userId: user.id, ...(onlyPublic ? { visibility: { not: "PRIVATE" } } : {}) },
       orderBy: { updatedAt: "desc" },
       select: {
         id: true,
         title: true,
         subject: true,
         visibility: true,
+        removedAt: true,
         updatedAt: true,
         _count: { select: { likes: true, saves: true, views: true, cards: true } },
       },
@@ -64,6 +66,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           title: n.title,
           subject: n.subject,
           visibility: n.visibility as Visibility,
+          removed: !!n.removedAt,
           isDraft: n.isDraft,
           updatedAt: n.updatedAt,
           ...n._count,
@@ -74,6 +77,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           title: d.title,
           subject: d.subject,
           visibility: d.visibility as Visibility,
+          removed: !!d.removedAt,
           isDraft: false,
           updatedAt: d.updatedAt,
           likes: d._count.likes,
@@ -140,15 +144,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             )}
             aria-pressed={onlyPublic}
           >
-            Published only
+            Shared only
           </Link>
         </div>
       </div>
 
       {rows.length === 0 ? (
         <EmptyState
-          title={onlyPublic ? "Nothing published yet" : active === "notes" ? "No notes yet" : "No decks yet"}
-          description="Open a note or deck and switch it to Public to share it with the community."
+          title={onlyPublic ? "Nothing shared yet" : active === "notes" ? "No notes yet" : "No decks yet"}
+          description="Switch a note or deck to Public to list it in Explore, or to Unlisted to share it by link only."
           action={
             <ButtonLink href={active === "notes" ? "/notes/new" : "/decks/new"} variant="secondary">
               {active === "notes" ? "Create a note" : "Create a deck"}
@@ -183,7 +187,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                     {r.isDraft ? (
                       <span className="text-xs text-muted">Save the draft to publish</span>
                     ) : (
-                      <VisibilityControl kind={r.kind} id={r.id} initial={r.visibility} compact />
+                      <VisibilityControl kind={r.kind} id={r.id} initial={r.visibility} removed={r.removed} compact />
                     )}
                     <ButtonLink href={editHref} variant="ghost" size="sm" aria-label={`Edit ${r.title || "untitled"}`}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit

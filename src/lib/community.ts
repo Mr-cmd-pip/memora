@@ -4,18 +4,36 @@ import { headers } from "next/headers";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
 
-/** Notes anyone may see: public, not a draft, and not in the trash. */
-export const PUBLIC_NOTE: Prisma.NoteWhereInput = { visibility: "PUBLIC", isDraft: false, deletedAt: null };
+/*
+ * Visibility has two meanings, and every query must pick the right one:
+ * - listed (PUBLIC_*): shown in Explore, search, profiles, recommendations and counts. Public only.
+ * - shared (SHARED_*): open to anyone with the link. Public or unlisted.
+ * Content a moderator removed is neither, whatever its visibility; its owner still sees it.
+ */
+const SHARED_VISIBILITY = { in: ["PUBLIC", "UNLISTED"] };
+
+/** Notes listed for the community: public, saved (not a draft), not in the trash, not removed. */
+export const PUBLIC_NOTE: Prisma.NoteWhereInput = { visibility: "PUBLIC", isDraft: false, deletedAt: null, removedAt: null };
+/** Notes anyone with the link may open: public or unlisted. */
+export const SHARED_NOTE: Prisma.NoteWhereInput = { visibility: SHARED_VISIBILITY, isDraft: false, deletedAt: null, removedAt: null };
 /** The owner's notes outside the trash. Use this for every own-note query except the Trash view. */
 export const ownNote = (userId: string): Prisma.NoteWhereInput => ({ userId, deletedAt: null });
-export const PUBLIC_DECK: Prisma.DeckWhereInput = { visibility: "PUBLIC" };
+export const PUBLIC_DECK: Prisma.DeckWhereInput = { visibility: "PUBLIC", removedAt: null };
+export const SHARED_DECK: Prisma.DeckWhereInput = { visibility: SHARED_VISIBILITY, removedAt: null };
 
-/** A note the viewer may read: public, or their own. */
+type Shareable = { visibility: string; removedAt: Date | null; isDraft?: boolean; deletedAt?: Date | null };
+/** Whether anyone with the link may open it (public or unlisted). */
+export const isShared = (i: Shareable) =>
+  (i.visibility === "PUBLIC" || i.visibility === "UNLISTED") && !i.removedAt && !i.isDraft && !i.deletedAt;
+/** Whether it appears in Explore, search and profiles. */
+export const isListed = (i: Shareable) => isShared(i) && i.visibility === "PUBLIC";
+
+/** A note the viewer may read: shared, or their own. */
 export function readableNote(id: string, viewerId?: string): Prisma.NoteWhereInput {
-  return { id, OR: viewerId ? [PUBLIC_NOTE, ownNote(viewerId)] : [PUBLIC_NOTE] };
+  return { id, OR: viewerId ? [SHARED_NOTE, ownNote(viewerId)] : [SHARED_NOTE] };
 }
 export function readableDeck(id: string, viewerId?: string): Prisma.DeckWhereInput {
-  return { id, OR: viewerId ? [PUBLIC_DECK, { userId: viewerId }] : [PUBLIC_DECK] };
+  return { id, OR: viewerId ? [SHARED_DECK, { userId: viewerId }] : [SHARED_DECK] };
 }
 
 export const authorSelect = {
@@ -57,21 +75,23 @@ export async function recordView(kind: "note" | "deck", id: string, ownerId: str
   }
 }
 
-/** Whether the viewer has liked/saved/reported an item. */
+/** Whether the viewer has liked/saved/reported an item, and their rating (0 = none). */
 export async function viewerState(kind: "note" | "deck", id: string, viewerId?: string) {
-  if (!viewerId) return { liked: false, saved: false, reported: false };
-  const [like, save, report] =
+  if (!viewerId) return { liked: false, saved: false, reported: false, rating: 0 };
+  const [like, save, report, rating] =
     kind === "note"
       ? await Promise.all([
           db.noteLike.findUnique({ where: { userId_noteId: { userId: viewerId, noteId: id } } }),
           db.noteSave.findUnique({ where: { userId_noteId: { userId: viewerId, noteId: id } } }),
           db.report.findFirst({ where: { reporterId: viewerId, noteId: id }, select: { id: true } }),
+          db.noteRating.findUnique({ where: { userId_noteId: { userId: viewerId, noteId: id } }, select: { value: true } }),
         ])
       : await Promise.all([
           db.deckLike.findUnique({ where: { userId_deckId: { userId: viewerId, deckId: id } } }),
           db.deckSave.findUnique({ where: { userId_deckId: { userId: viewerId, deckId: id } } }),
           db.report.findFirst({ where: { reporterId: viewerId, deckId: id }, select: { id: true } }),
+          db.deckRating.findUnique({ where: { userId_deckId: { userId: viewerId, deckId: id } }, select: { value: true } }),
         ]);
-  return { liked: !!like, saved: !!save, reported: !!report };
+  return { liked: !!like, saved: !!save, reported: !!report, rating: rating?.value ?? 0 };
 }
 

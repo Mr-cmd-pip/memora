@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Lock, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { authorSelect, readableNote, recordView, viewerState } from "@/lib/community";
+import { authorSelect, isListed, isShared, readableNote, recordView, viewerState } from "@/lib/community";
+import { isAdmin } from "@/lib/admin";
+import { OwnerBanner } from "@/components/community/owner-banner";
+import { RatingControl } from "@/components/community/rating";
+import { ModerationActions } from "@/components/admin/moderation-actions";
 import { Markdown } from "@/components/markdown";
 import { Badge, MetaList } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
@@ -22,7 +26,7 @@ async function load(id: string, viewerId?: string) {
     include: {
       user: authorSelect,
       tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
-      _count: { select: { likes: true, saves: true, views: true } },
+      _count: { select: { likes: true, saves: true, views: true, reports: { where: { status: "OPEN" } } } },
     },
   });
 }
@@ -32,7 +36,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const user = await getCurrentUser();
   const note = await load(id, user?.id);
   if (!note) return { title: "Not found" };
-  return { title: note.title || "Untitled note", description: note.description || undefined };
+  // Unlisted, private and removed notes are never indexed by search engines.
+  return {
+    title: note.title || "Untitled note",
+    description: note.description || undefined,
+    ...(isListed(note) ? {} : { robots: { index: false, follow: false } }),
+  };
 }
 
 export default async function PublicNotePage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,19 +51,19 @@ export default async function PublicNotePage({ params }: { params: Promise<{ id:
   if (!note) notFound();
 
   const isOwner = note.userId === user?.id;
-  const isPublic = note.visibility === "PUBLIC" && !note.isDraft;
+  const isPublic = isShared(note);
+  const admin = isAdmin(user);
   await recordView("note", note.id, note.userId, user?.id);
   const state = await viewerState("note", note.id, user?.id);
 
   return (
     <article className="animate-fade-up mx-auto max-w-3xl">
       {user && <TrackOpen kind="note" id={note.id} />}
-      {isOwner && !isPublic && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
-          <span className="inline-flex items-center gap-2">
-            <Lock className="h-4 w-4" aria-hidden /> Only you can see this note. Publish it to share it.
-          </span>
-          <Link href={`/notes/${note.id}`} className="font-medium underline">Manage visibility</Link>
+      {isOwner && <OwnerBanner kind="note" id={note.id} visibility={note.isDraft ? "PRIVATE" : note.visibility} removed={!!note.removedAt} />}
+      {admin && !isOwner && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-sunken px-4 py-2.5 text-sm">
+          <span className="font-medium text-ink-soft">Moderation</span>
+          <ModerationActions kind="note" id={note.id} removed={!!note.removedAt} featured={!!note.featuredAt} listed={isListed(note)} openReports={note._count.reports} />
         </div>
       )}
 
@@ -77,6 +86,18 @@ export default async function PublicNotePage({ params }: { params: Promise<{ id:
               note.publishedAt ? `Published ${formatDate(note.publishedAt)}` : `Created ${formatDate(note.createdAt)}`,
               `Updated ${formatDate(note.updatedAt)}`,
             ]}
+          />
+        </div>
+
+        <div className="mt-4">
+          <RatingControl
+            kind="note"
+            id={note.id}
+            initialCount={note.ratingCount}
+            initialAverage={note.ratingCount ? note.ratingSum / note.ratingCount : 0}
+            initialRating={state.rating}
+            signedIn={!!user}
+            canRate={isPublic && !isOwner}
           />
         </div>
 

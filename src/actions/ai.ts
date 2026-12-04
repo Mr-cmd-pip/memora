@@ -310,8 +310,8 @@ export async function saveGeneratedCards(
     select: { id: true, visibility: true, cards: { select: { question: true, position: true } } },
   });
   if (!deck) return { ok: false, error: "Deck not found." };
-  if (deck.visibility === "PUBLIC" && !target.confirmPublic) {
-    return { ok: false, error: "This deck is public. Confirm that the new cards will be visible to everyone." };
+  if (deck.visibility !== "PRIVATE" && !target.confirmPublic) {
+    return { ok: false, error: "This deck is shared. Confirm that the new cards will be visible to anyone who can open it." };
   }
   const cards = cleanCards(raw, deck.cards.map((c) => c.question));
   if (!cards.length) return { ok: false, error: "All of these cards already exist in that deck." };
@@ -327,7 +327,7 @@ export async function saveGeneratedCards(
   ]);
   revalidatePath("/decks");
   revalidatePath(`/decks/${deck.id}`);
-  if (deck.visibility === "PUBLIC") revalidatePath(`/d/${deck.id}`);
+  if (deck.visibility !== "PRIVATE") revalidatePath(`/d/${deck.id}`);
   return { ok: true, data: { deckId: deck.id, added: cards.length, skipped: raw.length - cards.length } };
 }
 

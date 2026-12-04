@@ -22,7 +22,7 @@ export const registerSchema = z.object({
   password,
 });
 
-export const VISIBILITIES = ["PRIVATE", "PUBLIC"] as const;
+export const VISIBILITIES = ["PRIVATE", "UNLISTED", "PUBLIC"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
 
 /** Fixed categories, separate from free-form subjects, so Explore can filter consistently. */

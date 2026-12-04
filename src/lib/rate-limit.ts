@@ -64,7 +64,8 @@ export const LIMITS = {
   visibility: [60, 60_000],
   study: [600, 60_000], // per-card ratings and session results
   open: [120, 60_000], // "recently opened" bookkeeping
-  explore: [60, 60_000], // "Load more" on Explore, per IP
+  explore: [60, 60_000], // "Load more" and previews on Explore, per IP
+  suggest: [120, 60_000], // search-as-you-type suggestions, per IP
   emailSend: [5, 60 * 60_000], // confirmation emails, per account
   emailConfirm: [30, 15 * 60_000], // using confirmation links, per IP
   resetPerIp: [10, 60 * 60_000], // password reset requests

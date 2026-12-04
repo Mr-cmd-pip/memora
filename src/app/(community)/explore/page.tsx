@@ -2,24 +2,57 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import Form from "next/form";
-import { Compass, Flame, Search, Sparkles } from "lucide-react";
+import { Compass, Flame, Search, SlidersHorizontal, Sparkles, Star, Tag, X } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
-import { exploreFacets, MAX_PAGE, recommended, searchExplore, SORTS, trending, type ItemType, type Sort } from "@/lib/explore";
+import {
+  communityTotals,
+  exploreFacets,
+  featured,
+  MAX_PAGE,
+  PERIODS,
+  popularSubjects,
+  recommended,
+  searchExplore,
+  SORTS,
+  topRated,
+  trending,
+  withSaved,
+  type ExploreFilters,
+  type ItemType,
+  type Period,
+  type Sort,
+} from "@/lib/explore";
+import { MIN_RATING_FILTERS } from "@/lib/ratings";
 import { CATEGORIES } from "@/lib/validation";
-import { FeedGrid } from "@/components/community/feed-card";
+import { FeedGrid, type Viewer } from "@/components/community/feed-card";
 import { ExploreMore } from "@/components/community/explore-more";
 import { AutoSubmitSelect } from "@/components/community/auto-submit-select";
+import { SearchSuggest } from "@/components/community/search-suggest";
+import { CommunityEmpty } from "@/components/community/community-empty";
 import { EmptyState, PageHeader } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { inputClass } from "@/components/ui/field";
 import { SegmentedNav } from "@/components/ui/segmented";
 import { ExploreResultsSkeleton } from "@/components/ui/skeletons";
 import { SearchButton, SearchIcon } from "@/components/ui/search-status";
 import { cn, pluralize } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Explore" };
+export const metadata: Metadata = {
+  title: "Explore",
+  description: "Discover notes and flashcard decks shared by the community.",
+};
 
-type Params = { q?: string; type?: string; subject?: string; category?: string; tag?: string; sort?: string; page?: string };
+type Params = {
+  q?: string;
+  type?: string;
+  subject?: string;
+  category?: string;
+  tag?: string;
+  author?: string;
+  period?: string;
+  rating?: string;
+  sort?: string;
+  page?: string;
+};
 
 const TYPES: { value: ItemType; label: string }[] = [
   { value: "all", label: "All" },
@@ -27,77 +60,120 @@ const TYPES: { value: ItemType; label: string }[] = [
   { value: "decks", label: "Flashcards" },
 ];
 
+/** Read and validate the URL's filters; anything unknown is ignored. */
+function parse(sp: Params): ExploreFilters {
+  const rating = Number(sp.rating);
+  return {
+    q: sp.q?.trim().slice(0, 100) || undefined,
+    type: sp.type === "notes" || sp.type === "decks" ? sp.type : "all",
+    subject: sp.subject?.trim().slice(0, 80) || undefined,
+    category: sp.category && (CATEGORIES as readonly string[]).includes(sp.category) ? sp.category : undefined,
+    tag: sp.tag?.trim().slice(0, 40) || undefined,
+    author: sp.author?.trim().replace(/^@/, "").toLowerCase().slice(0, 40) || undefined,
+    period: sp.period && sp.period in PERIODS ? (sp.period as Period) : undefined,
+    minRating: (MIN_RATING_FILTERS as readonly number[]).includes(rating) ? rating : undefined,
+    sort: sp.sort && sp.sort in SORTS ? (sp.sort as Sort) : "recent",
+  };
+}
+
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
   const user = await getCurrentUser();
-
-  const type: ItemType = sp.type === "notes" || sp.type === "decks" ? sp.type : "all";
-  const sort: Sort = sp.sort && sp.sort in SORTS ? (sp.sort as Sort) : "recent";
+  const f = parse(sp);
   const page = Math.min(Math.max(Number.parseInt(sp.page ?? "1", 10) || 1, 1), MAX_PAGE);
-  const category = sp.category && (CATEGORIES as readonly string[]).includes(sp.category) ? sp.category : undefined;
-  const q = sp.q?.trim() || undefined;
-  const filtering = !!(q || sp.subject || category || sp.tag || type !== "all" || sort !== "recent");
+  const advanced = !!(f.period || f.minRating || f.author);
+  const filtering = !!(f.q || f.subject || f.category || f.tag || advanced || f.type !== "all" || f.sort !== "recent");
 
   // Only the filter options are awaited here, so the header and search form show at once
   // and stay put during a new search; the results stream in below.
   const facets = await exploreFacets();
 
-  const current = { q, type, subject: sp.subject, category, tag: sp.tag, sort };
-  const href = (patch: Partial<Record<keyof typeof current | "page", string | undefined>>) => {
+  const current: Record<string, string | undefined> = {
+    q: f.q,
+    type: f.type,
+    subject: f.subject,
+    category: f.category,
+    tag: f.tag,
+    author: f.author,
+    period: f.period,
+    rating: f.minRating ? String(f.minRating) : undefined,
+    sort: f.sort,
+  };
+  const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    const merged = { ...current, ...patch } as Record<string, string | undefined>;
-    for (const [k, v] of Object.entries(merged)) {
+    for (const [k, v] of Object.entries({ ...current, ...patch })) {
       if (!v || (k === "type" && v === "all") || (k === "sort" && v === "recent") || (k === "page" && v === "1")) continue;
       p.set(k, v);
     }
     const s = p.toString();
     return s ? `/explore?${s}` : "/explore";
   };
+  const viewer: Viewer = user ? { id: user.id } : null;
 
   return (
     <>
-      <PageHeader
-        title="Explore"
-        description="Discover notes and flashcard decks shared by the community."
-      />
+      <PageHeader title="Explore" description="Discover notes and flashcard decks shared by the community." />
 
       {/* Search + filters: a GET form (works without JavaScript, URLs are shareable) that navigates in place with JavaScript */}
+      {/* Links within Explore (chips, suggestions, Clear) change the URL without reloading, so
+          each uncontrolled field is keyed on its value: it remounts showing the new one. */}
       <Form action="/explore" role="search" className="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
-            <SearchIcon />
-            <label htmlFor="explore-q" className="sr-only">Search</label>
-            <input
-              id="explore-q"
-              name="q"
-              type="search"
-              defaultValue={q}
-              placeholder="Search titles, subjects, tags, card text…"
-              className={cn(inputClass, "h-10 pl-9")}
-            />
+            <SearchSuggest key={f.q ?? ""} name="q" icon={<SearchIcon />} defaultValue={f.q} placeholder="Search titles, subjects, tags, creators, card text…" />
           </div>
           <SearchButton />
         </div>
-        {type !== "all" && <input type="hidden" name="type" value={type} />}
-        {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
+        {f.type !== "all" && <input type="hidden" name="type" value={f.type} />}
+        {f.tag && <input type="hidden" name="tag" value={f.tag} />}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <FilterSelect name="subject" label="Subject" value={sp.subject} options={facets.subjects} />
-          <FilterSelect name="category" label="Category" value={category} options={[...CATEGORIES]} />
-          <FilterSelect
-            name="sort"
-            label="Sort by"
-            value={sort}
-            options={Object.keys(SORTS)}
-            labels={SORTS}
-            noEmpty
-          />
+          <FilterSelect name="subject" label="Subject" value={f.subject} options={facets.subjects} />
+          <FilterSelect name="category" label="Category" value={f.category} options={[...CATEGORIES]} />
+          <FilterSelect name="sort" label="Sort by" value={f.sort} options={Object.keys(SORTS)} labels={SORTS} noEmpty />
         </div>
+        <details className="group rounded-lg border border-line bg-surface" open={advanced || undefined}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft hover:bg-canvas [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="h-4 w-4" aria-hidden /> More filters
+            {advanced && (
+              <span className="rounded-full bg-accent-soft px-2 text-xs text-accent">
+                {[f.period, f.minRating, f.author].filter(Boolean).length} on
+              </span>
+            )}
+          </summary>
+          <div className="grid grid-cols-1 gap-2 border-t border-line p-3 sm:grid-cols-3">
+            <FilterSelect name="period" label="Published" value={f.period} options={Object.keys(PERIODS)} labels={PERIODS} emptyLabel="Any time" />
+            <FilterSelect
+              name="rating"
+              label="Rating"
+              value={f.minRating ? String(f.minRating) : undefined}
+              options={MIN_RATING_FILTERS.map(String)}
+              labels={Object.fromEntries(MIN_RATING_FILTERS.map((n) => [String(n), `${n}★ and up`]))}
+              emptyLabel="Any rating"
+            />
+            <div className="flex items-center gap-2 rounded-lg border border-line bg-surface pl-3 shadow-xs focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15">
+              <label htmlFor="explore-author" className="shrink-0 text-xs font-medium text-muted">
+                Creator
+              </label>
+              <input
+                key={f.author ?? ""}
+                id="explore-author"
+                name="author"
+                defaultValue={f.author}
+                placeholder="username"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={40}
+                className="h-10 min-w-0 flex-1 bg-transparent pr-2 text-sm outline-none"
+              />
+            </div>
+          </div>
+        </details>
       </Form>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedNav
           label="Content type"
-          items={TYPES.map((t) => ({ href: href({ type: t.value, page: undefined }), label: t.label, current: type === t.value }))}
+          items={TYPES.map((t) => ({ href: href({ type: t.value, page: undefined }), label: t.label, current: f.type === t.value }))}
         />
         {filtering && (
           <Link href="/explore" className="text-sm text-accent hover:underline">
@@ -106,16 +182,23 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         )}
       </div>
 
+      {(f.author || f.tag) && (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label="Active filters">
+          {f.author && <FilterChip label={`By @${f.author}`} href={href({ author: undefined, page: undefined })} />}
+          {f.tag && <FilterChip label={`#${f.tag}`} href={href({ tag: undefined, page: undefined })} />}
+        </ul>
+      )}
+
       {facets.tags.length > 0 && (
         <div className="-mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Popular tags">
           {facets.tags.map((t) => (
             <Link
               key={t}
-              href={href({ tag: sp.tag === t ? undefined : t, page: undefined })}
-              aria-current={sp.tag === t ? "true" : undefined}
+              href={href({ tag: f.tag === t ? undefined : t, page: undefined })}
+              aria-current={f.tag === t ? "true" : undefined}
               className={cn(
                 "shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap",
-                sp.tag === t ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
+                f.tag === t ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
               )}
             >
               #{t}
@@ -126,84 +209,115 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
 
       {/* Keyed on the query: a new search shows the results skeleton in place of the old results. */}
       <Suspense key={href({})} fallback={<ExploreResultsSkeleton sections={filtering ? 1 : user ? 3 : 2} />}>
-        <ExploreResults
-          user={user}
-          filtering={filtering}
-          page={page}
-          query={{ q, type, subject: sp.subject || undefined, category, tag: sp.tag || undefined, sort }}
-          baseHref={href({})}
-        />
+        <ExploreResults user={user} viewer={viewer} filtering={filtering} page={page} filters={f} baseHref={href({})} />
       </Suspense>
     </>
   );
 }
 
-type Query = { q?: string; type: ItemType; subject?: string; category?: string; tag?: string; sort: Sort };
-
 async function ExploreResults({
   user,
+  viewer,
   filtering,
   page,
-  query,
+  filters,
   baseHref,
 }: {
   user: Awaited<ReturnType<typeof getCurrentUser>>;
+  viewer: Viewer;
   filtering: boolean;
   page: number;
-  query: Query;
+  filters: ExploreFilters;
   baseHref: string;
 }) {
-  const [results, hot, recs] = await Promise.all([
-    searchExplore({ ...query, page }),
-    filtering ? Promise.resolve([]) : trending(6),
-    filtering || !user ? Promise.resolve(null) : recommended(user.id, 6),
+  // Nothing published at all: one honest empty state instead of a row of empty sections.
+  if (!filtering && (await communityTotals()).total === 0) return <CommunityEmpty user={user} />;
+
+  const [results, picks, recs, hot, subjects, rated] = await Promise.all([
+    searchExplore({ ...filters, page }),
+    filtering ? [] : featured(6),
+    filtering || !user ? null : recommended(user.id, 6),
+    filtering ? [] : trending(6),
+    filtering ? [] : popularSubjects(12),
+    filtering ? [] : topRated(6),
   ]);
+  const mark = <T extends Parameters<typeof withSaved>[0]>(items: T) => withSaved(items, user?.id);
+  const [items, picksS, recsS, hotS, ratedS] = await Promise.all([mark(results.items), mark(picks), mark(recs?.items ?? []), mark(hot), mark(rated)]);
+
   return (
     <>
-      {recs && recs.items.length > 0 && (
+      {picksS.length > 0 && (
+        <Section icon={Sparkles} title="Featured" hint="Picked by the moderators.">
+          <FeedGrid items={picksS} viewer={viewer} />
+        </Section>
+      )}
+
+      {recs && recsS.length > 0 && (
         <Section icon={Sparkles} title={recs.personalized ? "Recommended for you" : "Popular picks"}>
-          <FeedGrid items={recs.items} />
+          <FeedGrid items={recsS} viewer={viewer} />
         </Section>
       )}
 
-      {hot.length > 0 && (
-        <Section icon={Flame} title="Trending this week">
-          <FeedGrid items={hot} />
+      {hotS.length > 0 && (
+        <Section icon={Flame} title="Trending this week" hint="Most studied, saved, rated and viewed in the last 7 days.">
+          <FeedGrid items={hotS} viewer={viewer} />
         </Section>
       )}
 
-      <Section
-        icon={Compass}
-        title={filtering ? `${pluralize(results.total, "result")}` : "Latest from the community"}
-      >
-        {results.items.length === 0 ? (
+      {subjects.length > 0 && (
+        <Section icon={Tag} title="Popular subjects">
+          <ul className="flex flex-wrap gap-2">
+            {subjects.map((s) => (
+              <li key={s.subject}>
+                <Link
+                  href={`/explore?subject=${encodeURIComponent(s.subject)}`}
+                  className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-xs hover:border-accent hover:text-accent"
+                >
+                  <span className="font-medium">{s.subject}</span>
+                  <span className="text-xs text-muted tabular-nums">
+                    {[s.decks && pluralize(s.decks, "deck"), s.notes && pluralize(s.notes, "note")].filter(Boolean).join(" · ")}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {ratedS.length > 0 && (
+        <Section icon={Star} title="Top rated" hint="Rated by at least three learners.">
+          <FeedGrid items={ratedS} viewer={viewer} />
+        </Section>
+      )}
+
+      <Section icon={Compass} title={filtering ? `${pluralize(results.total, "result")}` : "Recently published"}>
+        {items.length === 0 ? (
           <EmptyState
             icon={<Search className="h-5 w-5" />}
-            title={filtering ? "Nothing matches those filters" : "Nothing published yet"}
+            title="Nothing matches those filters"
             description={
-              filtering
-                ? "Try a different search, or clear some filters."
-                : "Be the first: publish a note or deck from your library."
+              filters.author
+                ? `@${filters.author} hasn't published anything that matches. Check the username, or clear some filters.`
+                : "Try a different search, or clear some filters."
             }
             action={
-              filtering ? (
-                <ButtonLink href="/explore" variant="secondary">Clear filters</ButtonLink>
-              ) : user ? (
-                <ButtonLink href="/notes">Go to my notes</ButtonLink>
-              ) : undefined
+              <ButtonLink href="/explore" variant="secondary">
+                Clear filters
+              </ButtonLink>
             }
           />
         ) : (
           <>
-            <FeedGrid items={results.items} />
+            <FeedGrid items={items} viewer={viewer} />
             <ExploreMore
               // A new search starts a fresh list.
               key={baseHref}
-              query={query}
+              query={filters}
               page={page}
               hasMore={results.hasMore}
-              seen={results.items.map((i) => `${i.kind}:${i.id}`)}
+              seen={items.map((i) => `${i.kind}:${i.id}`)}
               baseHref={baseHref}
+              viewer={viewer}
             />
           </>
         )}
@@ -215,19 +329,38 @@ async function ExploreResults({
 function Section({
   icon: Icon,
   title,
+  hint,
   children,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   title: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="mt-10">
-      <h2 className="mb-4 flex items-center gap-2 font-medium">
-        <Icon className="h-4 w-4 text-accent" aria-hidden /> {title}
-      </h2>
+      <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 className="flex items-center gap-2 font-medium">
+          <Icon className="h-4 w-4 text-accent" aria-hidden /> {title}
+        </h2>
+        {hint && <p className="text-xs text-muted">{hint}</p>}
+      </div>
       {children}
     </section>
+  );
+}
+
+function FilterChip({ label, href }: { label: string; href: string }) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent hover:bg-accent-soft/70"
+        aria-label={`Remove filter: ${label}`}
+      >
+        {label} <X className="h-3.5 w-3.5" aria-hidden />
+      </Link>
+    </li>
   );
 }
 
@@ -238,6 +371,7 @@ function FilterSelect({
   options,
   labels,
   noEmpty,
+  emptyLabel = "Any",
 }: {
   name: string;
   label: string;
@@ -245,6 +379,7 @@ function FilterSelect({
   options: string[];
   labels?: Record<string, string>;
   noEmpty?: boolean;
+  emptyLabel?: string;
 }) {
   const id = `explore-${name}`;
   return (
@@ -252,13 +387,8 @@ function FilterSelect({
       <label htmlFor={id} className="shrink-0 text-xs font-medium text-muted">
         {label}
       </label>
-      <AutoSubmitSelect
-        id={id}
-        name={name}
-        defaultValue={value ?? ""}
-        className="h-10 min-w-0 flex-1 bg-transparent pr-2 text-sm outline-none"
-      >
-        {!noEmpty && <option value="">Any</option>}
+      <AutoSubmitSelect key={value ?? ""} id={id} name={name} defaultValue={value ?? ""} className="h-10 min-w-0 flex-1 bg-transparent pr-2 text-sm outline-none">
+        {!noEmpty && <option value="">{emptyLabel}</option>}
         {options.map((o) => (
           <option key={o} value={o}>
             {labels?.[o] ?? o}

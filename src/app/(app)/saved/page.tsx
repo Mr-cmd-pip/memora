@@ -9,6 +9,7 @@ import { UnsaveButton } from "@/components/community/unsave-button";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, EmptyState, PageHeader } from "@/components/ui/card";
 import { cn, timeAgo } from "@/lib/utils";
+import { isShared } from "@/lib/community";
 
 export const metadata: Metadata = { title: "Saved Materials" };
 
@@ -40,12 +41,12 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
     ...noteSaves.map((s) => ({
       savedAt: s.createdAt,
       item: noteToFeed(s.note),
-      available: !s.note.deletedAt && ((s.note.visibility === "PUBLIC" && !s.note.isDraft) || s.note.userId === user.id),
+      available: isShared(s.note) || (s.note.userId === user.id && !s.note.deletedAt),
     })),
     ...deckSaves.map((s) => ({
       savedAt: s.createdAt,
       item: deckToFeed(s.deck),
-      available: s.deck.visibility === "PUBLIC" || s.deck.userId === user.id,
+      available: isShared(s.deck) || s.deck.userId === user.id,
     })),
   ].sort((a, b) => b.savedAt.getTime() - a.savedAt.getTime());
 
@@ -76,7 +77,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
         <EmptyState
           icon={<Bookmark className="h-5 w-5" />}
           title="Nothing saved yet"
-          description="Tap Save on any public note or deck to keep it here."
+          description="Bookmark any public note or deck to keep it here."
           action={
             <ButtonLink href="/explore">
               <Compass className="h-4 w-4" aria-hidden /> Explore
@@ -88,7 +89,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
           {entries.map(({ item, savedAt, available }) =>
             available ? (
               <div key={`${item.kind}:${item.id}`} className="flex flex-col">
-                <FeedCard item={item} />
+                <FeedCard item={{ ...item, saved: true }} viewer={{ id: user.id }} />
                 <div className="mt-1 flex items-center justify-between px-1 text-xs text-muted">
                   <span>Saved {timeAgo(savedAt)}</span>
                   <UnsaveButton kind={item.kind} id={item.id} />
@@ -98,7 +99,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
               <Card key={`${item.kind}:${item.id}`} className="flex flex-col justify-between gap-3 border-dashed p-4">
                 <div>
                   <p className="font-medium text-muted">No longer available</p>
-                  <p className="mt-1 text-sm text-muted">The author made this {item.kind} private.</p>
+                  <p className="mt-1 text-sm text-muted">The author stopped sharing this {item.kind}, or it was removed.</p>
                 </div>
                 <div className="flex justify-end">
                   <UnsaveButton kind={item.kind} id={item.id} />
