@@ -86,6 +86,13 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
             minLength={isLogin ? undefined : 8}
           />
         </Field>
+        {isLogin && (
+          <p className="-mt-2 text-right text-sm">
+            <Link href="/forgot-password" className="text-muted hover:text-ink hover:underline">
+              Forgot your password?
+            </Link>
+          </p>
+        )}
         <Button type="submit" className="w-full" loading={pending}>
           {isLogin ? "Log in" : "Create account"}
         </Button>

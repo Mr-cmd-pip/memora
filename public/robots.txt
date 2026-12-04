@@ -12,3 +12,4 @@ Disallow: /profile
 Disallow: /settings
 Disallow: /api/
 Disallow: /verify-email
+Disallow: /reset-password

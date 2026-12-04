@@ -127,6 +127,7 @@ The app writes one JSON object per line to stdout and stderr. View the logs with
 | `config.email_disabled`, `config.app_url_missing` | warn | Email isn't set up, so confirmation emails aren't sent. |
 | `email.send_failed` | error | The SMTP server rejected a message (only the error code is logged). |
 | `auth.email_confirmed` | info | Someone confirmed an email address or an email change. |
+| `auth.password_reset_requested`, `auth.password_reset` | info | A reset link was requested (`known` says whether the address has an account) or used. |
 | `config.relative_database_path` | error | `DATABASE_URL` is relative; the server refuses to start until it is absolute. |
 | `request.error` | error | Uncaught error in a page, action or route. `digest` matches the "Ref" shown on the error page. |
 | `auth.login_rate_limited` | warn | Repeated failed sign-ins (no email is logged). |

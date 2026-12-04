@@ -13,7 +13,7 @@ let db: typeof import("@/lib/db").db;
 const outbox: string[] = [];
 
 const lastToken = () => {
-  const m = /verify-email\?token=([A-Za-z0-9_%-]+)/.exec(outbox.at(-1) ?? "");
+  const m = /(?:verify-email|reset-password)\?token=([A-Za-z0-9_%-]+)/.exec(outbox.at(-1) ?? "");
   if (!m) throw new Error("no link in the last email");
   return decodeURIComponent(m[1]!);
 };
@@ -119,5 +119,44 @@ describe("email confirmation", () => {
     await ev.notifyEmailChanged("old@example.com", "Pat");
     expect(lastTo()).toBe("old@example.com");
     expect(outbox.at(-1)).toContain("was just changed");
+  });
+
+  it("password reset: sets the password, confirms the address and signs out every device", async () => {
+    const u = await makeUser(`g${n}@example.com`);
+    await db.session.createMany({ data: [{ id: `s1${n}`, userId: u.id, expiresAt: new Date(Date.now() + 1e9) }, { id: `s2${n}`, userId: u.id, expiresAt: new Date(Date.now() + 1e9) }] });
+    expect(await ev.sendPasswordReset(u)).toBe(true);
+    expect(outbox.at(-1)).toContain("https://cardio.test/reset-password?token=");
+    const token = lastToken();
+    const row = await db.emailToken.findFirstOrThrow({ where: { userId: u.id, purpose: "reset" } });
+    expect(row.expiresAt.getTime() - Date.now()).toBeLessThanOrEqual(ev.RESET_TTL_MS);
+
+    // A reset link is not a confirm-email link, and vice versa.
+    expect(await ev.checkToken(token)).toEqual({ ok: false, reason: "invalid" });
+    expect(await ev.confirmToken(token)).toEqual({ ok: false, reason: "invalid" });
+
+    expect(await ev.resetPassword(token, "new-hash")).toEqual({ ok: true, userId: u.id });
+    const after = await db.user.findUniqueOrThrow({ where: { id: u.id } });
+    expect(after.passwordHash).toBe("new-hash");
+    expect(after.emailVerifiedAt).toBeInstanceOf(Date);
+    expect(await db.session.count({ where: { userId: u.id } })).toBe(0);
+    expect(await ev.resetPassword(token, "again")).toEqual({ ok: false, reason: "used" });
+  });
+
+  it("password reset links can't be used as email links, expire, and die when the email changes", async () => {
+    const u = await makeUser(`h${n}@example.com`);
+    await ev.sendVerificationEmail(u);
+    expect(await ev.resetPassword(lastToken(), "x")).toEqual({ ok: false, reason: "invalid" });
+
+    await ev.sendPasswordReset(u);
+    const reset = lastToken();
+    await db.user.update({ where: { id: u.id }, data: { email: `h-other${n}@example.com` } });
+    expect(await ev.resetPassword(reset, "x")).toEqual({ ok: false, reason: "invalid" });
+
+    const v = await makeUser(`i${n}@example.com`);
+    await ev.sendPasswordReset(v);
+    const old = lastToken();
+    await db.emailToken.updateMany({ where: { userId: v.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    expect(await ev.resetPassword(old, "x")).toEqual({ ok: false, reason: "expired" });
+    expect((await db.user.findUniqueOrThrow({ where: { id: v.id } })).passwordHash).toBe("x"); // unchanged
   });
 });

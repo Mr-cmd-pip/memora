@@ -80,6 +80,12 @@ export const passwordChangeSchema = z
     path: ["confirmPassword"],
   });
 
+export const resetPasswordSchema = z
+  .object({ password, confirmPassword: z.string().max(128) })
+  .refine((d) => d.password === d.confirmPassword, { message: "Passwords do not match", path: ["confirmPassword"] });
+
+export const forgotPasswordSchema = z.object({ email });
+
 const tag = z
   .string()
   .trim()
