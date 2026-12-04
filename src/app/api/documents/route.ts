@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -10,13 +11,17 @@ import {
   extractDocument,
 } from "@/lib/documents";
 import { log } from "@/lib/logger";
+import { saveExtracted } from "@/lib/document-store";
 
 export const runtime = "nodejs";
+// Text recognition and large archives can take a while.
+export const maxDuration = 300;
 
 const err = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status });
 
 /**
- * Upload a PDF or TXT file. Only the extracted text is stored, privately for the uploader.
+ * Upload a document (PDF, Word, PowerPoint, Markdown, text, image or ZIP). Only the extracted
+ * text is stored, privately for the uploader; the file itself is discarded.
  * A route handler (rather than a server action) so files up to the upload limit (see lib/upload-limits.ts) are accepted.
  */
 export async function POST(request: NextRequest) {
@@ -60,20 +65,14 @@ export async function POST(request: NextRequest) {
   const filename = file.name.replace(/[\u0000-\u001f\\/]/g, "").trim().slice(0, 200) || "document";
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
+    // The same file uploaded again: reuse the earlier extraction (no work, no new copy).
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
+    const existing = await db.document.findFirst({ where: { userId: user.id, sha256 }, select: { id: true, pageCount: true, charCount: true } });
+    if (existing) return NextResponse.json({ ok: true, ...existing, duplicate: true, warnings: [] });
+
     const doc = await extractDocument(filename, bytes);
-    const saved = await db.document.create({
-      data: {
-        userId: user.id,
-        filename,
-        mimeType: doc.mimeType,
-        sizeBytes: file.size,
-        pageCount: doc.pageCount,
-        charCount: doc.charCount,
-        pages: JSON.stringify(doc.pages),
-      },
-      select: { id: true },
-    });
-    return NextResponse.json({ ok: true, id: saved.id, pageCount: doc.pageCount, charCount: doc.charCount });
+    const saved = await saveExtracted(user.id, { filename, sizeBytes: file.size, sha256 }, doc);
+    return NextResponse.json({ ok: true, id: saved.id, pageCount: doc.pageCount, charCount: doc.charCount, duplicate: false, sameTextAs: saved.sameTextAs, warnings: doc.warnings });
   } catch (e) {
     if (e instanceof ExtractError) return err(e.message, 422);
     log.error("upload.failed", { userId: user.id }, e);

@@ -406,13 +406,14 @@ model Document {
   /// ready | skipped | failed | duplicate. Only "ready" documents have text.
   status       String        @default("ready")
   statusReason String        @default("")
-  /// Detected format, e.g. pdf, docx, png.
+  /// Detected format: pdf | txt | md | docx | doc | pptx | image | zip | text (pasted). Empty = uploaded before formats were recorded.
   format       String        @default("")
   /// Text came from OCR.
   ocr          Boolean       @default(false)
-  /// Prepared, token-aware chunks (JSON) and the pipeline version that made them.
+  /// A label per page/slide/section (JSON array of strings), e.g. "Slide 3 · Osmosis" or "week1/notes.md › Cells".
   chunks       String        @default("[]")
   prepVersion  Int           @default(0)
+  /// Another of the user's documents with identical text, if any (shown as a hint).
   duplicateOf  String        @default("")
 
   @@index([userId, createdAt])

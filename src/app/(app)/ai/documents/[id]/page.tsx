@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, ScanText, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseJsonArray } from "@/lib/ai-sources";
 import { MAX_SOURCE_CHARS } from "@/lib/ai";
+import { FORMAT_LABELS, formatOf, unitOf } from "@/lib/document-formats";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card, MetaList } from "@/components/ui/card";
 import { DeleteAiItemButton } from "@/components/ai/delete-buttons";
@@ -28,8 +29,12 @@ export default async function DocumentPage({
   if (!doc) notFound();
 
   const pages = parseJsonArray<string>(doc.pages);
-  const isPdf = doc.mimeType === "application/pdf";
-  const unit = isPdf ? "page" : "section";
+  const stored = parseJsonArray<string>(doc.chunks);
+  const format = formatOf(doc);
+  const unit = unitOf(format);
+  const labelOf = (i: number) => (stored.length === pages.length && stored[i] ? stored[i] : `${unit[0]!.toUpperCase()}${unit.slice(1)} ${i + 1}`);
+  const warnings = doc.statusReason ? doc.statusReason.split("\n").filter(Boolean) : [];
+  const duplicate = doc.duplicateOf ? await db.document.findFirst({ where: { id: doc.duplicateOf, userId: user.id }, select: { id: true, filename: true } }) : null;
   const views = Math.max(1, Math.ceil(pages.length / PER_VIEW));
   const view = Math.min(views, Math.max(1, Number(p) || 1));
   const start = (view - 1) * PER_VIEW;
@@ -51,11 +56,11 @@ export default async function DocumentPage({
           <MetaList
             className="mt-1.5"
             items={[
-              <Badge key="type">{isPdf ? "PDF" : "TXT"}</Badge>,
+              <Badge key="type">{FORMAT_LABELS[format]}</Badge>,
               pluralize(doc.pageCount, unit),
               `${doc.charCount.toLocaleString("en-US")} characters`,
               `${(doc.sizeBytes / 1024).toFixed(0)} KB`,
-              `Uploaded ${formatDate(doc.createdAt)}`,
+              `${format === "text" ? "Added" : "Uploaded"} ${formatDate(doc.createdAt)}`,
             ]}
           />
         </div>
@@ -70,10 +75,37 @@ export default async function DocumentPage({
         </div>
       </div>
 
+      {doc.ocr && (
+        <p className="mb-4 flex items-start gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-soft">
+          <ScanText className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden />
+          Some of this text was read from images, which can introduce mistakes. Check it before generating.
+        </p>
+      )}
+      {warnings.length > 0 && (
+        <div className="mb-4 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning-ink">
+          <p className="flex items-center gap-2 font-medium">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden /> Notes from reading this file
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-6">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {duplicate && (
+        <p className="mb-4 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-soft">
+          This has the same text as{" "}
+          <Link href={`/ai/documents/${duplicate.id}`} className="font-medium text-accent hover:underline">
+            {duplicate.filename}
+          </Link>
+          , which you uploaded earlier. You may not need both.
+        </p>
+      )}
       {doc.charCount > MAX_SOURCE_CHARS && (
         <p className="mb-4 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-soft">
-          This document is longer than one AI request can handle ({MAX_SOURCE_CHARS.toLocaleString("en-US")} characters).
-          You&apos;ll choose which {unit}s to use when generating or summarizing.
+          This document is longer than one AI request ({MAX_SOURCE_CHARS.toLocaleString("en-US")} characters). Flashcards are
+          generated in parts automatically; for a summary you&apos;ll choose which {unit}s to use.
         </p>
       )}
       {summaries.length > 0 && (
@@ -95,9 +127,7 @@ export default async function DocumentPage({
         {shown.map((text, i) => (
           <li key={start + i}>
             <Card className="p-4 sm:p-5">
-              <p className="mb-2 text-sm font-semibold text-ink">
-                {unit} {start + i + 1}
-              </p>
+              <p className="mb-2 text-sm font-semibold break-words text-ink">{labelOf(start + i)}</p>
               {text.trim() ? (
                 <p className="max-h-96 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-ink-soft">{text}</p>
               ) : (
@@ -117,7 +147,7 @@ export default async function DocumentPage({
           ) : (
             <span />
           )}
-          <span className="text-sm text-muted">
+          <span className="text-sm text-muted capitalize">
             {unit}s {start + 1}–{Math.min(pages.length, start + PER_VIEW)} of {pages.length}
           </span>
           {view < views ? (

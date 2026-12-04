@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { MAX_SOURCE_CHARS, remainingThisHour } from "@/lib/ai";
+import { remainingThisHour } from "@/lib/ai";
+import { MAX_RUN_CHARS } from "@/lib/ai/budget";
 import { loadSource, parseSelection, parseSourceRef, selectionText, toSourceInfo } from "@/lib/ai-sources";
 import { CardGenerator } from "@/components/ai/card-generator";
 
@@ -36,7 +37,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
     <CardGenerator
       source={toSourceInfo(src)}
       decks={decks.map((d) => ({ id: d.id, title: d.title, visibility: d.visibility, cardCount: d._count.cards }))}
-      maxChars={MAX_SOURCE_CHARS}
+      maxChars={MAX_RUN_CHARS}
       remaining={remaining}
       selection={sel && selected ? { ...sel, chars: selected.trim().length, preview: selected.slice(0, 600) } : null}
     />

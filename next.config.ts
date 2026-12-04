@@ -6,15 +6,15 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for deployment (see DEPLOYMENT.md).
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["@prisma/client", ".prisma/client", "@prisma/adapter-libsql", "@libsql/client", "libsql", "unpdf", "7z-wasm", "tesseract.js", "@tesseract.js-data/eng", "@napi-rs/canvas", "xlsx", "mammoth", "word-extractor"],
-  // Packages that load workers, WASM or data files at runtime, which file tracing misses.
+  serverExternalPackages: ["@prisma/client", ".prisma/client", "@prisma/adapter-libsql", "@libsql/client", "libsql", "unpdf", "tesseract.js", "@tesseract.js-data/eng", "mammoth", "word-extractor"],
+  // Text recognition loads a worker, WASM and language data at runtime, which file tracing misses.
+  // Only the upload route reads images, so only its bundle carries them.
   outputFileTracingIncludes: {
-    "/**": [
+    "/api/documents": [
       "./node_modules/tesseract.js/**/*",
       "./node_modules/tesseract.js-core/*.{js,wasm,json}",
       "./node_modules/@tesseract.js-data/eng/**/*",
       "./node_modules/{bmp-js,is-url,node-fetch,regenerator-runtime,wasm-feature-detect,zlibjs,whatwg-url,tr46,webidl-conversions}/**/*",
-      "./node_modules/7z-wasm/*.{js,wasm,json}",
     ],
   },
   experimental: {

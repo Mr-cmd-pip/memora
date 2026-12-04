@@ -2,6 +2,8 @@ import "server-only";
 import { db } from "./db";
 import { readableNote } from "./community";
 import { textHash } from "./note-text";
+import { formatOf, unitOf, type DocFormat, type DocUnit } from "./document-formats";
+import { cleanSetting, MAX_TOPIC_CHARS } from "./ai/options";
 
 export type SourceKind = "note" | "document" | "summary";
 export type SourceRef = { kind: SourceKind; id: string };
@@ -18,15 +20,18 @@ export type LoadedSource = {
   id: string;
   title: string;
   subject: string;
-  /** For documents: extracted text per page (or per section for TXT). */
+  /** For documents: extracted text per page, slide or section. */
   pages: string[] | null;
+  /** For documents: a label per page ("Page 3", "Slide 2 · Title", "notes.md › Heading"). */
+  labels: string[] | null;
+  format: DocFormat | null;
   /** Whole text (all pages joined). */
   text: string;
   /** Where to go back to. */
   href: string;
   /** True when the material belongs to someone else (a public note). */
   foreign: boolean;
-  unit: "page" | "section";
+  unit: DocUnit;
   /** For notes: the Markdown body alone (selections are offsets into it). */
   content?: string;
 };
@@ -75,6 +80,8 @@ export async function loadSource(userId: string, ref: SourceRef): Promise<Loaded
       title: note.title || "Untitled note",
       subject: note.subject,
       pages: null,
+      labels: null,
+      format: null,
       text,
       href: own ? `/notes/${note.id}` : `/n/${note.id}`,
       foreign: !own,
@@ -86,6 +93,8 @@ export async function loadSource(userId: string, ref: SourceRef): Promise<Loaded
     const doc = await db.document.findFirst({ where: { id: ref.id, userId } });
     if (!doc) return null;
     const pages = parseJsonArray<string>(doc.pages).map(String);
+    const labels = parseJsonArray<string>(doc.chunks).map(String);
+    const format = formatOf(doc);
     return {
       ref: key,
       kind: "document",
@@ -93,10 +102,12 @@ export async function loadSource(userId: string, ref: SourceRef): Promise<Loaded
       title: doc.filename,
       subject: "",
       pages,
+      labels: labels.length === pages.length ? labels : pages.map((_, i) => `${format === "pdf" ? "Page" : "Section"} ${i + 1}`),
+      format,
       text: pages.join("\n\n"),
       href: `/ai/documents/${doc.id}`,
       foreign: false,
-      unit: doc.mimeType === "application/pdf" ? "page" : "section",
+      unit: unitOf(format),
     };
   }
   const s = await db.noteSummary.findFirst({
@@ -111,6 +122,8 @@ export async function loadSource(userId: string, ref: SourceRef): Promise<Loaded
     title: `Summary of ${s.sourceTitle}`,
     subject: s.note?.subject ?? "",
     pages: null,
+    labels: null,
+    format: null,
     text: summaryText(s),
     href: `/ai/summaries/${s.id}`,
     foreign: false,
@@ -129,16 +142,54 @@ export function toSourceInfo(src: LoadedSource) {
     foreign: src.foreign,
     charCount: src.text.trim().length,
     pageChars: src.pages && src.pages.length > 0 ? src.pages.map((p) => p.length) : null,
+    labels: src.pages && src.pages.length > 0 ? src.labels : null,
+    format: src.format,
     unit: src.unit,
+    topics: suggestTopics(src),
   };
+}
+
+/**
+ * Topic suggestions from the material's own structure: headings in notes, section and slide
+ * titles in documents. They come from the material, so they're cleaned like any user setting
+ * (and fenced again when sent to the AI).
+ */
+export function suggestTopics(src: Pick<LoadedSource, "labels" | "content" | "text" | "kind">, max = 12): string[] {
+  const raw: string[] = [];
+  if (src.labels) {
+    for (const l of src.labels) {
+      const last = l.split(" › ").at(-1)!;
+      const slide = /^Slide \d+ · (.+)$/.exec(last);
+      if (slide) raw.push(slide[1]!);
+      else if (!/^(Page|Section|Slide) \d+$/.test(last) && !/\.(png|jpe?g|webp)( \(\d+\))?$/i.test(last)) raw.push(last.replace(/ \(\d+\)$/, ""));
+    }
+  } else {
+    for (const m of (src.content ?? src.text).matchAll(/^#{1,3}\s+(.+?)\s*#*$/gm)) raw.push(m[1]!);
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const r of raw) {
+    const t = cleanSetting(r.replace(/[*_[\]]/g, ""), MAX_TOPIC_CHARS);
+    if (t.length < 2 || t.length > 60 || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    out.push(t);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 /** The text for a page range (1-based, inclusive) of a document, or the whole source. */
 export function sourceSlice(src: LoadedSource, from?: number, to?: number) {
-  if (!src.pages || from === undefined || to === undefined) return src.text;
+  return pageSlice(src, from, to).pages?.join("\n\n") ?? src.text;
+}
+
+/** The pages and labels for a page range (1-based, inclusive), or all of them. */
+export function pageSlice(src: LoadedSource, from?: number, to?: number): { pages: string[] | null; labels: string[] | null } {
+  if (!src.pages) return { pages: null, labels: null };
+  if (from === undefined || to === undefined) return { pages: src.pages, labels: src.labels };
   const a = Math.max(1, Math.min(from, src.pages.length));
   const b = Math.max(a, Math.min(to, src.pages.length));
-  return src.pages.slice(a - 1, b).join("\n\n");
+  return { pages: src.pages.slice(a - 1, b), labels: src.labels?.slice(a - 1, b) ?? null };
 }
 
 export type Selection = { from: number; to: number; hash: string };
