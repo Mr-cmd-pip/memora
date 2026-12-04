@@ -1,5 +1,5 @@
-import { ListPageSkeleton } from "@/components/ui/skeletons";
+import { AiStudioSkeleton } from "@/components/ui/skeletons";
 
 export default function Loading() {
-  return <ListPageSkeleton />;
+  return <AiStudioSkeleton />;
 }

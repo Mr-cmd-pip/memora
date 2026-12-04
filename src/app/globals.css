@@ -69,7 +69,6 @@
   --color-scrim: light-dark(rgb(26 34 56 / 0.45), rgb(4 6 12 / 0.66));
   --color-code: light-dark(#1a2238, #0b0e15);
   --color-on-code: #eef1f6;
-  --color-shimmer: light-dark(#f3f5f9, #283043);
 
   /*
    * Shadows are tinted with the ink and kept low: cards sit on a desk, they don't float.
@@ -270,9 +269,9 @@ body {
 }
 .animate-toast-in { animation: toast-in 0.18s ease-out; }
 
+/* Opacity only: a page that replaces its skeleton must not slide, or it reads as a layout shift. */
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; }
 }
 .animate-fade-up { animation: fade-up 0.25s ease-out both; }
 @media (prefers-reduced-motion: reduce) {
@@ -291,18 +290,29 @@ body {
   .dialog[open], .dialog[open]::backdrop { animation: none; }
 }
 
-/* Skeleton shimmer for loading states. */
-@keyframes shimmer {
-  from { background-position: 150% 0; }
-  to { background-position: -50% 0; }
+/*
+ * Loading placeholders. A gentle opacity pulse (composited, so dozens of blocks cost nothing),
+ * the same speed everywhere. The whole screen fades in after a short beat, so a fast load
+ * never flashes a skeleton. In the components layer, so utilities like rounded-full still win.
+ */
+@keyframes skeleton-pulse {
+  50% { opacity: 0.55; }
 }
-.skeleton {
-  border-radius: 0.5rem;
-  background: linear-gradient(90deg, var(--color-sunken) 25%, var(--color-shimmer) 37%, var(--color-sunken) 63%) 0 0 / 300% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
+@keyframes skeleton-appear {
+  from { opacity: 0; }
+}
+@layer components {
+  .skeleton {
+    border-radius: 0.5rem;
+    background: var(--color-sunken);
+    animation: skeleton-pulse 1.6s ease-in-out infinite;
+  }
+  .skeleton-shell {
+    animation: skeleton-appear 0.2s ease-out 0.15s both;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; background: var(--color-sunken); }
+  .skeleton, .skeleton-shell { animation: none; }
 }
 
 /* In the components layer, so Tailwind utilities on the same element still win. */

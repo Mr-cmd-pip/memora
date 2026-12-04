@@ -1,5 +1,5 @@
-import { StudySkeleton } from "@/components/ui/skeletons";
+import { StudyLoading } from "@/components/study/study-loading";
 
 export default function Loading() {
-  return <StudySkeleton />;
+  return <StudyLoading />;
 }

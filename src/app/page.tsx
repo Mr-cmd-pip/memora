@@ -144,7 +144,8 @@ export default async function Home() {
               Made a good deck? Publish it, and others studying the same subject can use it. Everything starts private.
             </SectionHeading>
             <Community />
-            <Suspense fallback={null}>
+            {/* Reserve the link's line while the count loads, so the sections below don't move. */}
+            <Suspense fallback={<div className="mt-6 h-6" aria-hidden />}>
               <ExploreLink />
             </Suspense>
           </div>

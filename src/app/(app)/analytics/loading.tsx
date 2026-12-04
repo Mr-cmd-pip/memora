@@ -1,5 +1,5 @@
-import { StatsPageSkeleton } from "@/components/ui/skeletons";
+import { AnalyticsSkeleton } from "@/components/ui/skeletons";
 
 export default function Loading() {
-  return <StatsPageSkeleton />;
+  return <AnalyticsSkeleton />;
 }

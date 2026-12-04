@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentProps, ComponentType, ReactNode } from "react";
+import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from "react";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -115,8 +115,8 @@ export function SuccessState({ icon = <CheckCircle2 />, headingLevel, ...props }
   );
 }
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("skeleton", className)} />;
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden className={cn("skeleton", className)} style={style} />;
 }
 
 /** A row of facts about something (counts, dates, who made it), separated by space rather than dots. */

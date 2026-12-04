@@ -6,6 +6,7 @@ import { CheckCircle2, FileUp, XCircle } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { MAX_PDF_PAGES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-limits";
+import { Elapsed } from "@/components/ui/elapsed";
 
 type Status =
   | { state: "idle" }
@@ -130,6 +131,7 @@ export function DocumentUpload() {
         {status.state === "processing" && (
           <p className="flex items-center gap-2 text-muted">
             <Spinner className="h-4 w-4" /> Extracting text from {status.name}…
+            <Elapsed className="ml-auto text-xs tabular-nums" />
           </p>
         )}
         {status.state === "done" && (

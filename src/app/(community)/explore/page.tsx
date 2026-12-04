@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
+import Form from "next/form";
 import { Compass, Flame, Search, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
 import { exploreFacets, MAX_PAGE, recommended, searchExplore, SORTS, trending, type ItemType, type Sort } from "@/lib/explore";
@@ -8,9 +10,11 @@ import { FeedGrid } from "@/components/community/feed-card";
 import { ExploreMore } from "@/components/community/explore-more";
 import { AutoSubmitSelect } from "@/components/community/auto-submit-select";
 import { EmptyState, PageHeader } from "@/components/ui/card";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/field";
 import { SegmentedNav } from "@/components/ui/segmented";
+import { ExploreResultsSkeleton } from "@/components/ui/skeletons";
+import { SearchButton, SearchIcon } from "@/components/ui/search-status";
 import { cn, pluralize } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Explore" };
@@ -34,12 +38,9 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   const q = sp.q?.trim() || undefined;
   const filtering = !!(q || sp.subject || category || sp.tag || type !== "all" || sort !== "recent");
 
-  const [results, facets, hot, recs] = await Promise.all([
-    searchExplore({ q, type, subject: sp.subject || undefined, category, tag: sp.tag || undefined, sort, page }),
-    exploreFacets(),
-    filtering ? Promise.resolve([]) : trending(6),
-    filtering || !user ? Promise.resolve(null) : recommended(user.id, 6),
-  ]);
+  // Only the filter options are awaited here, so the header and search form show at once
+  // and stay put during a new search; the results stream in below.
+  const facets = await exploreFacets();
 
   const current = { q, type, subject: sp.subject, category, tag: sp.tag, sort };
   const href = (patch: Partial<Record<keyof typeof current | "page", string | undefined>>) => {
@@ -60,11 +61,11 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         description="Discover notes and flashcard decks shared by the community."
       />
 
-      {/* Search + filters (a plain GET form, so it works without JavaScript and URLs are shareable) */}
-      <form action="/explore" role="search" className="space-y-3">
+      {/* Search + filters: a GET form (works without JavaScript, URLs are shareable) that navigates in place with JavaScript */}
+      <Form action="/explore" role="search" className="space-y-3">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+            <SearchIcon />
             <label htmlFor="explore-q" className="sr-only">Search</label>
             <input
               id="explore-q"
@@ -75,7 +76,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
               className={cn(inputClass, "h-10 pl-9")}
             />
           </div>
-          <Button type="submit">Search</Button>
+          <SearchButton />
         </div>
         {type !== "all" && <input type="hidden" name="type" value={type} />}
         {sp.tag && <input type="hidden" name="tag" value={sp.tag} />}
@@ -91,7 +92,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
             noEmpty
           />
         </div>
-      </form>
+      </Form>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <SegmentedNav
@@ -123,6 +124,42 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         </div>
       )}
 
+      {/* Keyed on the query: a new search shows the results skeleton in place of the old results. */}
+      <Suspense key={href({})} fallback={<ExploreResultsSkeleton sections={filtering ? 1 : user ? 3 : 2} />}>
+        <ExploreResults
+          user={user}
+          filtering={filtering}
+          page={page}
+          query={{ q, type, subject: sp.subject || undefined, category, tag: sp.tag || undefined, sort }}
+          baseHref={href({})}
+        />
+      </Suspense>
+    </>
+  );
+}
+
+type Query = { q?: string; type: ItemType; subject?: string; category?: string; tag?: string; sort: Sort };
+
+async function ExploreResults({
+  user,
+  filtering,
+  page,
+  query,
+  baseHref,
+}: {
+  user: Awaited<ReturnType<typeof getCurrentUser>>;
+  filtering: boolean;
+  page: number;
+  query: Query;
+  baseHref: string;
+}) {
+  const [results, hot, recs] = await Promise.all([
+    searchExplore({ ...query, page }),
+    filtering ? Promise.resolve([]) : trending(6),
+    filtering || !user ? Promise.resolve(null) : recommended(user.id, 6),
+  ]);
+  return (
+    <>
       {recs && recs.items.length > 0 && (
         <Section icon={Sparkles} title={recs.personalized ? "Recommended for you" : "Popular picks"}>
           <FeedGrid items={recs.items} />
@@ -161,12 +198,12 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
             <FeedGrid items={results.items} />
             <ExploreMore
               // A new search starts a fresh list.
-              key={href({})}
-              query={{ q, type, subject: sp.subject || undefined, category, tag: sp.tag || undefined, sort }}
+              key={baseHref}
+              query={query}
               page={page}
               hasMore={results.hasMore}
               seen={results.items.map((i) => `${i.kind}:${i.id}`)}
-              baseHref={href({})}
+              baseHref={baseHref}
             />
           </>
         )}

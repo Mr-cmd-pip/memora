@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn, pluralize } from "@/lib/utils";
 import { AiProviderNotice, ModePicker, type AiMode } from "./mode-picker";
 import { PageRange, defaultRange, rangeChars, type Range, type SourceInfo } from "./page-range";
+import { Elapsed } from "@/components/ui/elapsed";
 
 type Difficulty = "easy" | "medium" | "hard";
 type Draft = { key: number; question: string; answer: string; difficulty?: string; topic?: string; source?: string; busy?: boolean };
@@ -288,6 +289,7 @@ export function CardGenerator({
               <Spinner className="h-6 w-6" />
               <p className="font-medium">Reading your material and writing cards…</p>
               <p className="text-sm text-muted">This can take up to a minute or two for long material.</p>
+              <Elapsed className="text-xs text-muted tabular-nums" />
             </Card>
           )}
 

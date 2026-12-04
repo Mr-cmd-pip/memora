@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Form from "next/form";
 import type { ReactNode } from "react";
+import { SearchIcon } from "@/components/ui/search-status";
 import { BookOpenText, ChevronRight, Download, Folder, Plus, Search, Star, Trash2 } from "lucide-react";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -249,12 +251,12 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
           <>
             {!trash && (
               <div className="mb-6 space-y-3">
-                <form action="/notes" className="relative max-w-md" role="search">
+                <Form action="/notes" className="relative max-w-md" role="search">
                   {view && view !== "all" && <input type="hidden" name="view" value={view} />}
                   {folder && <input type="hidden" name="folder" value={folder.id} />}
                   {subject !== undefined && <input type="hidden" name="subject" value={subject} />}
                   {tag && <input type="hidden" name="tag" value={tag} />}
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <SearchIcon />
                   <label htmlFor="note-search" className="sr-only">
                     Search {folder ? `in ${folder.name}` : "notes"}
                   </label>
@@ -266,7 +268,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
                     placeholder={folder ? `Search in ${folder.name}…` : "Search titles, text, tags…"}
                     className="h-10 w-full rounded-lg border border-faint bg-surface pr-3 pl-9 text-base text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow] hover:border-muted focus:border-accent focus:ring-3 focus:ring-accent/20 sm:text-sm"
                   />
-                </form>
+                </Form>
                 {view === "all" && subjects.length > 0 && (
                   <nav className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Filter by subject">
                     <FilterChip href={hrefWith({ subject: undefined })} active={subject === undefined}>
