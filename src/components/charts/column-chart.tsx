@@ -152,5 +152,6 @@ export function AccuracyBar({ correct, incorrect }: { correct: number; incorrect
   );
 }
 
-export const CORRECT = "#2348c4"; // --color-accent
-export const INCORRECT = "#b8860b"; // darker than --color-warning so bars keep 3:1 against white
+// Chart colours are tokens, so they follow the light/dark scheme (see globals.css).
+export const CORRECT = "var(--color-chart-correct)";
+export const INCORRECT = "var(--color-chart-incorrect)";

@@ -134,7 +134,7 @@ export default async function DashboardPage() {
             <Brain className="mt-0.5 h-6 w-6 shrink-0 text-accent" aria-hidden />
             <div>
               <p className="text-lg font-semibold text-ink">
-                <mark className="rounded-sm bg-highlight px-1 text-ink">{pluralize(due, "card")}</mark> due for review
+                <mark className="rounded-sm bg-highlight px-1 text-on-highlight">{pluralize(due, "card")}</mark> due for review
               </p>
               <p className="mt-0.5 text-sm text-muted">These are the cards you&apos;re most likely to forget next.</p>
             </div>

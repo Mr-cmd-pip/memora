@@ -24,7 +24,7 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
   return (
     <ToastProvider>
       <div className="min-h-dvh">
-        <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-line bg-canvas">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-5">
               <Link href="/" aria-label="Card.io home">
