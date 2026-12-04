@@ -147,7 +147,7 @@ function SidebarContent({
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          aria-label="Cardio dashboard"
+          aria-label="Card.io dashboard"
           className="inline-flex rounded-md"
         >
           <Logo />
@@ -263,7 +263,7 @@ export function AppShell({
 
           {/* Mobile top bar */}
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
-            <Link href="/dashboard" aria-label="Cardio dashboard">
+            <Link href="/dashboard" aria-label="Card.io dashboard">
               <Logo />
             </Link>
             <button

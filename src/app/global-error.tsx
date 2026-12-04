@@ -9,7 +9,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, textAlign: "center" }}>
           <div>
             <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>Something went wrong</h1>
-            <p style={{ color: "#586179", fontSize: 15 }}>Cardio hit an unexpected error. Please try again.</p>
+            <p style={{ color: "#586179", fontSize: 15 }}>Card.io hit an unexpected error. Please try again.</p>
             {error.digest && <p style={{ color: "#586179", fontSize: 12, fontFamily: "monospace" }}>Ref: {error.digest}</p>}
             <button
               onClick={reset}

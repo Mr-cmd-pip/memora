@@ -27,7 +27,7 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
         <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-5">
-              <Link href="/" aria-label="Cardio home">
+              <Link href="/" aria-label="Card.io home">
                 <Logo />
               </Link>
               <Link href="/explore" className="text-sm font-medium text-ink-soft hover:text-ink">

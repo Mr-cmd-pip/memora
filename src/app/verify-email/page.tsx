@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 export const metadata: Metadata = { title: "Confirm email", robots: { index: false, follow: false } };
 
 const PROBLEM = {
-  invalid: { title: "This link isn't valid", body: "It may have been replaced by a newer link. Use the most recent email from Cardio, or send a new link from Settings." },
+  invalid: { title: "This link isn't valid", body: "It may have been replaced by a newer link. Use the most recent email from Card.io, or send a new link from Settings." },
   expired: { title: "This link has expired", body: "Links work for 24 hours. Send a new one from Settings." },
   used: { title: "This link has already been used", body: "If you confirmed your email, there's nothing more to do." },
 };

@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 export function AuthFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col items-center px-4 py-10 sm:justify-center sm:py-16">
-      <Link href="/" className="mb-8 rounded-md" aria-label="Cardio home">
+      <Link href="/" className="mb-8 rounded-md" aria-label="Card.io home">
         <Logo size="lg" />
       </Link>
       <main id="main" tabIndex={-1} className="w-full max-w-[26rem] outline-none">
