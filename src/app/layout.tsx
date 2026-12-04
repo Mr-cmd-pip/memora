@@ -14,7 +14,7 @@ const text = Atkinson_Hyperlegible_Next({
 const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
-  title: { default: "Cardio", template: "%s · Cardio" },
+  title: { default: "Card.io", template: "%s · Card.io" },
   description: "Notes and flashcards for focused, collaborative learning.",
 };
 

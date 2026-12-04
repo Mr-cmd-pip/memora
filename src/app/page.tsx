@@ -27,7 +27,7 @@ export default async function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
-        <Link href="/" aria-label="Cardio home" className="rounded-md">
+        <Link href="/" aria-label="Card.io home" className="rounded-md">
           <Logo />
         </Link>
         <nav className="flex items-center gap-1 sm:gap-2" aria-label="Site">
@@ -50,7 +50,7 @@ export default async function Home() {
               Study from your own notes.
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft">
-              Cardio keeps your notes and flashcards together, and tells you which cards to review each day so
+              Card.io keeps your notes and flashcards together, and tells you which cards to review each day so
               you spend your time on what you&apos;re about to forget.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
