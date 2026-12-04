@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { pruneTags, tagConnections } from "@/lib/tags";
 import { deckSchema, fieldErrors, studyResultSchema, type ActionResult, type DeckInput } from "@/lib/validation";
 import { limit, retryMessage } from "@/lib/rate-limit";
+import type { StudyMode } from "@/lib/srs";
 
 function invalid(error: import("zod").ZodError) {
   const errors = fieldErrors(error);
@@ -89,7 +90,7 @@ export async function deleteDeck(id: string): Promise<ActionResult> {
 
 export async function recordStudySession(input: {
   deckId: string | null;
-  mode?: "flashcard" | "random" | "review" | "difficult";
+  mode?: StudyMode;
   durationSec: number;
   results: { cardId: string; known: boolean }[];
 }): Promise<ActionResult<{ id: string }>> {

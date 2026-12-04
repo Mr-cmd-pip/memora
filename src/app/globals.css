@@ -237,6 +237,17 @@ body {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* Moving to the next card slides it in from the right; going back, from the left. */
+.card-enter[data-dir="next"] { animation: card-in 0.32s var(--ease-out-soft); --card-from: 2rem; }
+.card-enter[data-dir="prev"] { animation: card-in 0.32s var(--ease-out-soft); --card-from: -2rem; }
+@keyframes card-in {
+  from { opacity: 0; translate: var(--card-from) 0; }
+}
+/* The card follows a horizontal swipe; vertical drags still scroll the page (or a long answer).
+   touch-action only counts up to the nearest scroll container, so the card's own scrolling text
+   area needs it too. */
+.swipe-surface, .swipe-surface * { touch-action: pan-y pinch-zoom; }
+.swipe-surface.is-settling { transition: translate 0.25s var(--ease-out-soft), transform 0.2s ease-out; }
 .flip-face {
   position: absolute;
   inset: 0;
@@ -247,7 +258,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .flip-card { transition: none; }
-  .card-enter { animation: none; }
+  .card-enter, .card-enter[data-dir] { animation: none; }
+  .swipe-surface.is-settling { transition: none; }
   .flip-scene, .flip-scene:hover { transition: none; transform: none; }
   * { scroll-behavior: auto !important; }
 }

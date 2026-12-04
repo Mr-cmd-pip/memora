@@ -1,7 +1,8 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
-import { difficultyScore, isDifficult } from "./srs";
+import { MASTERY_LEVELS, QUIZ_MODES, difficultyScore, isDifficult, masteryLevel, type Mastery, type MasteryInput, type StudyMode } from "./srs";
+import { quizAvailability } from "./quiz";
 
 export type QueueCard = { id: string; question: string; answer: string; deckId: string; deckTitle: string };
 
@@ -106,12 +107,48 @@ export async function difficultCards(userId: string, deckId: string) {
   return scored.map((s) => s.card);
 }
 
-/** Card counts per study mode for one deck (for the mode picker). */
-export async function deckModeCounts(userId: string, deckId: string, cardCount: number) {
+/** Each card's review state for the person studying (cards never reviewed are left out). */
+export async function scheduleStates(userId: string, cardIds: string[]) {
+  if (!cardIds.length) return {} as Record<string, MasteryInput>;
+  const rows = await db.cardSchedule.findMany({
+    where: { userId, cardId: { in: cardIds } },
+    select: { cardId: true, intervalDays: true, repetitions: true, reviewCount: true, lastRating: true },
+  });
+  return Object.fromEntries(rows.map(({ cardId, ...s }) => [cardId, s])) as Record<string, MasteryInput>;
+}
+
+/** How many of a deck's cards are at each mastery level, for the person studying. */
+export function masteryBreakdown(cardIds: string[], states: Record<string, MasteryInput>) {
+  const counts = Object.fromEntries(MASTERY_LEVELS.map((m) => [m, 0])) as Record<Mastery, number>;
+  for (const id of cardIds) counts[masteryLevel(states[id])]++;
+  return counts;
+}
+
+export type ModeAvailability = { count: number; disabled?: string };
+
+/** Card counts per study mode for one deck (for the mode picker), and why a quiz can't run. */
+export async function deckModeCounts(
+  userId: string,
+  deckId: string,
+  cards: { id: string; question: string; answer: string }[],
+): Promise<Record<StudyMode, ModeAvailability>> {
   const [due, fresh, difficult] = await Promise.all([
     db.cardSchedule.count({ where: { userId, dueAt: { lte: new Date() }, card: { deckId } } }),
     db.card.count({ where: { deckId, schedules: { none: { userId } } } }),
     difficultCards(userId, deckId),
   ]);
-  return { flashcard: cardCount, random: cardCount, review: due + Math.min(fresh, NEW_PER_SESSION), difficult: difficult?.length ?? 0 };
+  const n = cards.length;
+  const quizzes = Object.fromEntries(
+    QUIZ_MODES.map((m) => {
+      const a = quizAvailability(m, cards);
+      return [m, { count: m === "exam" ? Math.min(n, 20) : n, disabled: a.ok ? undefined : a.reason }];
+    }),
+  ) as Record<(typeof QUIZ_MODES)[number], ModeAvailability>;
+  return {
+    flashcard: { count: n },
+    random: { count: n },
+    review: { count: due + Math.min(fresh, NEW_PER_SESSION) },
+    difficult: { count: difficult?.length ?? 0 },
+    ...quizzes,
+  };
 }

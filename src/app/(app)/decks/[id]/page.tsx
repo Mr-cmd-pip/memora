@@ -12,7 +12,9 @@ import { ContentActions } from "@/components/community/content-actions";
 import type { Visibility } from "@/lib/validation";
 import { Bookmark, Eye, GitFork, Heart } from "lucide-react";
 import { formatDate, pluralize, timeAgo } from "@/lib/utils";
-import { deckModeCounts } from "@/lib/review";
+import { deckModeCounts, masteryBreakdown, scheduleStates } from "@/lib/review";
+import { MODE_LABELS, parseMode } from "@/lib/srs";
+import { MasteryBar } from "@/components/study/mastery";
 import { StudyModeTabs } from "@/components/study/mode-tabs";
 import { TrackOpen } from "@/components/track-open";
 
@@ -24,7 +26,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
   const deck = await getOwnDeck(user.id, id);
   if (!deck) notFound();
 
-  const [sessions, counts, modeCounts] = await Promise.all([
+  const [sessions, counts, modeCounts, states] = await Promise.all([
     db.studySession.findMany({
       where: { deckId: deck.id, userId: user.id },
       orderBy: { completedAt: "desc" },
@@ -34,8 +36,10 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
       where: { id: deck.id },
       select: { _count: { select: { likes: true, saves: true, views: true, copies: true } } },
     }),
-    deckModeCounts(user.id, deck.id, deck.cards.length),
+    deckModeCounts(user.id, deck.id, deck.cards),
+    scheduleStates(user.id, deck.cards.map((card) => card.id)),
   ]);
+  const mastery = masteryBreakdown(deck.cards.map((card) => card.id), states);
   const c = counts?._count ?? { likes: 0, saves: 0, views: 0, copies: 0 };
 
   return (
@@ -95,9 +99,15 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
       </div>
 
       {deck.cards.length > 0 && (
-        <section className="mt-6" aria-label="Study modes">
-          <StudyModeTabs base={`/decks/${deck.id}/study`} counts={modeCounts} />
-        </section>
+        <>
+          <section className="mt-6 rounded-xl border border-line bg-surface px-4 py-3" aria-labelledby="mastery-heading">
+            <h2 id="mastery-heading" className="mb-2 text-sm font-semibold text-ink">Mastery</h2>
+            <MasteryBar counts={mastery} />
+          </section>
+          <section className="mt-6" aria-label="Study modes">
+            <StudyModeTabs base={`/decks/${deck.id}/study`} counts={modeCounts} />
+          </section>
+        </>
       )}
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_16rem]">
@@ -140,7 +150,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
                     <Card className="p-3">
                       <div className="flex items-baseline justify-between">
                         <span className="text-lg font-semibold tabular-nums">{pct}%</span>
-                        <span className="text-xs text-muted">{timeAgo(s.completedAt)}</span>
+                        <span className="text-xs text-muted">{MODE_LABELS[parseMode(s.mode)]} · {timeAgo(s.completedAt)}</span>
                       </div>
                       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-warning-soft">
                         <div className="h-full rounded-full bg-success" style={{ width: `${pct}%` }} />
