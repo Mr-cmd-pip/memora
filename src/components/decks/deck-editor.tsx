@@ -24,9 +24,16 @@ export type DeckFormValues = {
   cards: { id: string; question: string; answer: string }[];
 };
 
+// Only called from event handlers (client-side), never during render.
 let keySeq = 0;
-const newKey = () => `new-${++keySeq}-${Date.now()}`;
+const newKey = () => `new-${++keySeq}`;
 const blankCard = (): EditableCard => ({ key: newKey(), question: "", answer: "" });
+// The starter cards render on the server too, so their keys (and the label ids built
+// from them) must be identical on both sides or hydration fails.
+const starterCards = (): EditableCard[] => [
+  { key: "starter-1", question: "", answer: "" },
+  { key: "starter-2", question: "", answer: "" },
+];
 
 export function DeckEditor({
   deckId,
@@ -47,7 +54,7 @@ export function DeckEditor({
   const [category, setCategory] = useState(initial?.category ?? "");
   const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
   const [cards, setCards] = useState<EditableCard[]>(
-    initial?.cards.length ? initial.cards.map((c) => ({ ...c, key: c.id })) : [blankCard(), blankCard()],
+    initial?.cards.length ? initial.cards.map((c) => ({ ...c, key: c.id })) : starterCards,
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
