@@ -1,0 +1,5 @@
+import { AiDocumentSkeleton } from "@/components/ui/skeletons";
+
+export default function Loading() {
+  return <AiDocumentSkeleton kind="summary" />;
+}

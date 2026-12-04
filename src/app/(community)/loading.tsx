@@ -1,5 +1,5 @@
-import { ListPageSkeleton } from "@/components/ui/skeletons";
+import { ExploreSkeleton } from "@/components/ui/skeletons";
 
 export default function Loading() {
-  return <ListPageSkeleton />;
+  return <ExploreSkeleton />;
 }

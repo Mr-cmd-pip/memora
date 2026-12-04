@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { Markdown } from "@/components/markdown";
 import { cn } from "@/lib/utils";
 import { PageRange, defaultRange, rangeChars, type Range, type SourceInfo } from "./page-range";
+import { Elapsed } from "@/components/ui/elapsed";
 
 type Result = { summary: string; keyPoints: string[]; keyTerms: { term: string; definition: string }[] };
 
@@ -113,6 +114,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
           <Spinner className="h-6 w-6" />
           <p className="font-medium">Reading and summarizing…</p>
           <p className="text-sm text-muted">This can take up to a minute or two for long material.</p>
+          <Elapsed className="text-xs text-muted tabular-nums" />
         </Card>
       )}
 
