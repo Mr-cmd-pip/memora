@@ -74,7 +74,7 @@ export const config = {
     {
       // Pages only: not API routes (uploads must not be buffered by the proxy),
       // static assets, or avatar images (which send their own CSP).
-      source: "/((?!api|_next/static|_next/image|avatars|favicon.ico|robots.txt|sitemap.xml).*)",
+      source: "/((?!api|_next/static|_next/image|avatars|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

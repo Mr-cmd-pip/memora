@@ -4,6 +4,7 @@ import { AppShell } from "./app-shell";
 import { ToastProvider } from "@/components/ui/toast";
 import { Logo } from "@/components/logo";
 import { ButtonLink } from "@/components/ui/button";
+import { BACK, BrandMark, PageTransition } from "@/components/page-transition";
 import { dueCount } from "@/lib/review";
 import { isAdmin } from "@/lib/ai/config";
 
@@ -23,12 +24,18 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
   }
   return (
     <ToastProvider>
+      {/* The slide must wrap the outermost new element, or React won't run it. The named header
+          below is lifted out of the slide, so it stays put. */}
+      <PageTransition>
       <div className="min-h-dvh">
-        <header className="sticky top-0 z-30 border-b border-line bg-canvas">
+        {/* Shares the landing header's transition name, so it stays put while the page content slides. */}
+        <header className="sticky top-0 z-30 border-b border-line bg-canvas" style={{ viewTransitionName: "site-header" }}>
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-5">
-              <Link href="/" aria-label="Card.io home">
-                <Logo />
+              <Link href="/" transitionTypes={BACK} aria-label="Card.io home">
+                <BrandMark>
+                  <Logo />
+                </BrandMark>
               </Link>
               <Link href="/explore" className="text-sm font-medium text-ink-soft hover:text-ink">
                 Explore
@@ -42,6 +49,7 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-6 outline-none sm:px-6 lg:py-10">{children}</main>
       </div>
+      </PageTransition>
     </ToastProvider>
   );
 }

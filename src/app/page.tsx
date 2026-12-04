@@ -14,6 +14,7 @@ import { Faq } from "@/components/landing/faq";
 import { Community, ExploreLink, Features, SectionHeading, Workflow } from "@/components/landing/sections";
 import { RATING_LABELS } from "@/lib/srs";
 import { LandingMotion } from "@/components/landing/landing-motion";
+import { FORWARD, PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = {
   title: { absolute: "Card.io: notes and flashcards that remind you when to review" },
@@ -34,6 +35,7 @@ export default async function Home() {
   if (await getCurrentUser()) redirect("/dashboard");
 
   return (
+    <PageTransition>
     <div className="landing flex min-h-dvh flex-col">
       <SiteNav />
       <LandingMotion />
@@ -58,7 +60,7 @@ export default async function Home() {
               you&apos;d forget it.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/register" size="lg">
+              <ButtonLink href="/register" size="lg" transitionTypes={FORWARD}>
                 Create a free account
               </ButtonLink>
               <ButtonLink href="#how" size="lg" variant="secondary">
@@ -163,7 +165,7 @@ export default async function Home() {
               </h2>
               <p className="mt-2 text-ink-soft">Write it, turn it into cards, and review them tomorrow.</p>
             </div>
-            <ButtonLink href="/register" size="lg">
+            <ButtonLink href="/register" size="lg" transitionTypes={FORWARD}>
               Create a free account
             </ButtonLink>
           </div>
@@ -198,6 +200,7 @@ export default async function Home() {
         <div className={`${section} border-t border-line py-5 text-sm text-muted`}>© 2026 Card.io</div>
       </footer>
     </div>
+    </PageTransition>
   );
 }
 
@@ -213,7 +216,7 @@ function FooterLinks({ title, links }: { title: string; links: { href: string; l
                 {l.label}
               </a>
             ) : (
-              <Link href={l.href} className="text-muted hover:text-ink">
+              <Link href={l.href} transitionTypes={FORWARD} className="text-muted hover:text-ink">
                 {l.label}
               </Link>
             )}

@@ -551,7 +551,7 @@ html[data-writing="focus"] #main {
   .landing.motion-ready :is([data-reveal], [data-reveal-group] > *):not(.is-revealed) { opacity: 0; }
 
   /* Nav: the current section's link, and an underline that slides between links. */
-  .site-header { view-transition-name: landing-header; }
+  .site-header { view-transition-name: site-header; }
   .site-header.is-wide .site-menu a { transition: color var(--motion-fast); }
   .site-header.is-wide .site-menu a[aria-current="true"] { color: var(--color-ink); }
   .site-header:not(.is-wide) .site-menu a[aria-current="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
@@ -634,4 +634,31 @@ html:has(.landing) { --landing-slide: 72px; }
   html[data-landing-nav="up"]::view-transition-old(root) { animation: landing-out-down 420ms cubic-bezier(0.4, 0, 1, 1) both; }
   html[data-landing-nav="up"]::view-transition-new(root) { animation: landing-in-down 760ms var(--ease-out-soft) both; }
   html[data-landing-nav]::view-transition-group(landing-nav-indicator) { animation-duration: 520ms; animation-timing-function: var(--ease-out-soft); }
+}
+
+/* Page-to-page slides (components/page-transition.tsx). Old content leaves quickly; new content
+   arrives a little later and more gently. 60px is enough to show direction without a big sweep. */
+@keyframes page-fade { from { opacity: 0; } }
+@keyframes page-slide { from { translate: var(--page-offset) 0; } }
+::view-transition-old(.nav-forward) { --page-offset: -60px; animation: 160ms ease-in both reverse page-fade, 420ms var(--ease-out-soft) both reverse page-slide; }
+::view-transition-new(.nav-forward) { --page-offset: 60px; animation: 240ms ease-out 140ms both page-fade, 420ms var(--ease-out-soft) both page-slide; }
+::view-transition-old(.nav-back) { --page-offset: 60px; animation: 160ms ease-in both reverse page-fade, 420ms var(--ease-out-soft) both reverse page-slide; }
+::view-transition-new(.nav-back) { --page-offset: -60px; animation: 240ms ease-out 140ms both page-fade, 420ms var(--ease-out-soft) both page-slide; }
+/* The logo moves and resizes between pages. */
+::view-transition-group(.brand-morph) { animation-duration: 420ms; animation-timing-function: var(--ease-out-soft); z-index: 101; }
+/* The header stays on top while content slides under it. */
+::view-transition-group(site-header) { z-index: 100; }
+/* Clicks during a transition reach the live page instead of being swallowed by the overlay. */
+::view-transition { pointer-events: none; }
+@media (width < 640px) {
+  ::view-transition-old(.nav-forward), ::view-transition-new(.nav-back) { --page-offset: -28px; }
+  ::view-transition-new(.nav-forward), ::view-transition-old(.nav-back) { --page-offset: 28px; }
+}
+/* Reduced motion: pages swap without sliding; the logo just crossfades in place. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.nav-forward), ::view-transition-new(.nav-forward),
+  ::view-transition-old(.nav-back), ::view-transition-new(.nav-back),
+  ::view-transition-group(.brand-morph) {
+    animation: none !important;
+  }
 }
