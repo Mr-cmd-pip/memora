@@ -81,7 +81,7 @@ docker compose --env-file .env.production up -d --build
 
 ## 5. Backups and file storage
 
-All app data lives in the SQLite file `/data/cardio.db` on the `cardio-data` Docker volume. That includes accounts, notes, decks, study history, profile pictures and the extracted text of uploaded PDF/TXT files.
+All app data lives in the SQLite file `/data/cardio.db` on the `cardio-data` Docker volume. That includes accounts, notes, decks, study history, profile pictures and the extracted text of uploaded documents (the files themselves are never stored).
 
 - **Uploaded files themselves are not stored.** Only their extracted text is kept, so there is no separate object store to configure.
 - **Backups go to `./backups` on the host.** The backup script writes a consistent copy with SQLite's `VACUUM INTO`, which is safe while the app is running, and keeps the 14 most recent.

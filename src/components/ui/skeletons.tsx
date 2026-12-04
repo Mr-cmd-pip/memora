@@ -1013,25 +1013,40 @@ export function AiGenerateSkeleton() {
       <AiToolHeader title="14rem" />
       <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
         <div className="space-y-5">
-          <CardBox className="space-y-5 p-5">
-            <FieldBone label="7rem" />
-            {[
-              ["4.5rem", ["h-[54px]", "h-[54px]", "h-[54px]"]],
-              // Two of these hints wrap on phones and in the narrow desktop column, but not in between.
-              ["6rem", ["h-[70px] sm:h-[54px] lg:h-[70px]", "h-[54px]", "h-[70px] sm:h-[54px] lg:h-[70px]"]],
-            ].map(([label, heights], g) => (
-              <div key={g}>
-                <Line className="mb-1.5 text-sm" w={label as string} />
+          <CardBox className="p-5">
+            <div className="space-y-5">
+              {/* Cards and question type, side by side, with the type's hint. */}
+              <div className="grid grid-cols-2 gap-3">
+                <FieldBone label="3rem" />
+                <FieldBone label="6.5rem" />
+              </div>
+              <Line className="-mt-3 text-xs" w="9rem" />
+              {/* Difficulty and answer length: segmented controls with a hint. */}
+              {["4.5rem", "6.5rem"].map((label) => (
+                <div key={label}>
+                  <Line className="mb-1.5 text-sm" w={label} />
+                  <Skeleton className="h-9 w-full rounded-lg" />
+                  <Line className="mt-1.5 text-xs" w="10rem" />
+                </div>
+              ))}
+              <FieldBone label="5rem" />
+              {/* Focus (collapsed). */}
+              <Skeleton className="h-[42px] rounded-lg" />
+              {/* Quality mode radios (hints wrap in this column). */}
+              <div>
+                <Line className="mb-1.5 text-sm" w="6rem" />
                 <div className="grid gap-1.5">
-                  {(heights as string[]).map((h, i) => (
+                  {["h-[70px]", "h-[70px]", "h-[70px]"].map((h, i) => (
                     <Skeleton key={i} className={cn(h, "rounded-lg")} />
                   ))}
                 </div>
               </div>
-            ))}
-            <ButtonBone w="100%" />
-            <Line className="text-xs" w="11rem" />
-            <Lines count={2} className="text-xs" />
+            </div>
+            <div className="mt-5 space-y-3">
+              <ButtonBone w="100%" />
+              <Lines count={2} className="text-xs" last="50%" />
+              <Lines count={2} className="text-xs" />
+            </div>
           </CardBox>
         </div>
         <div className="min-w-0 space-y-4">

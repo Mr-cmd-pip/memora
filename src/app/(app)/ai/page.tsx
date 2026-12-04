@@ -1,17 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenText, FileText, NotebookPen, ShieldCheck, Sparkles } from "lucide-react";
+import { BookOpenText, ClipboardPaste, FileArchive, FileImage, FileText, Presentation, NotebookPen, ShieldCheck, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { usageAllowance } from "@/lib/ai";
 import { Card, EmptyState, MetaList, PageHeader } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { DocumentUpload } from "@/components/ai/document-upload";
+import { AddMaterial } from "@/components/ai/add-material";
+import { FORMAT_LABELS, formatOf, unitOf, type DocFormat } from "@/lib/document-formats";
 import { DeleteAiItemButton } from "@/components/ai/delete-buttons";
 import { pluralize, timeAgo } from "@/lib/utils";
 import { ownNote } from "@/lib/community";
 
 export const metadata: Metadata = { title: "AI Studio" };
+
+const FORMAT_ICONS: Record<DocFormat, typeof FileText> = {
+  pdf: FileText,
+  txt: FileText,
+  md: FileText,
+  docx: FileText,
+  doc: FileText,
+  pptx: Presentation,
+  image: FileImage,
+  zip: FileArchive,
+  text: ClipboardPaste,
+};
 
 export default async function AiStudioPage() {
   const user = await requireUser();
@@ -19,7 +32,7 @@ export default async function AiStudioPage() {
     db.document.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
-      select: { id: true, filename: true, mimeType: true, pageCount: true, charCount: true, createdAt: true },
+      select: { id: true, filename: true, mimeType: true, format: true, ocr: true, pageCount: true, charCount: true, createdAt: true },
     }),
     db.noteSummary.findMany({
       where: { userId: user.id },
@@ -40,26 +53,34 @@ export default async function AiStudioPage() {
     <div className="animate-fade-up">
       <PageHeader
         title="AI Studio"
-        description="Turn notes and documents into flashcards and summaries. You review everything before it's saved."
+        description="Turn notes, files and pasted text into flashcards and summaries. You review and approve everything before it's saved."
       />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-8">
           <section aria-labelledby="upload-heading">
-            <h2 id="upload-heading" className="mb-3 text-lg font-semibold">Upload a document</h2>
-            <DocumentUpload />
+            <h2 id="upload-heading" className="mb-3 text-lg font-semibold">Add material</h2>
+            <AddMaterial />
             {documents.length > 0 && (
-              <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface">
-                {documents.map((d) => (
+              <ul className="mt-2 divide-y divide-line rounded-xl border border-line bg-surface" aria-label="Your documents">
+                {documents.map((d) => {
+                  const format = formatOf(d);
+                  const Icon = FORMAT_ICONS[format];
+                  return (
                   <li key={d.id} className="flex items-center gap-3 px-4 py-3">
-                    <FileText className="h-5 w-5 shrink-0 text-muted" aria-hidden />
+                    <Icon className="h-5 w-5 shrink-0 text-muted" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <Link href={`/ai/documents/${d.id}`} className="block truncate font-medium hover:text-accent">
                         {d.filename}
                       </Link>
                       <MetaList
                         size="xs"
-                        items={[d.mimeType === "application/pdf" ? pluralize(d.pageCount, "page") : "Text file", `${d.charCount.toLocaleString("en-US")} characters`, timeAgo(d.createdAt)]}
+                        items={[
+                          FORMAT_LABELS[format] + (d.ocr ? " (text read from images)" : ""),
+                          format === "pdf" || format === "pptx" ? pluralize(d.pageCount, unitOf(format)) : null,
+                          `${d.charCount.toLocaleString("en-US")} characters`,
+                          timeAgo(d.createdAt),
+                        ].filter((x): x is string => !!x)}
                       />
                     </div>
                     <ButtonLink href={`/ai/generate?source=document:${d.id}`} size="sm" variant="secondary" className="max-sm:hidden">
@@ -67,7 +88,8 @@ export default async function AiStudioPage() {
                     </ButtonLink>
                     <DeleteAiItemButton kind="document" id={d.id} compact />
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </section>
@@ -150,7 +172,8 @@ export default async function AiStudioPage() {
               <li>Nothing AI-generated is ever published automatically. New decks start private.</li>
               <li>Your original notes and files are never changed.</li>
               <li>The AI is told to use only your material, but it can still make mistakes. Check answers before you study them.</li>
-              <li>Uploaded files are private. Only their extracted text is kept.</li>
+              <li>Uploaded files are private. Text is extracted on our server, including text in images, and only the text is kept and sent to the AI.</li>
+              <li>Long material is split into parts and sent in several requests. You see the cost first, and repeated runs reuse earlier results.</li>
             </ul>
             <p className="border-t border-line pt-3 text-xs text-muted">
               {remaining.remaining} of {remaining.perHour} AI requests left this hour. The daily limit is {remaining.perDay}.
