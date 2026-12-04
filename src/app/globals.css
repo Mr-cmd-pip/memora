@@ -539,3 +539,99 @@ html[data-writing="focus"] [data-app-chrome] {
 html[data-writing="focus"] #main {
   padding-inline-start: 0;
 }
+
+/* ---------------------------------------------------------------- Landing page motion
+   (components/landing/landing-motion.tsx). Everything is scoped to the landing page. */
+@layer components {
+  /* Clip, not hidden: wide decorative layers can't cause sideways scrolling, and the sticky header still works. */
+  .landing { overflow-x: clip; }
+
+  /* Reveals: the hidden start state exists only once the script is running (.motion-ready),
+     and only for elements still below the screen. The script animates them in, once. */
+  .landing.motion-ready :is([data-reveal], [data-reveal-group] > *):not(.is-revealed) { opacity: 0; }
+
+  /* Nav: the current section's link, and an underline that slides between links. */
+  .site-header { view-transition-name: landing-header; }
+  .site-header.is-wide .site-menu a { transition: color var(--motion-fast); }
+  .site-header.is-wide .site-menu a[aria-current="true"] { color: var(--color-ink); }
+  .site-header:not(.is-wide) .site-menu a[aria-current="true"] { background: var(--color-accent-soft); color: var(--color-accent); }
+  .site-header.is-wide .site-menu li:has(> a[aria-current="true"]) { anchor-name: --landing-nav-active; }
+  .nav-indicator { display: none; }
+  .site-header.is-wide .nav-indicator {
+    display: block;
+    position: absolute;
+    position-anchor: --landing-nav-active;
+    inset-block-start: calc(anchor(self-end) - 0.125rem);
+    inset-inline-start: calc(anchor(self-start) + 0.75rem);
+    inset-inline-end: calc(anchor(self-end) + 0.75rem);
+    border-block-end: 2px solid var(--color-accent);
+    pointer-events: none;
+    view-transition-name: landing-nav-indicator;
+  }
+  /* No tracked section in view (hero, features, call to action): no underline. */
+  .site-header.is-wide:not(:has(.site-menu a[aria-current="true"])) .nav-indicator { opacity: 0; }
+  @supports not (position-anchor: --landing-nav-active) {
+    .site-header.is-wide .nav-indicator { display: none; }
+    .site-header.is-wide .site-menu a[aria-current="true"] { border-block-end: 2px solid var(--color-accent); }
+  }
+
+  /* Hero backdrop: two soft blooms of the accent colour, full width, clipped at the hero's bottom edge. */
+  .hero-glow {
+    position: absolute;
+    z-index: -1;
+    inset-block: -4rem 0;
+    inset-inline: calc(50% - 50vw);
+    overflow: clip;
+    pointer-events: none;
+  }
+  .hero-glow span {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(72px);
+    background: color-mix(in oklab, var(--color-accent) 16%, transparent);
+  }
+  .hero-glow span:nth-child(1) { inline-size: 34rem; block-size: 22rem; inset-block-start: -2rem; inset-inline-start: calc(50% - 36rem); }
+  .hero-glow span:nth-child(2) {
+    inline-size: 26rem; block-size: 26rem; inset-block-start: 8rem; inset-inline-end: calc(50% - 34rem);
+    background: color-mix(in oklab, var(--color-accent) 10%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header.is-wide .nav-indicator { transition: inset 320ms var(--ease-out-soft), opacity 200ms; }
+    .site-header.is-wide .site-menu a:active { translate: 0 1px; }
+
+    /* Parallax: as the hero scrolls away, the blooms and the demo card lag behind the text. Decorative,
+       so browsers without scroll-driven animations simply don't get it. */
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      .hero { --parallax: 1; }
+      .hero-glow span,
+      .hero-visual {
+        animation: landing-drift linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 100vh;
+      }
+      .hero-glow span:nth-child(1) { --drift: 160px; }
+      .hero-glow span:nth-child(2) { --drift: 96px; }
+      .hero-visual { --drift: 48px; }
+      @media (width < 640px) { .hero { --parallax: 0.5; } }
+    }
+  }
+}
+
+@keyframes landing-drift { to { translate: 0 calc(var(--drift, 0px) * var(--parallax, 1)); } }
+
+/* Section links: the page slides like a deck of slides. Going down the page, the old view lifts
+   away and the new one rises in; going back up, the reverse. The header and its underline stay. */
+html:has(.landing) { --landing-slide: 72px; }
+@media (width < 640px) { html:has(.landing) { --landing-slide: 36px; } }
+@keyframes landing-out-up { to { opacity: 0; translate: 0 calc(-1 * var(--landing-slide)); } }
+@keyframes landing-in-up { from { opacity: 0; translate: 0 var(--landing-slide); } }
+@keyframes landing-out-down { to { opacity: 0; translate: 0 var(--landing-slide); } }
+@keyframes landing-in-down { from { opacity: 0; translate: 0 calc(-1 * var(--landing-slide)); } }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-landing-nav="down"]::view-transition-old(root) { animation: landing-out-up 420ms cubic-bezier(0.4, 0, 1, 1) both; }
+  html[data-landing-nav="down"]::view-transition-new(root) { animation: landing-in-up 760ms var(--ease-out-soft) both; }
+  html[data-landing-nav="up"]::view-transition-old(root) { animation: landing-out-down 420ms cubic-bezier(0.4, 0, 1, 1) both; }
+  html[data-landing-nav="up"]::view-transition-new(root) { animation: landing-in-down 760ms var(--ease-out-soft) both; }
+  html[data-landing-nav]::view-transition-group(landing-nav-indicator) { animation-duration: 520ms; animation-timing-function: var(--ease-out-soft); }
+}

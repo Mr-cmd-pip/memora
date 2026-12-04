@@ -84,11 +84,16 @@ export function SiteNav() {
               <Link href="/login" onClick={close}>Log in</Link>
             </li>
           </ul>
+          {/* Underline under the current section's link (set by LandingMotion). Decorative. */}
+          <span className="nav-indicator" aria-hidden />
         </nav>
         <div className="flex items-center gap-2">
-          <ButtonLink href="/login" variant="ghost" size="sm" className="wide-only">
-            Log in
-          </ButtonLink>
+          {/* The wrapper takes .wide-only: on the button itself, its inline-flex utility would win and keep it shown. */}
+          <span className="wide-only">
+            <ButtonLink href="/login" variant="ghost" size="sm">
+              Log in
+            </ButtonLink>
+          </span>
           <ButtonLink href="/register" size="sm">
             Sign up
           </ButtonLink>

@@ -55,7 +55,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
 
 export function Faq() {
   return (
-    <div className="faq divide-y divide-line border-y border-line">
+    <div data-reveal-group className="faq divide-y divide-line border-y border-line">
       {FAQ.map((item) => (
         <details key={item.q}>
           <summary>{item.q}</summary>

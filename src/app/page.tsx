@@ -13,6 +13,7 @@ import { ScheduleDemo } from "@/components/landing/schedule-demo";
 import { Faq } from "@/components/landing/faq";
 import { Community, ExploreLink, Features, SectionHeading, Workflow } from "@/components/landing/sections";
 import { RATING_LABELS } from "@/lib/srs";
+import { LandingMotion } from "@/components/landing/landing-motion";
 
 export const metadata: Metadata = {
   title: { absolute: "Card.io: notes and flashcards that remind you when to review" },
@@ -33,16 +34,22 @@ export default async function Home() {
   if (await getCurrentUser()) redirect("/dashboard");
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="landing flex min-h-dvh flex-col">
       <SiteNav />
+      <LandingMotion />
 
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         {/* Hero: what it is, what it does for you, and one thing to do. */}
         <section
           aria-labelledby="hero-heading"
-          className={`${section} grid items-center gap-12 pt-10 pb-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-20 lg:pb-24`}
+          className={`${section} hero relative isolate grid items-center gap-12 pt-10 pb-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-20 lg:pb-24`}
         >
-          <div>
+          {/* Soft colour behind the hero. Decorative; it drifts slower than the page as you scroll. */}
+          <div className="hero-glow" aria-hidden>
+            <span />
+            <span />
+          </div>
+          <div className="hero-copy">
             <h1 id="hero-heading" className="max-w-xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
               Remember what you study.
             </h1>
@@ -60,7 +67,7 @@ export default async function Home() {
             </div>
             <p className="mt-4 text-sm text-muted">Your notes stay private unless you choose to publish them.</p>
           </div>
-          <div className="flex justify-center lg:justify-end">
+          <div className="hero-visual flex justify-center lg:justify-end">
             <CardDemo />
           </div>
         </section>
@@ -71,13 +78,13 @@ export default async function Home() {
               One place for what you&apos;re learning. The dashboard shows what&apos;s due today, and every note is a click away
               from becoming cards.
             </SectionHeading>
-            <div className="mt-10">
+            <div data-reveal className="mt-10">
               <AppPreview />
             </div>
           </div>
         </section>
 
-        <section id="how" aria-labelledby="how-heading" className="scroll-mt-20">
+        <section id="how" tabIndex={-1} aria-labelledby="how-heading" className="scroll-mt-20 outline-none">
           <div className={`${section} py-16 lg:py-24`}>
             <SectionHeading id="how-heading" title="How it works">
               Four steps you repeat all term. Most days it&apos;s only the third: open Card.io and review what&apos;s due.
@@ -86,7 +93,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="ai" aria-labelledby="ai-heading" className="scroll-mt-20 border-t border-line bg-surface">
+        <section id="ai" tabIndex={-1} aria-labelledby="ai-heading" className="scroll-mt-20 outline-none border-t border-line bg-surface">
           <div className={`${section} py-16 lg:py-24`}>
             <SectionHeading id="ai-heading" title="AI Studio drafts the cards. You decide what stays.">
               Point it at a note or a PDF and pick a difficulty. You get draft cards to edit, remove or redo, and nothing is
@@ -95,21 +102,21 @@ export default async function Home() {
             <div className="mt-10">
               <AiDemo />
             </div>
-            <p className="mt-4 text-sm text-muted">
+            <p data-reveal className="mt-4 text-sm text-muted">
               This example uses prepared cards, so nothing is sent anywhere. In the app, AI Studio works from your own notes and
               files.
             </p>
           </div>
         </section>
 
-        <section id="review" aria-labelledby="review-heading" className="scroll-mt-20">
+        <section id="review" tabIndex={-1} aria-labelledby="review-heading" className="scroll-mt-20 outline-none">
           <div className={`${section} grid gap-10 py-16 lg:grid-cols-[1fr_1.25fr] lg:gap-16 lg:py-24`}>
             <div>
               <SectionHeading id="review-heading" title="Spaced repetition, without the bookkeeping">
                 Reviewing a card as you&apos;re about to forget it takes less time than rereading everything. Card.io keeps track
                 of when that is, for every card.
               </SectionHeading>
-              <dl className="mt-8 space-y-3 text-sm">
+              <dl data-reveal-group className="mt-8 space-y-3 text-sm">
                 {RATING_EFFECTS.map(([r, text]) => (
                   <div key={r} className="grid grid-cols-[6.5rem_1fr] gap-3">
                     <dt className={r >= 3 ? "font-medium text-success-ink" : "font-medium text-warning-ink"}>{RATING_LABELS[r]}</dt>
@@ -129,7 +136,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="community" aria-labelledby="community-heading" className="scroll-mt-20">
+        <section id="community" tabIndex={-1} aria-labelledby="community-heading" className="scroll-mt-20 outline-none">
           <div className={`${section} py-16 lg:py-24`}>
             <SectionHeading id="community-heading" title="Share what you make">
               Made a good deck? Publish it, and others studying the same subject can use it. Everything starts private.
@@ -141,7 +148,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 border-t border-line bg-surface">
+        <section id="faq" tabIndex={-1} aria-labelledby="faq-heading" className="scroll-mt-20 outline-none border-t border-line bg-surface">
           <div className={`${section} grid gap-10 py-16 lg:grid-cols-[1fr_2fr] lg:py-24`}>
             <SectionHeading id="faq-heading" title="Questions" />
             <Faq />
@@ -149,7 +156,7 @@ export default async function Home() {
         </section>
 
         <section aria-labelledby="cta-heading" className="border-t border-line">
-          <div className={`${section} flex flex-col items-start gap-6 py-16 sm:flex-row sm:items-center sm:justify-between lg:py-20`}>
+          <div data-reveal-group className={`${section} flex flex-col items-start gap-6 py-16 sm:flex-row sm:items-center sm:justify-between lg:py-20`}>
             <div>
               <h2 id="cta-heading" className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                 Start with one note.
