@@ -7,10 +7,10 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-ghost" | "
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-white shadow-xs hover:bg-accent-hover",
+  primary: "bg-accent text-on-accent shadow-xs hover:bg-accent-hover",
   secondary: "bg-surface text-ink border border-line-strong shadow-xs hover:border-faint hover:bg-canvas",
   ghost: "text-ink-soft hover:bg-sunken hover:text-ink",
-  danger: "bg-danger text-white shadow-xs hover:bg-danger-hover",
+  danger: "bg-danger text-on-danger shadow-xs hover:bg-danger-hover",
   /** Quiet destructive action (remove, discard): red text, no fill until hovered. */
   "danger-ghost": "text-danger hover:bg-danger-soft",
   /** Bordered surface with no text/border colour, for callers that set their own tint. */

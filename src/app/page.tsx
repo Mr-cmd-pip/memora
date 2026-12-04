@@ -46,7 +46,7 @@ export default async function Home() {
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
         <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-4 pt-8 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-16 lg:pb-24">
           <div>
-            <h1 className="max-w-xl font-display text-5xl leading-none font-bold tracking-tight text-ink sm:text-6xl">
+            <h1 className="max-w-xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
               Study from your own notes.
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-soft">
@@ -75,7 +75,7 @@ export default async function Home() {
             <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-0">
               {steps.map((s, n) => (
                 <li key={s.title} className="md:border-l md:border-line md:px-8 md:first:border-l-0 md:first:pl-0">
-                  <span className="font-display text-4xl font-bold text-rule" aria-hidden>
+                  <span className="font-display text-4xl font-bold text-accent/40" aria-hidden>
                     {n + 1}
                   </span>
                   <h3 className="mt-2 text-lg font-semibold text-ink">{s.title}</h3>

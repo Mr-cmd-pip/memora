@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Flag } from "lucide-react";
 import { reportContent } from "@/actions/community";
 import { Button } from "@/components/ui/button";
+import { Dialog, useDialog } from "@/components/ui/dialog";
 import { FormError, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { REPORT_REASONS, type ReportReason } from "@/lib/validation";
@@ -22,7 +23,7 @@ export function ReportButton({
   signedIn: boolean;
   alreadyReported: boolean;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const dialog = useDialog();
   const toast = useToast();
   const pathname = usePathname();
   const [reason, setReason] = useState<ReportReason | "">("");
@@ -57,7 +58,7 @@ export function ReportButton({
       const res = await reportContent({ kind, id, reason, details });
       if (res.ok) {
         setReported(true);
-        ref.current?.close();
+        dialog.close();
         toast.success("Thanks, we've received your report");
       } else setError(res.error);
     } catch {
@@ -69,21 +70,18 @@ export function ReportButton({
 
   return (
     <>
-      <button type="button" className={triggerClass} onClick={() => ref.current?.showModal()}>
+      <button type="button" className={triggerClass} onClick={dialog.open}>
         <Flag className="h-3.5 w-3.5" aria-hidden /> Report
       </button>
-      <dialog
-        ref={ref}
-        closedby="any"
-        aria-labelledby={`report-${id}-title`}
-        className="dialog m-auto w-[min(92vw,28rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
+      <Dialog
+        control={dialog}
+        size="md"
+        dismissible={false}
+        title={`Report this ${kind}`}
+        description="Tell us what's wrong. Reports are private."
       >
-        <form onSubmit={submit} className="p-6">
-          <h2 id={`report-${id}-title`} className="text-lg font-semibold">
-            Report this {kind}
-          </h2>
-          <p className="mt-1 text-sm text-muted">Tell us what&apos;s wrong. Reports are private.</p>
-          <fieldset className="mt-5 space-y-2">
+        <form onSubmit={submit}>
+          <fieldset className="space-y-2">
             <legend className="sr-only">Reason</legend>
             {(Object.entries(REPORT_REASONS) as [ReportReason, string][]).map(([value, label]) => (
               <label
@@ -99,7 +97,6 @@ export function ReportButton({
                   value={value}
                   checked={reason === value}
                   onChange={() => setReason(value)}
-                  className="accent-accent"
                 />
                 {label}
               </label>
@@ -119,8 +116,8 @@ export function ReportButton({
           <div className="mt-3">
             <FormError message={error} />
           </div>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => ref.current?.close()} disabled={busy}>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={dialog.close} disabled={busy}>
               Cancel
             </Button>
             <Button type="submit" variant="danger" loading={busy}>
@@ -128,7 +125,7 @@ export function ReportButton({
             </Button>
           </div>
         </form>
-      </dialog>
+      </Dialog>
     </>
   );
 }
