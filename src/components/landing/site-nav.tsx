@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { Menu as MenuIcon } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { ButtonLink } from "@/components/ui/button";
+import { BrandMark, FORWARD } from "@/components/page-transition";
 
 const LINKS = [
   { href: "#how", label: "How it works" },
@@ -65,7 +66,9 @@ export function SiteNav() {
     <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-line bg-canvas">
       <div ref={rowRef} className="header-row mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-4 sm:px-6">
         <Link href="/" aria-label="Card.io home" className="mr-auto rounded-md">
-          <Logo />
+          <BrandMark>
+            <Logo />
+          </BrandMark>
         </Link>
         <nav aria-label="Primary" className="site-nav">
           <button type="button" className="menu-button" popoverTarget="site-menu" aria-controls="site-menu">
@@ -81,7 +84,7 @@ export function SiteNav() {
               </li>
             ))}
             <li className="menu-only">
-              <Link href="/login" onClick={close}>Log in</Link>
+              <Link href="/login" onClick={close} transitionTypes={FORWARD}>Log in</Link>
             </li>
           </ul>
           {/* Underline under the current section's link (set by LandingMotion). Decorative. */}
@@ -90,11 +93,11 @@ export function SiteNav() {
         <div className="flex items-center gap-2">
           {/* The wrapper takes .wide-only: on the button itself, its inline-flex utility would win and keep it shown. */}
           <span className="wide-only">
-            <ButtonLink href="/login" variant="ghost" size="sm">
+            <ButtonLink href="/login" variant="ghost" size="sm" transitionTypes={FORWARD}>
               Log in
             </ButtonLink>
           </span>
-          <ButtonLink href="/register" size="sm">
+          <ButtonLink href="/register" size="sm" transitionTypes={FORWARD}>
             Sign up
           </ButtonLink>
         </div>

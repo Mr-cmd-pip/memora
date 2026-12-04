@@ -18,6 +18,7 @@ import {
 import { db } from "@/lib/db";
 import { PUBLIC_DECK, PUBLIC_NOTE } from "@/lib/community";
 import { Badge, Card } from "@/components/ui/card";
+import { FORWARD } from "@/components/page-transition";
 
 export function SectionHeading({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   return (
@@ -138,7 +139,7 @@ export async function ExploreLink() {
   );
   if (!shared) return null;
   return (
-    <Link href="/explore" className="mt-6 inline-flex font-medium text-accent hover:underline">
+    <Link href="/explore" transitionTypes={FORWARD} className="mt-6 inline-flex font-medium text-accent hover:underline">
       Browse what people have shared
     </Link>
   );
