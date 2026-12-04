@@ -20,10 +20,11 @@ export function CardDemo() {
   const [flipped, setFlipped] = useState(false);
   const [last, setLast] = useState<{ q: string; when: string } | null>(null);
   // Rating disables the buttons and swaps the card, so focus is moved on deliberately (never on first load).
-  const moveFocus = useRef(false);
-  const takeFocus = (el: HTMLElement | null) => {
-    if (el && moveFocus.current) {
-      moveFocus.current = false;
+  // Which element should take focus once it renders: set by an action, cleared when used.
+  const moveFocus = useRef<"card" | "rating" | "again" | null>(null);
+  const takeFocus = (target: "card" | "rating" | "again") => (el: HTMLElement | null) => {
+    if (el && moveFocus.current === target) {
+      moveFocus.current = null;
       el.focus({ preventScroll: true });
     }
   };
@@ -33,7 +34,7 @@ export function CardDemo() {
   function rate(r: Rating) {
     const days = nextSchedule(NEW_CARD, r).intervalDays;
     setLast({ q: card.q, when: formatInterval(days) });
-    moveFocus.current = true;
+    moveFocus.current = i + 1 >= CARDS.length ? "again" : "card";
     setFlipped(false);
     setI((n) => n + 1);
   }
@@ -50,10 +51,10 @@ export function CardDemo() {
             <p className="font-display text-xl font-semibold text-ink">That&apos;s the idea.</p>
             <p className="text-muted">Each card comes back just before you&apos;d forget it. Cards you know well come back less often.</p>
             <button
-              ref={takeFocus}
+              ref={takeFocus("again")}
               type="button"
               onClick={() => {
-                moveFocus.current = true;
+                moveFocus.current = "card";
                 setI(0);
                 setLast(null);
               }}
@@ -66,7 +67,7 @@ export function CardDemo() {
           <div className="flip-scene relative">
             <div key={i} className="card-enter">
               <div
-                ref={takeFocus}
+                ref={takeFocus("card")}
                 role="button"
                 tabIndex={0}
                 data-flipped={flipped}
@@ -87,7 +88,7 @@ export function CardDemo() {
                       {i + 1} of {CARDS.length}
                     </span>
                   </div>
-                  <p className="flex-1 px-6 font-display text-2xl leading-8 font-medium text-ink">{card.q}</p>
+                  <p className="flex-1 px-6 pt-1.5 font-display text-2xl leading-8 font-medium text-ink">{card.q}</p>
                   <span className="px-6 pb-3 text-right text-xs text-muted">Tap to flip</span>
                 </div>
                 <div
@@ -104,26 +105,45 @@ export function CardDemo() {
       </div>
 
       {!done && (
-        <div className="mt-6">
-          <p className="mb-2 text-sm font-medium text-ink-soft">{flipped ? "How sure were you?" : "Flip the card, then say how sure you were."}</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="How sure were you?">
-            {([1, 2, 3, 4] as Rating[]).map((r) => (
+        <div className="mt-6 min-h-[4.75rem]">
+          {flipped ? (
+            <>
+              <p className="mb-2 text-sm font-medium text-ink-soft">How sure were you?</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="How sure were you?">
+                {([1, 2, 3, 4] as Rating[]).map((r) => (
+                  <button
+                    key={r}
+                    ref={r === 1 ? takeFocus("rating") : undefined}
+                    type="button"
+                    onClick={() => rate(r)}
+                    className={cn(
+                      "min-h-11 rounded-lg border bg-surface px-2 text-sm font-medium transition-colors",
+                      r <= 2
+                        ? "border-warning-line text-warning-ink hover:bg-warning-soft"
+                        : "border-success-line text-success-ink hover:bg-success-soft",
+                    )}
+                  >
+                    {RATING_LABELS[r]}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Before the flip there is one thing to do, so one button, not four that can't be pressed yet. */}
+              <p className="mb-2 text-sm font-medium text-ink-soft">Try to answer, then check.</p>
               <button
-                key={r}
                 type="button"
-                disabled={!flipped}
-                onClick={() => rate(r)}
-                className={cn(
-                  "min-h-11 rounded-lg border bg-surface px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                  r <= 2
-                    ? "border-warning-line text-warning-ink hover:bg-warning-soft"
-                    : "border-success-line text-success-ink hover:bg-success-soft",
-                )}
+                onClick={() => {
+                  moveFocus.current = "rating";
+                  setFlipped(true);
+                }}
+                className="min-h-11 w-full rounded-lg border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:border-faint hover:bg-canvas"
               >
-                {RATING_LABELS[r]}
+                Show answer
               </button>
-            ))}
-          </div>
+            </>
+          )}
         </div>
       )}
       <p className="mt-3 min-h-5 text-sm text-muted" aria-live="polite">
