@@ -44,6 +44,7 @@ model User {
   summaries       NoteSummary[]
   aiUsage         AiUsage[]
   recentOpens     RecentOpen[]
+  folders         Folder[]
 }
 
 /// Single-use links sent by email: confirm the current address, or confirm a new one.
@@ -88,9 +89,17 @@ model Note {
   /// "PRIVATE" | "PUBLIC"
   visibility  String        @default("PRIVATE")
   publishedAt DateTime?
+  /// Folder in the owner's notes workspace. Null = not in a folder. Deleting a folder moves its notes up.
+  folderId    String?
+  /// Pinned notes sort first; favorites appear under Favorites. Set/cleared without touching updatedAt.
+  pinnedAt    DateTime?
+  favoritedAt DateTime?
+  /// In the trash since this time (null = not trashed). Trashed notes are hidden everywhere but the Trash view.
+  deletedAt   DateTime?
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
   user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder      Folder?       @relation(fields: [folderId], references: [id], onDelete: SetNull)
   tags        NoteTag[]
   likes       NoteLike[]
   saves       NoteSave[]
@@ -101,6 +110,23 @@ model Note {
   @@index([userId, updatedAt])
   @@index([userId, subject])
   @@index([visibility, publishedAt])
+  @@index([userId, deletedAt])
+  @@index([folderId])
+}
+
+/// A folder of notes. Folders nest (parentId); the app limits depth and prevents cycles.
+model Folder {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  parentId  String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent    Folder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Folder[] @relation("FolderTree")
+  notes     Note[]
+
+  @@index([userId, parentId])
 }
 
 model Tag {

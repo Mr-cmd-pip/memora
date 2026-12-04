@@ -259,12 +259,12 @@ export function AppShell({
       {!focusMode && (
         <>
           {/* Desktop sidebar */}
-          <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-sunken/60 lg:block">
+          <aside data-app-chrome className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-sunken/60 lg:block">
             <SidebarContent user={user} />
           </aside>
 
           {/* Mobile top bar */}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas px-4 lg:hidden">
+          <header data-app-chrome className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas px-4 lg:hidden">
             <Link href="/dashboard" aria-label="Card.io dashboard">
               <Logo />
             </Link>
@@ -281,6 +281,7 @@ export function AppShell({
 
           {/* Mobile drawer */}
           <div
+            data-app-chrome
             className={cn(
               "fixed inset-0 z-40 lg:hidden",
               open ? "" : "pointer-events-none",
@@ -327,7 +328,9 @@ export function AppShell({
           )}
         >
           {user.emailVerified === false && !focusMode && (
-            <VerifyEmailBanner email={user.email} />
+            <div data-app-chrome>
+              <VerifyEmailBanner email={user.email} />
+            </div>
           )}
           {children}
         </div>

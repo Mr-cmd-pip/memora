@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { readableNote } from "./community";
+import { textHash } from "./note-text";
 
 export type SourceKind = "note" | "document" | "summary";
 export type SourceRef = { kind: SourceKind; id: string };
@@ -26,6 +27,8 @@ export type LoadedSource = {
   /** True when the material belongs to someone else (a public note). */
   foreign: boolean;
   unit: "page" | "section";
+  /** For notes: the Markdown body alone (selections are offsets into it). */
+  content?: string;
 };
 
 export type KeyTerm = { term: string; definition: string };
@@ -76,6 +79,7 @@ export async function loadSource(userId: string, ref: SourceRef): Promise<Loaded
       href: own ? `/notes/${note.id}` : `/n/${note.id}`,
       foreign: !own,
       unit: "page",
+      content: note.content,
     };
   }
   if (ref.kind === "document") {
@@ -135,4 +139,25 @@ export function sourceSlice(src: LoadedSource, from?: number, to?: number) {
   const a = Math.max(1, Math.min(from, src.pages.length));
   const b = Math.max(a, Math.min(to, src.pages.length));
   return src.pages.slice(a - 1, b).join("\n\n");
+}
+
+export type Selection = { from: number; to: number; hash: string };
+
+/** Parse a text selection (character offsets into a note's content) from search params or input. */
+export function parseSelection(from: unknown, to: unknown, hash: unknown): Selection | null {
+  const a = Number(from);
+  const b = Number(to);
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b <= a || b - a > 200_000) return null;
+  if (typeof hash !== "string" || !/^[0-9a-z]{1,8}$/.test(hash)) return null;
+  return { from: a, to: b, hash };
+}
+
+/**
+ * The selected part of a note, or null when the note has changed since the text was selected
+ * (the fingerprint no longer matches).
+ */
+export function selectionText(src: LoadedSource, sel: Selection) {
+  if (src.kind !== "note" || src.content === undefined) return null;
+  const text = src.content.slice(sel.from, sel.to);
+  return text.trim() && textHash(text) === sel.hash ? text : null;
 }

@@ -491,3 +491,51 @@ body {
     .meter::-webkit-progress-value { transition: inline-size var(--motion-slow) var(--ease-out-soft); }
   }
 }
+
+/* Editor formatting toolbar: icon buttons with a visible focus ring and a target that grows on touch. */
+@layer components {
+  .toolbar-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 2rem;
+    min-block-size: 2rem;
+    border-radius: 0.375rem;
+    border: 1px solid transparent;
+    color: var(--color-ink-soft);
+    &:focus-visible {
+      outline: 2px solid var(--color-accent);
+      outline-offset: 1px;
+    }
+    &[aria-pressed="true"] {
+      background: var(--color-accent-soft);
+      border-color: var(--color-accent);
+      color: var(--color-ink);
+    }
+  }
+  @media (hover: hover) {
+    .toolbar-button:hover {
+      background: var(--color-sunken);
+      color: var(--color-ink);
+    }
+  }
+  @media (pointer: coarse) {
+    .toolbar-button {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+  @media (forced-colors: active) {
+    .toolbar-button { color: ButtonText; }
+    .toolbar-button:focus-visible { outline-color: Highlight; }
+  }
+}
+
+/* Distraction-free writing: the note editor sets data-writing="focus" on <html>, hiding the app's
+   navigation. Unlayered so it wins over the layout utilities. */
+html[data-writing="focus"] [data-app-chrome] {
+  display: none;
+}
+html[data-writing="focus"] #main {
+  padding-inline-start: 0;
+}

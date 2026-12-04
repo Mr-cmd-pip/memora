@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card, EmptyState } from "@/components/ui/card";
 import { cn, pluralize, timeAgo } from "@/lib/utils";
 import type { Visibility } from "@/lib/validation";
+import { ownNote } from "@/lib/community";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -37,7 +38,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const [stats, notes, decks] = await Promise.all([
     contributionStats(user.id),
     db.note.findMany({
-      where: { userId: user.id, ...(onlyPublic ? { visibility: "PUBLIC" } : {}) },
+      where: { ...ownNote(user.id), ...(onlyPublic ? { visibility: "PUBLIC" } : {}) },
       orderBy: { updatedAt: "desc" },
       select: { id: true, title: true, subject: true, visibility: true, isDraft: true, updatedAt: true, _count },
     }),

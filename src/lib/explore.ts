@@ -258,7 +258,7 @@ export async function trending(limit = 6) {
  */
 export async function recommended(userId: string, limit = 6) {
   const [ownNotes, ownDecks, likedNotes, savedNotes, likedDecks, savedDecks] = await Promise.all([
-    db.note.findMany({ where: { userId }, select: { subject: true, category: true, tags: { select: { tagId: true } } }, take: 200 }),
+    db.note.findMany({ where: { userId, deletedAt: null }, select: { subject: true, category: true, tags: { select: { tagId: true } } }, take: 200 }),
     db.deck.findMany({ where: { userId }, select: { subject: true, category: true, tags: { select: { tagId: true } } }, take: 200 }),
     db.noteLike.findMany({ where: { userId }, select: { note: { select: { id: true, subject: true, category: true } } }, take: 200 }),
     db.noteSave.findMany({ where: { userId }, select: { noteId: true }, take: 500 }),

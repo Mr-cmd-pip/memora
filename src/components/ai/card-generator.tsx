@@ -31,8 +31,11 @@ export function CardGenerator({
   decks,
   maxChars,
   remaining,
+  selection,
 }: {
   source: SourceInfo;
+  /** Set when generating from text selected in a note. */
+  selection?: { from: number; to: number; hash: string; chars: number; preview: string } | null;
   decks: DeckOption[];
   maxChars: number;
   remaining: number;
@@ -61,12 +64,13 @@ export function CardGenerator({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
-  const chars = rangeChars(source, range);
+  const chars = selection ? selection.chars : rangeChars(source, range);
   const tooLong = chars > maxChars;
   const chosenDeck = decks.find((d) => d.id === deckId);
   const busy = generating || cards.some((c) => c.busy);
 
-  const rangeArgs = (r: Range | null) => (r ? { pageFrom: r.from, pageTo: r.to } : {});
+  const sel = selection ? { selection: { from: selection.from, to: selection.to, hash: selection.hash } } : {};
+  const rangeArgs = (r: Range | null) => ({ ...sel, ...(r ? { pageFrom: r.from, pageTo: r.to } : {}) });
 
   async function generate(append: boolean) {
     if (generating) return;
@@ -157,7 +161,8 @@ export function CardGenerator({
       <div className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight text-balance">Generate flashcards</h1>
         <p className="mt-1 text-sm text-muted">
-          From <span className="font-medium text-ink">{source.title}</span>
+          From {selection ? "the text you selected in " : ""}
+          <span className="font-medium text-ink">{source.title}</span>
           {source.foreign && " (a community note; it stays unchanged)"}. Review every card before saving. Nothing is
           saved or published automatically.
         </p>
@@ -213,10 +218,27 @@ export function CardGenerator({
 
             <ModePicker value={mode} onChange={setMode} disabled={generating} />
 
+            {selection && (
+              <figure className="rounded-lg border border-line bg-sunken/50 p-3 text-sm">
+                <figcaption className="mb-1 text-xs font-medium text-muted">
+                  Selected text · {selection.chars.toLocaleString("en-US")} characters
+                </figcaption>
+                <blockquote className="line-clamp-6 whitespace-pre-line text-ink-soft">{selection.preview}</blockquote>
+                <Link href={source.href.replace(/^\/notes\/([^/]+)$/, "/notes/$1/edit")} className="mt-2 inline-block text-xs font-medium text-accent hover:underline">
+                  Change selection
+                </Link>
+              </figure>
+            )}
             {source.pageChars && range && (
               <PageRange source={source} range={range} onChange={setRange} max={maxChars} disabled={generating} />
             )}
-            {!source.pageChars && tooLong && (
+            {!source.pageChars && tooLong && selection && (
+              <p className="text-sm text-danger">
+                The selection is {chars.toLocaleString("en-US")} characters, over the {maxChars.toLocaleString("en-US")}{" "}
+                limit. Select less text.
+              </p>
+            )}
+            {!source.pageChars && tooLong && !selection && (
               <p className="text-sm text-danger">
                 This material is {chars.toLocaleString("en-US")} characters, over the {maxChars.toLocaleString("en-US")}{" "}
                 limit. Summarize it first, or split it into shorter notes.
