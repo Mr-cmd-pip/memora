@@ -1,13 +1,12 @@
 import type { z } from "zod";
 
-export const PROVIDER_IDS = ["openai", "gemini", "anthropic"] as const;
+export const PROVIDER_IDS = ["gemini", "anthropic"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export const MODES = ["economy", "balanced", "comprehensive"] as const;
 export type Mode = (typeof MODES)[number];
 
 export const PROVIDER_LABELS: Record<ProviderId, string> = {
-  openai: "OpenAI",
   gemini: "Google Gemini",
   anthropic: "Anthropic Claude",
 };

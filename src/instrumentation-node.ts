@@ -16,7 +16,7 @@ export async function checkStartup() {
     });
     throw new Error("DATABASE_URL must be an absolute file: path in production (e.g. file:/data/cardio.db).");
   }
-  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY && !process.env.OPENAI_API_KEY) {
+  if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     log.warn("config.ai_disabled", { hint: "Set GOOGLE_GENERATIVE_AI_API_KEY to enable AI features. Everything else works without it." });
   }
   for (const v of Object.keys(process.env)) {

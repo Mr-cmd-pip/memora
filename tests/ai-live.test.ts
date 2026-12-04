@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  * LIVE provider checks: real requests with the keys in .env. Skipped unless AI_LIVE=1,
  * because they cost (a very small amount of) money and depend on the network.
  *   AI_LIVE=1 npx vitest run tests/ai-live.test.ts
- * Gemini is tested on its own; OpenAI and Claude only when their credentials are in .env; and a
+ * Gemini is tested on its own; Claude only when its credentials are in .env; and a
  * real fallback (an invalid Gemini key → Claude) when Claude credentials are present.
  * Nothing printed or stored here contains a key.
  */
@@ -34,7 +34,6 @@ describe.skipIf(!live)("live providers", () => {
     execSync("npx prisma migrate deploy", { env: { ...process.env, DATABASE_URL: "file:./test-live.db" }, stdio: "ignore" });
     Object.assign(process.env, {
       DATABASE_URL: "file:./test-live.db",
-      OPENAI_API_KEY: env.OPENAI_API_KEY ?? "",
       GOOGLE_GENERATIVE_AI_API_KEY: env.GOOGLE_GENERATIVE_AI_API_KEY ?? "",
       ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? "",
       AI_ENABLE_ANTHROPIC: env.AI_ENABLE_ANTHROPIC ?? "",
@@ -52,16 +51,6 @@ describe.skipIf(!live)("live providers", () => {
     await db?.$disconnect();
     rmSync("prisma/test-live.db", { force: true });
   });
-
-  it.skipIf(!env.OPENAI_API_KEY)("OpenAI: real structured call (or a correctly classified account error)", async () => {
-    const { openaiProvider } = await import("@/lib/ai/providers/openai");
-    const r = await openaiProvider
-      .generate({ system: ai.SYSTEM, prompt: `${ai.wrap("Cells", SOURCE)}\n\nMake 2 flashcards.`, schema: ai.CardsOutput, schemaName: "flashcards", maxOutputTokens: 3000, effort: "low", timeoutMs: 90_000 }, "gpt-5-nano")
-      .catch((e) => e);
-    console.log("openai:", r?.kind ? `error ${r.kind} (${r.status ?? ""})` : `ok, ${r.data.cards.length} cards, ${r.inputTokens}+${r.outputTokens} tokens`);
-    if (r?.kind) expect(["quota", "rate_limit", "unavailable"]).toContain(r.kind);
-    else expect(r.data.cards.length).toBeGreaterThan(0);
-  }, 120_000);
 
   it("Gemini: real structured call", async () => {
     const { geminiProvider } = await import("@/lib/ai/providers/gemini");

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AlertTriangle, CheckCircle2, CircleHelp, KeyRound, XCircle } from "lucide-react";
+import { CheckCircle2, CircleHelp, KeyRound, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getAiSettings, isAdminEmail } from "@/lib/ai/config";
 import { checkCredentials, credentialStatus, type CredentialStatus } from "@/lib/ai/credentials";
@@ -83,7 +83,7 @@ export default async function AiAdminPage() {
 
       <section aria-labelledby="events-h" className="space-y-3">
         <h2 id="events-h" className="text-lg font-semibold">Recent events</h2>
-        <p className="text-sm text-muted">Credential failures, quota exhaustion, outages, fallbacks, key rotations, renewal reminders and setting changes.</p>
+        <p className="text-sm text-muted">Credential failures, quota exhaustion, outages, fallbacks, key rotations and setting changes.</p>
         {events.length === 0 ? (
           <Card className="p-5 text-sm text-muted">No events yet.</Card>
         ) : (
@@ -128,8 +128,8 @@ export default async function AiAdminPage() {
         <ol className="list-decimal space-y-1 pl-5">
           <li>Create a new key in the provider&apos;s console (keys are never created automatically).</li>
           <li>
-            Set it as <code>GOOGLE_GENERATIVE_AI_API_KEY</code> in the deployment&apos;s secret manager (optional providers:{" "}
-            <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code>).
+            Set it as <code>GOOGLE_GENERATIVE_AI_API_KEY</code> in the deployment&apos;s secret manager and, for the Claude fallback,{" "}
+            <code>ANTHROPIC_API_KEY</code>.
           </li>
           <li>Restart the app. The change is detected automatically and verified; use “Test” above to check right away.</li>
           <li>Revoke the old key in the provider&apos;s console.</li>
@@ -160,7 +160,6 @@ function ProviderCard({
   enabled: boolean;
   models: Record<string, string>;
 }) {
-  const r = c.renewal;
   const Icon = !c.configured ? CircleHelp : c.health === "failing" ? XCircle : CheckCircle2;
   return (
     <Card className={cn("space-y-3 p-4", !enabled && "opacity-70")}>
@@ -187,22 +186,6 @@ function ProviderCard({
         <dd className="text-xs">
           {models.economy} · <strong className="font-medium">{models.balanced}</strong> · {models.comprehensive}
         </dd>
-        {r && (
-          <>
-            <dt className="text-muted">Renewal</dt>
-            <dd className={cn("text-xs", r.state === "warning" && "text-amber-700", (r.state === "urgent" || r.state === "expired") && "font-medium text-red-600")}>
-              {r.state === "unknown" ? (
-                <span className="flex items-start gap-1 text-amber-700">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden /> Set OPENAI_KEY_CREATED_AT to track the {r.renewalDays}-day renewal.
-                </span>
-              ) : r.state === "expired" ? (
-                `Overdue since ${r.renewsOn}`
-              ) : (
-                `${r.renewsOn} · ${r.daysRemaining} day${r.daysRemaining === 1 ? "" : "s"} left`
-              )}
-            </dd>
-          </>
-        )}
         {c.failingUntil && (
           <>
             <dt className="text-muted">Retry after</dt>

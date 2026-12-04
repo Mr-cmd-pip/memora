@@ -6,10 +6,9 @@ import { log } from "../logger";
 import { estimateCost, getAiSettings, type AiSettings } from "./config";
 import { anthropicProvider } from "./providers/anthropic";
 import { geminiProvider } from "./providers/gemini";
-import { openaiProvider } from "./providers/openai";
 import { ProviderError, PROVIDER_LABELS, type AiProvider, type Mode, type ProviderErrorKind, type ProviderId } from "./types";
 
-export const PROVIDERS: Record<ProviderId, AiProvider> = { openai: openaiProvider, gemini: geminiProvider, anthropic: anthropicProvider };
+export const PROVIDERS: Record<ProviderId, AiProvider> = { gemini: geminiProvider, anthropic: anthropicProvider };
 
 /** An error whose message is safe to show to the user. */
 export class AiError extends Error {

@@ -11,10 +11,9 @@ import { FormError, inputClass } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
-type P = "openai" | "gemini" | "anthropic";
+type P = "gemini" | "anthropic";
 type M = "economy" | "balanced" | "comprehensive";
 const PROVIDERS: { id: P; label: string }[] = [
-  { id: "openai", label: "OpenAI" },
   { id: "gemini", label: "Google Gemini" },
   { id: "anthropic", label: "Anthropic Claude" },
 ];

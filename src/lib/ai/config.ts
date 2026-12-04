@@ -11,21 +11,17 @@ import { MODES, PROVIDER_IDS, type Mode, type ProviderId } from "./types";
 
 /** Defaults chosen from models verified available to the configured Gemini key (see README). */
 const DEFAULT_MODELS: Record<ProviderId, Record<Mode, string>> = {
-  openai: { economy: "gpt-5-nano", balanced: "gpt-5-mini", comprehensive: "gpt-5" },
   gemini: { economy: "gemini-3.5-flash-lite", balanced: "gemini-3.5-flash", comprehensive: "gemini-3.8-flash" },
   anthropic: { economy: "claude-haiku-5-5", balanced: "claude-sonnet-5-5", comprehensive: "claude-opus-5-5" },
 };
 
 /**
  * USD per million tokens [input, output]. Used only for ESTIMATES. Anthropic prices are from
- * Anthropic's model documentation; OpenAI and Gemini defaults are unverified starting points:
+ * Anthropic's model documentation. Gemini has no default price:
  * set the real prices for your account in the admin dashboard. Models without a price show
  * "price not set" instead of a cost.
  */
 const DEFAULT_PRICES: Record<string, [number, number]> = {
-  "gpt-5-nano": [0.05, 0.4],
-  "gpt-5-mini": [0.25, 2],
-  "gpt-5": [1.25, 10],
   "claude-haiku-5-5": [0.1, 0.5],
   "claude-sonnet-5-5": [2, 10],
   "claude-opus-5-5": [4, 20],
@@ -71,9 +67,8 @@ export const settingsSchema = z.object({
   primary: z.enum(PROVIDER_IDS),
   fallback: z.enum(PROVIDER_IDS),
   fallbackEnabled: z.boolean(),
-  enabled: z.object({ openai: z.boolean(), gemini: z.boolean(), anthropic: z.boolean() }),
+  enabled: z.object({ gemini: z.boolean(), anthropic: z.boolean() }),
   models: z.object({
-    openai: z.object({ economy: z.string().min(1).max(80), balanced: z.string().min(1).max(80), comprehensive: z.string().min(1).max(80) }),
     gemini: z.object({ economy: z.string().min(1).max(80), balanced: z.string().min(1).max(80), comprehensive: z.string().min(1).max(80) }),
     anthropic: z.object({ economy: z.string().min(1).max(80), balanced: z.string().min(1).max(80), comprehensive: z.string().min(1).max(80) }),
   }),
@@ -90,8 +85,8 @@ const asProvider = (v: string | undefined, d: ProviderId): ProviderId =>
 function envDefaults(): AiSettings {
   const e = process.env;
   const models = structuredClone(DEFAULT_MODELS);
-  // OPENAI_MODEL / GEMINI_MODEL set the Balanced model; *_MODEL_ECONOMY / *_MODEL_COMPREHENSIVE the others.
-  for (const [p, prefix] of [["openai", "OPENAI"], ["gemini", "GEMINI"], ["anthropic", "ANTHROPIC"]] as const) {
+  // GEMINI_MODEL / ANTHROPIC_MODEL set the Balanced model; *_MODEL_ECONOMY / *_MODEL_COMPREHENSIVE the others.
+  for (const [p, prefix] of [["gemini", "GEMINI"], ["anthropic", "ANTHROPIC"]] as const) {
     if (e[`${prefix}_MODEL`] && !/your_supported/i.test(e[`${prefix}_MODEL`]!)) models[p].balanced = e[`${prefix}_MODEL`]!;
     for (const m of MODES) {
       const v = e[`${prefix}_MODEL_${m.toUpperCase()}`];
@@ -99,13 +94,13 @@ function envDefaults(): AiSettings {
     }
   }
   // Google Gemini is the primary provider and Anthropic Claude the fallback. A provider without
-  // credentials is skipped automatically. OpenAI remains available as an optional extra.
+  // credentials is skipped automatically.
   const primary = asProvider(e.AI_PRIMARY_PROVIDER, "gemini");
   return {
     primary,
     fallback: asProvider(e.AI_FALLBACK_PROVIDER, primary === "anthropic" ? "gemini" : "anthropic"),
     fallbackEnabled: (e.AI_FALLBACK_ENABLED ?? "true") !== "false",
-    enabled: { openai: !!e.OPENAI_API_KEY, gemini: true, anthropic: true },
+    enabled: { gemini: true, anthropic: true },
     models,
     modesEnabled: { economy: true, balanced: true, comprehensive: true },
     prices: DEFAULT_PRICES,
@@ -128,10 +123,12 @@ export async function getAiSettings(): Promise<AiSettings> {
       const merged = {
         ...base,
         ...saved,
+        // Settings saved before OpenAI was removed may name it as a provider.
+        primary: asProvider(saved.primary, base.primary),
+        fallback: asProvider(saved.fallback, base.fallback),
         enabled: { ...base.enabled, ...saved.enabled },
         modesEnabled: { ...base.modesEnabled, ...saved.modesEnabled },
         models: {
-          openai: { ...base.models.openai, ...saved.models?.openai },
           gemini: { ...base.models.gemini, ...saved.models?.gemini },
           anthropic: { ...base.models.anthropic, ...saved.models?.anthropic },
         },

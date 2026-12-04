@@ -22,12 +22,11 @@ Internet ──HTTPS──▶ Caddy (ports 80/443, TLS, HSTS, gzip) ──▶ Ca
 | `DATABASE_URL` | yes | `file:/data/cardio.db` | Must be an **absolute** path on the persistent volume. The Docker image sets this already. |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | for AI | `AIza…` | Primary AI provider (Gemini). Server-side only. Never prefix any key with `NEXT_PUBLIC_` (the server warns at startup if a public variable looks like a secret). |
 | `ANTHROPIC_API_KEY` | no | `sk-ant-…` | Claude, used automatically when Gemini is down, rate-limited, out of quota or rejects its key. Skipped when unset. |
-| `AI_PRIMARY_PROVIDER` | no | `gemini` | `gemini`, `anthropic` or `openai`. Default `gemini`. |
+| `AI_PRIMARY_PROVIDER` | no | `gemini` | `gemini` or `anthropic`. Default `gemini`. |
 | `AI_FALLBACK_PROVIDER` | no | `anthropic` | Default `anthropic`. |
 | `AI_FALLBACK_ENABLED` | no | `true` | Default `true`. |
-| `GEMINI_MODEL`, `GEMINI_MODEL_ECONOMY`, `GEMINI_MODEL_COMPREHENSIVE` | no | `gemini-3.5-flash` | Override the model per mode (defaults: `gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.8-flash`). `ANTHROPIC_MODEL*` and `OPENAI_MODEL*` work the same way. Admins can also change models in the dashboard. |
+| `GEMINI_MODEL`, `GEMINI_MODEL_ECONOMY`, `GEMINI_MODEL_COMPREHENSIVE` | no | `gemini-3.5-flash` | Override the model per mode (defaults: `gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.8-flash`). `ANTHROPIC_MODEL*` works the same way. Admins can also change models in the dashboard. |
 | `ADMIN_EMAILS` | no | `you@example.com` | Comma-separated emails of users who can open the AI dashboard at `/admin/ai`. |
-| `OPENAI_API_KEY`, `OPENAI_KEY_CREATED_AT`, `OPENAI_KEY_RENEWAL_DAYS` | no | | Optional OpenAI provider; the dashboard reminds admins 7, 3 and 1 days before the key's renewal date. |
 | `CARDIO_DOMAIN` | for compose | `cardio.example.com` | Used by Caddy for the certificate and routing. |
 | `PORT` | no | `3000` | Port the app listens on inside the container. |
 
@@ -125,7 +124,6 @@ The app writes one JSON object per line to stdout and stderr. View the logs with
 | `auth.login_rate_limited` | warn | Repeated failed sign-ins (no email is logged). |
 | `ai.provider_error` | warn | A provider call failed (provider, model, error kind, attempt). Never contains keys or study content. |
 | `ai.credential_rejected` | error | A provider rejected its key. Rotate it (see the AI dashboard). |
-| `ai.key_renewal_warning`, `ai.key_renewal_due` | warn | OpenAI key renewal reminders (only when that provider is configured). |
 | `upload.failed` | error | Unexpected error while processing an upload. |
 
 Logs never contain note text, AI source text, emails or passwords.

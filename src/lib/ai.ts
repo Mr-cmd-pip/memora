@@ -8,7 +8,7 @@ import { MODES, type Mode } from "./ai/types";
 /*
  * Study-specific AI tasks (flashcards, summaries, key concepts, Q&A). All provider calls go
  * through the AI service (src/lib/ai/service.ts): cache, quotas, retries, fallback from
- * OpenAI to Gemini, usage tracking. Runs only on the server; keys never reach the browser.
+ * Gemini to Claude, usage tracking. Runs only on the server; keys never reach the browser.
  */
 
 export { AiError };
