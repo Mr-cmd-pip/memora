@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getOwnDeck } from "@/lib/decks";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, Card, EmptyState } from "@/components/ui/card";
+import { Badge, Card, EmptyState, MetaList } from "@/components/ui/card";
 import { DeleteDeckButton } from "@/components/decks/delete-deck-button";
 import { VisibilityControl } from "@/components/community/visibility-control";
 import { ShareButton } from "@/components/community/share-button";
@@ -62,10 +62,10 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
           </div>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">{deck.title}</h1>
           {deck.description && <p className="mt-2 max-w-2xl text-muted text-pretty">{deck.description}</p>}
-          <p className="mt-3 text-sm text-muted">
-            {pluralize(deck.cards.length, "card")} · Created {formatDate(deck.createdAt)}
-            {deck.lastStudiedAt && <> · Studied {timeAgo(deck.lastStudiedAt)}</>}
-          </p>
+          <MetaList
+            className="mt-3"
+            items={[pluralize(deck.cards.length, "card"), `Created ${formatDate(deck.createdAt)}`, deck.lastStudiedAt && `Studied ${timeAgo(deck.lastStudiedAt)}`]}
+          />
           {deck.sourceAuthorName && (
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted">
               <GitFork className="h-3.5 w-3.5" aria-hidden /> Copied from “{deck.sourceTitle}” by {deck.sourceAuthorName}
@@ -102,7 +102,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_16rem]">
         <section aria-labelledby="cards-heading">
-          <h2 id="cards-heading" className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">Cards</h2>
+          <h2 id="cards-heading" className="mb-3 text-lg font-semibold text-ink">Cards</h2>
           {deck.cards.length === 0 ? (
             <EmptyState
               title="This deck has no cards"
@@ -119,7 +119,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
                       {card.question}
                       {card.aiGenerated && <Badge tone="accent" className="ml-2 align-middle">AI</Badge>}
                     </p>
-                    <p className="text-stone-600 whitespace-pre-wrap">{card.answer}</p>
+                    <p className="text-ink-soft whitespace-pre-wrap">{card.answer}</p>
                   </Card>
                 </li>
               ))}
@@ -128,7 +128,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
         </section>
 
         <aside aria-labelledby="history-heading">
-          <h2 id="history-heading" className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">Recent sessions</h2>
+          <h2 id="history-heading" className="mb-3 text-lg font-semibold text-ink">Recent sessions</h2>
           {sessions.length === 0 ? (
             <p className="text-sm text-muted">No study sessions yet.</p>
           ) : (
@@ -142,11 +142,11 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
                         <span className="text-lg font-semibold tabular-nums">{pct}%</span>
                         <span className="text-xs text-muted">{timeAgo(s.completedAt)}</span>
                       </div>
-                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-amber-100">
-                        <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-warning-soft">
+                        <div className="h-full rounded-full bg-success" style={{ width: `${pct}%` }} />
                       </div>
                       <p className="mt-1.5 text-xs text-muted">
-                        {s.knownCount} known · {s.practiceCount} to practice
+                        {s.knownCount} known, {s.practiceCount} to practice
                       </p>
                     </Card>
                   </li>

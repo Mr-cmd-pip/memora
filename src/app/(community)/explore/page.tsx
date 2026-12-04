@@ -70,7 +70,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
               type="search"
               defaultValue={q}
               placeholder="Search titles, subjects, tags, card text…"
-              className="h-10 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-sm shadow-xs outline-none focus:border-accent focus:ring-3 focus:ring-accent/15"
+              className="h-10 w-full rounded-lg border border-faint bg-surface pr-3 pl-9 text-base text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow] hover:border-muted focus:border-accent focus:ring-3 focus:ring-accent/20 sm:text-sm"
             />
           </div>
           <button type="submit" className="h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover">
@@ -94,7 +94,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       </form>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <nav className="inline-flex rounded-lg bg-stone-100 p-0.5 text-sm font-medium" aria-label="Content type">
+        <nav className="inline-flex rounded-lg bg-sunken p-0.5 text-sm font-medium" aria-label="Content type">
           {TYPES.map((t) => (
             <Link
               key={t.value}
@@ -125,7 +125,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
               aria-current={sp.tag === t ? "true" : undefined}
               className={cn(
                 "shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap",
-                sp.tag === t ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-stone-600 hover:border-stone-300",
+                sp.tag === t ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
               )}
             >
               #{t}

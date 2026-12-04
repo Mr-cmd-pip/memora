@@ -1,4 +1,5 @@
-import type { ComponentProps, ReactNode } from "react";
+import Link from "next/link";
+import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...rest }: ComponentProps<"div">) {
@@ -15,10 +16,10 @@ export function Badge({
   className?: string;
 }) {
   const tones = {
-    neutral: "bg-stone-100 text-stone-700",
+    neutral: "bg-sunken text-ink-soft",
     accent: "bg-accent-soft text-accent",
-    warning: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
-    success: "bg-emerald-50 text-emerald-700",
+    warning: "bg-warning-soft text-warning-ink ring-1 ring-inset ring-warning-line",
+    success: "bg-success-soft text-success-ink",
   };
   return (
     <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium", tones[tone], className)}>
@@ -37,10 +38,10 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-ink text-balance">{title}</h1>
-        {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        <h1 className="text-2xl leading-tight font-semibold text-ink sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1.5 max-w-prose text-muted">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </div>
@@ -59,9 +60,9 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line bg-surface/60 px-6 py-14 text-center">
-      {icon && <div className="mb-3 rounded-full bg-accent-soft p-3 text-accent">{icon}</div>}
-      <h3 className="font-medium text-ink">{title}</h3>
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong px-6 py-12 text-center">
+      {icon && <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-sunken text-ink-soft [&_svg]:h-5 [&_svg]:w-5">{icon}</div>}
+      <h3 className="text-base font-semibold text-ink">{title}</h3>
       {description && <p className="mt-1 max-w-sm text-sm text-muted text-pretty">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
@@ -70,4 +71,61 @@ export function EmptyState({
 
 export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn("skeleton", className)} />;
+}
+
+/** A row of facts about something (counts, dates, who made it), separated by space rather than dots. */
+export function MetaList({ items, size = "sm", className }: { items: ReactNode[]; size?: "sm" | "xs"; className?: string }) {
+  const shown = items.filter((i) => i !== null && i !== undefined && i !== false && i !== "");
+  if (!shown.length) return null;
+  return (
+    <ul className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 text-muted", size === "xs" ? "text-xs" : "text-sm", className)}>
+      {shown.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** Headline numbers in one ruled strip (two columns on phones, four from lg), not separate cards. */
+export function StatStrip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section aria-label={label} className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-surface shadow-xs lg:grid-cols-4">
+      {children}
+    </section>
+  );
+}
+
+export function Stat({
+  icon: Icon,
+  label,
+  value,
+  sub,
+  href,
+}: {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  value: number | string;
+  sub?: string;
+  href?: string;
+}) {
+  const numeric = typeof value === "number" || /^[\d.,]+( ?%| days?)?$/.test(value);
+  const body = (
+    <>
+      <div className="flex items-center gap-2 text-sm text-muted">
+        <Icon className="h-4 w-4" aria-hidden /> {label}
+      </div>
+      <div className={cn("mt-2 font-display font-semibold tracking-tight text-ink tabular-nums", numeric ? "text-3xl" : "text-xl leading-9")}>{value}</div>
+      {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
+    </>
+  );
+  // Cells are separated by rules (right and bottom borders), so the strip reads as one table.
+  const cell =
+    "block border-line p-4 sm:p-5 [&:nth-child(odd)]:border-r lg:border-r lg:last:border-r-0 [&:nth-child(-n+2)]:border-b lg:[&:nth-child(-n+2)]:border-b-0";
+  return href ? (
+    <Link href={href} className={cn(cell, "transition-colors hover:bg-canvas")}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cell}>{body}</div>
+  );
 }

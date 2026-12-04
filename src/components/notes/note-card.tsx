@@ -29,9 +29,9 @@ export function NoteCard({ note }: { note: NoteSummary }) {
   const blurb = note.description || excerpt(note.excerpt);
   return (
     <Link href={href} className="group block focus-visible:outline-none">
-      <Card className="flex h-full flex-col p-4 transition-shadow group-hover:shadow-md group-focus-visible:ring-3 group-focus-visible:ring-accent/30">
+      <Card className="flex h-full flex-col p-4 transition-colors group-hover:border-line-strong group-focus-visible:ring-3 group-focus-visible:ring-accent/30">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-2 font-medium text-ink group-hover:text-accent">
+          <h3 className="line-clamp-2 text-read leading-snug font-semibold text-ink group-hover:text-accent">
             {note.title || <span className="text-muted italic">Untitled note</span>}
           </h3>
           {note.isDraft ? (

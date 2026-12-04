@@ -83,7 +83,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
         {source.pageChars && range ? (
           <PageRange source={source} range={range} onChange={setRange} max={maxChars} disabled={loading} />
         ) : (
-          <p className={cn("text-sm", tooLong ? "text-red-600" : "text-muted")}>
+          <p className={cn("text-sm", tooLong ? "text-danger" : "text-muted")}>
             {chars.toLocaleString("en-US")} characters
             {tooLong && ` — over the ${maxChars.toLocaleString("en-US")} limit. Split this note into shorter parts.`}
           </p>
@@ -167,7 +167,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
                     ) : (
                       <>
                         <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
-                        <span className="text-stone-700">{p}</span>
+                        <span className="text-ink-soft">{p}</span>
                       </>
                     )}
                   </li>
@@ -183,7 +183,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
                 {result.keyTerms.map((t, i) => (
                   <div key={i} className="grid gap-1 py-2.5 sm:grid-cols-[12rem_1fr_auto] sm:gap-4">
                     <dt className="font-medium">{t.term}</dt>
-                    <dd className="text-stone-700">{t.definition}</dd>
+                    <dd className="text-ink-soft">{t.definition}</dd>
                     {editing && (
                       <Button
                         variant="ghost"

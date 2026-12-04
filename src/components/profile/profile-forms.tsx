@@ -58,7 +58,7 @@ export function ProfileForm({
           <Input id="email" name="email" type="email" defaultValue={user.email} autoComplete="email" spellCheck={false} required aria-invalid={!!fe.email} />
         </Field>
         {showPending && (
-          <p className="flex flex-wrap items-center gap-x-2 rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-700">
+          <p className="flex flex-wrap items-center gap-x-2 rounded-lg bg-canvas px-3 py-2 text-sm text-ink-soft">
             <span>
               Waiting for you to confirm <strong className="font-medium break-all">{pendingEmail}</strong>.
             </span>
@@ -196,13 +196,13 @@ export function AvatarForm({ user }: { user: { id: string; name: string; avatarV
             <Camera className="h-4 w-4" aria-hidden /> {user.avatarVersion > 0 ? "Change picture" : "Upload picture"}
           </Button>
           {user.avatarVersion > 0 && (
-            <Button variant="ghost" onClick={remove} disabled={busy} className="text-red-600 hover:bg-red-50">
+            <Button variant="danger-ghost" onClick={remove} disabled={busy}>
               <Trash2 className="h-4 w-4" aria-hidden /> Remove
             </Button>
           )}
         </div>
       </div>
-      {error && <p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
     </Card>
   );
 }

@@ -12,9 +12,8 @@ export function DeleteAiItemButton({ kind, id, compact }: { kind: "document" | "
   const label = kind === "document" ? "file" : "summary";
   return (
     <ConfirmButton
-      variant="ghost"
+      variant="danger-ghost"
       size={compact ? "icon" : "md"}
-      className="text-red-600 hover:bg-red-50"
       aria-label={`Delete ${label}`}
       title={`Delete this ${label}?`}
       description={

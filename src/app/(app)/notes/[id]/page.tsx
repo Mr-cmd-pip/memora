@@ -65,10 +65,9 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           {note.title || <span className="text-muted italic">Untitled note</span>}
         </h1>
         {note.description && <p className="mt-3 text-lg text-muted text-pretty">{note.description}</p>}
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          {note.publishedAt && <span>Published {formatDate(note.publishedAt)} ·</span>}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+          {note.publishedAt && <span>Published {formatDate(note.publishedAt)}</span>}
           <span>Updated {formatDate(note.updatedAt)}</span>
-          {note.tags.length > 0 && <span aria-hidden>·</span>}
           {note.tags.map(({ tag }) => (
             <Link key={tag.id} href={`/notes?tag=${encodeURIComponent(tag.name)}`} className="hover:text-accent">
               #{tag.name}
@@ -78,7 +77,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
         {note.content.trim() && <NoteAiActions noteId={note.id} userId={user.id} />}
       </header>
 
-      <div className="py-8 text-[1.0625rem]">
+      <div className="py-8 text-read">
         {note.content.trim() ? (
           <Markdown>{note.content}</Markdown>
         ) : (

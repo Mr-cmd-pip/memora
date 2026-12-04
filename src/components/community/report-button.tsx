@@ -31,7 +31,7 @@ export function ReportButton({
   const [busy, setBusy] = useState(false);
   const [reported, setReported] = useState(alreadyReported);
 
-  const triggerClass = "inline-flex items-center gap-1.5 text-sm text-muted hover:text-red-600";
+  const triggerClass = "inline-flex items-center gap-1.5 text-sm text-muted hover:text-danger";
 
   if (!signedIn) {
     return (
@@ -76,7 +76,7 @@ export function ReportButton({
         ref={ref}
         closedby="any"
         aria-labelledby={`report-${id}-title`}
-        className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-stone-900/40"
+        className="dialog m-auto w-[min(92vw,28rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
       >
         <form onSubmit={submit} className="p-6">
           <h2 id={`report-${id}-title`} className="text-lg font-semibold">
@@ -90,7 +90,7 @@ export function ReportButton({
                 key={value}
                 className={cn(
                   "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm",
-                  reason === value ? "border-accent bg-accent-soft/60" : "border-line hover:bg-stone-50",
+                  reason === value ? "border-accent bg-accent-soft/60" : "border-line hover:bg-canvas",
                 )}
               >
                 <input

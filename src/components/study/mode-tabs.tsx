@@ -33,12 +33,12 @@ export function StudyModeTabs({
             aria-current={mode === m ? "page" : undefined}
             className={cn(
               "rounded-xl border px-3 py-2.5 text-sm transition-colors",
-              mode === m ? "border-accent bg-accent-soft/60 text-accent" : "border-line bg-surface hover:border-stone-300",
+              mode === m ? "border-accent bg-accent-soft/60 text-accent" : "border-line bg-surface hover:border-line-strong",
             )}
           >
             <span className="flex items-center gap-1.5 font-medium">
               <Icon className="h-4 w-4" aria-hidden /> {MODE_LABELS[m]}
-              {n !== undefined && <span className="ml-auto rounded-full bg-stone-100 px-1.5 text-xs tabular-nums text-stone-700">{n}</span>}
+              {n !== undefined && <span className="ml-auto rounded-full bg-sunken px-1.5 text-xs tabular-nums text-ink-soft">{n}</span>}
             </span>
             <span className="mt-0.5 block text-xs text-muted">{MODE_HINTS[m]}</span>
           </Link>

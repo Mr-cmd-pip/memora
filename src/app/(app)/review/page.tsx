@@ -4,7 +4,7 @@ import { Brain, CalendarCheck, Flame, Play, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { reviewQueue, studyableDeck } from "@/lib/review";
-import { Card, EmptyState, PageHeader } from "@/components/ui/card";
+import { Card, EmptyState, MetaList, PageHeader } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { CORRECT, ColumnChart } from "@/components/charts/column-chart";
 import { pluralize } from "@/lib/utils";
@@ -74,10 +74,14 @@ export default async function ReviewPage() {
             </div>
             <div>
               <p className="text-2xl font-semibold tabular-nums">{pluralize(total, "card")} ready</p>
-              <p className="text-sm text-muted">
-                {q.dueTotal} due for review{q.dueTotal > q.due.length ? ` (${q.due.length} this session)` : ""} ·{" "}
-                {q.fresh.length} new · hardest cards first
-              </p>
+              <MetaList
+                className="mt-1"
+                items={[
+                  `${q.dueTotal} due for review${q.dueTotal > q.due.length ? ` (${q.due.length} this session)` : ""}`,
+                  `${q.fresh.length} new`,
+                  "Hardest cards first",
+                ]}
+              />
             </div>
           </div>
           <ButtonLink href="/review/session" size="lg">
@@ -122,7 +126,7 @@ export default async function ReviewPage() {
           </Card>
           <Card className="p-5 text-sm">
             <p className="flex items-center gap-2 font-medium">
-              <Flame className="h-4 w-4 text-amber-600" aria-hidden /> {pluralize(difficultCount, "difficult card")}
+              <Flame className="h-4 w-4 text-warning-ink" aria-hidden /> {pluralize(difficultCount, "difficult card")}
             </p>
             <p className="mt-1 text-muted">
               Missed or low-confidence cards. Open a deck and choose <span className="font-medium text-ink">Difficult cards</span> mode to drill them.

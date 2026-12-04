@@ -197,12 +197,12 @@ export function NoteEditor({
               maxLength={200}
               autoFocus={!note}
               aria-invalid={!!errors.title}
-              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 text-3xl font-semibold tracking-tight text-ink outline-none placeholder:text-stone-300 focus-visible:ring-3 focus-visible:ring-accent/15"
+              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 text-3xl font-semibold tracking-tight text-ink outline-none placeholder:text-line-strong focus-visible:ring-3 focus-visible:ring-accent/15"
             />
-            {errors.title && <p className="mt-1 text-sm text-red-600">{errors.title}</p>}
+            {errors.title && <p className="mt-1 text-sm text-danger">{errors.title}</p>}
           </div>
           <MarkdownEditor id="note-content" value={form.content} onChange={(content) => update({ content })} />
-          {errors.content && <p className="text-sm text-red-600">{errors.content}</p>}
+          {errors.content && <p className="text-sm text-danger">{errors.content}</p>}
         </div>
 
         <aside className="space-y-5 lg:pt-14">
@@ -246,8 +246,7 @@ export function NoteEditor({
             </Button>
             {(savedId || !isBlank(form)) && (
               <ConfirmButton
-                variant="ghost"
-                className="text-red-600 hover:bg-red-50"
+                variant="danger-ghost"
                 title={savedId ? "Delete this note?" : "Discard this note?"}
                 description={
                   savedId ? "This permanently deletes the note. This can't be undone." : "Your changes will be lost."
@@ -271,7 +270,7 @@ function SaveStatus({ status, savedAt, onRetry }: { status: Status; savedAt: str
   if (status === "idle") return null;
   if (status === "error") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-red-600" role="status">
+      <span className="inline-flex items-center gap-1.5 text-xs text-danger" role="status">
         <AlertCircle className="h-3.5 w-3.5" aria-hidden /> Couldn&apos;t save
         <button onClick={onRetry} className="font-medium underline">Retry</button>
       </span>

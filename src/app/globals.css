@@ -1,17 +1,71 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+/*
+ * Fallback for Atkinson Hyperlegible Next, sized to match it so text doesn't jump when the web
+ * font arrives. Ascent and descent are read from the font file (984/-316 per 1000); the width
+ * ratio uses the average Latin letter width of Atkinson Hyperlegible (0.443 em) against Arial
+ * (913/2048 em). Overrides are divided by size-adjust, as next/font does.
+ */
+@font-face {
+  font-family: "Atkinson Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans");
+  size-adjust: 99.37%;
+  ascent-override: 99.02%;
+  descent-override: 31.8%;
+  line-gap-override: 0%;
+}
 
-  --color-canvas: #fafaf9;
-  --color-surface: #ffffff;
-  --color-ink: #1c1917;
-  --color-muted: #78716c;
-  --color-line: #e7e5e4;
-  --color-accent: #4f46e5;
-  --color-accent-hover: #4338ca;
-  --color-accent-soft: #eef2ff;
+@theme {
+  /* Type: Bricolage Grotesque for headings and card faces, Atkinson Hyperlegible Next for text. */
+  --font-sans: var(--font-text), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-text), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Index card and ballpoint. Every text pair here meets WCAG AA on canvas, surface and sunken. */
+  --color-canvas: #f4f6f9;        /* the desk */
+  --color-surface: #ffffff;       /* card stock */
+  --color-sunken: #e9edf3;        /* wells, chips, hover on canvas */
+  --color-ink: #1a2238;           /* ballpoint black */
+  --color-ink-soft: #39425a;
+  --color-muted: #586179;         /* pencil */
+  --color-faint: #8a93a8;         /* placeholders, input borders (3:1) */
+  --color-line: #dde2ea;
+  --color-line-strong: #c2c9d6;
+  --color-accent: #2348c4;        /* ballpoint blue */
+  --color-accent-hover: #1b399f;
+  --color-accent-soft: #e6ecfb;
+  --color-margin: #e0464e;        /* the red rule on an index card; decoration only, never text */
+  --color-rule: #c9d7ef;          /* the blue ruled lines on an index card */
+  --color-highlight: #ffe86a;     /* highlighter: cards that are due */
+
+  --color-danger: #c42b2b;
+  --color-danger-hover: #a32222;
+  --color-danger-soft: #fcedec;
+  --color-danger-line: #f3c4c1;
+  --color-warning: #d99a06;
+  --color-warning-ink: #7a3e06;
+  --color-warning-soft: #fff6db;
+  --color-warning-line: #f2d78a;
+  --color-success: #1f8a5b;
+  --color-success-ink: #136243;
+  --color-success-soft: #e5f5ec;
+  --color-success-line: #b5e2c9;
+
+  /* Shadows are tinted with the ink, and kept low: cards sit on a desk, they don't float. */
+  --shadow-xs: 0 1px 1px rgb(26 34 56 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(26 34 56 / 0.07), 0 0 0 1px rgb(26 34 56 / 0.02);
+  --shadow-md: 0 2px 6px -1px rgb(26 34 56 / 0.08), 0 1px 2px rgb(26 34 56 / 0.06);
+  --shadow-lg: 0 10px 24px -6px rgb(26 34 56 / 0.16), 0 2px 6px rgb(26 34 56 / 0.06);
+  --shadow-xl: 0 18px 40px -10px rgb(26 34 56 / 0.22);
+  --shadow-2xl: 0 28px 60px -12px rgb(26 34 56 / 0.3);
+
+  /* Two steps added to Tailwind's scale: chart axes and key hints, and long-form reading text. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-read: 1.0625rem;
+  --text-read--line-height: 1.75;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -29,7 +83,11 @@ html {
     touch-action: manipulation;
   }
   h1, h2, h3 {
+    font-family: var(--font-display);
     text-wrap: balance;
+  }
+  h1 {
+    letter-spacing: -0.015em;
   }
   p {
     text-wrap: pretty;
@@ -61,15 +119,36 @@ body {
 .prose-note li + li { margin-top: 0.25em; }
 .prose-note li > ul, .prose-note li > ol { margin-top: 0.25em; }
 .prose-note blockquote { border-left: 3px solid var(--color-line); padding-left: 1em; color: var(--color-muted); }
-.prose-note code { font-family: var(--font-mono); font-size: 0.88em; background: #f5f5f4; padding: 0.15em 0.35em; border-radius: 4px; }
-.prose-note pre { background: #1c1917; color: #f5f5f4; padding: 1em; border-radius: 10px; overflow-x: auto; font-size: 0.88em; }
+.prose-note code { font-family: var(--font-mono); font-size: 0.88em; background: var(--color-sunken); padding: 0.15em 0.35em; border-radius: 4px; }
+.prose-note pre { background: var(--color-ink); color: #eef1f6; padding: 1em; border-radius: 10px; overflow-x: auto; font-size: 0.88em; }
 .prose-note pre code { background: none; padding: 0; color: inherit; }
 .prose-note hr { border-color: var(--color-line); }
 .prose-note table { width: 100%; border-collapse: collapse; font-size: 0.95em; display: block; overflow-x: auto; }
 .prose-note th, .prose-note td { border: 1px solid var(--color-line); padding: 0.4em 0.7em; text-align: left; }
-.prose-note th { background: #f5f5f4; font-weight: 600; }
+.prose-note th { background: var(--color-canvas); font-weight: 600; }
 .prose-note input[type="checkbox"] { margin-right: 0.4em; }
 .prose-note img { max-width: 100%; border-radius: 8px; }
+
+/*
+ * Index card: the face of every flashcard. A red rule under the header and blue ruled lines,
+ * spaced to match the card text's line height (leading-8 = 2rem) so the writing sits on them.
+ */
+.index-card {
+  --ic-head: 3.5rem;
+  --ic-line: 2rem;
+  background:
+    linear-gradient(var(--color-margin), var(--color-margin)) 0 calc(var(--ic-head) - 1px) / 100% 2px no-repeat,
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--ic-line) - 1px), var(--color-rule) calc(var(--ic-line) - 1px) var(--ic-line))
+      0 var(--ic-head) / 100% 100% no-repeat,
+    var(--color-surface);
+}
+/* The back of an index card is blank card stock. */
+.index-card-back {
+  background: var(--color-surface);
+}
+@media (forced-colors: active) {
+  .index-card { background: Canvas; }
+}
 
 /* Flashcard flip */
 .flip-scene {
@@ -127,6 +206,16 @@ body {
   .animate-toast-in, .animate-fade-up { animation: none; }
 }
 
+/* Modal dialogs: fade and settle in, backdrop dims. Closing is instant (no exit animation needed). */
+.dialog::backdrop { background: rgb(26 34 56 / 0.45); }
+.dialog[open] { animation: dialog-in 0.2s var(--ease-out-soft); }
+.dialog[open]::backdrop { animation: backdrop-in 0.2s ease-out; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes backdrop-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open], .dialog[open]::backdrop { animation: none; }
+}
+
 /* Skeleton shimmer for loading states. */
 @keyframes shimmer {
   from { background-position: 150% 0; }
@@ -134,9 +223,9 @@ body {
 }
 .skeleton {
   border-radius: 0.5rem;
-  background: linear-gradient(90deg, #f0efee 25%, #f7f6f5 37%, #f0efee 63%) 0 0 / 300% 100%;
+  background: linear-gradient(90deg, var(--color-sunken) 25%, #f3f5f9 37%, var(--color-sunken) 63%) 0 0 / 300% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; background: #f0efee; }
+  .skeleton { animation: none; background: var(--color-sunken); }
 }

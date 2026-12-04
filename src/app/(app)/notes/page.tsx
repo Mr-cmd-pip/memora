@@ -101,7 +101,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
                 type="search"
                 defaultValue={query}
                 placeholder="Search notes…"
-                className="h-10 w-full rounded-lg border border-line bg-surface pr-3 pl-9 text-sm shadow-xs outline-none focus:border-accent focus:ring-3 focus:ring-accent/15"
+                className="h-10 w-full rounded-lg border border-faint bg-surface pr-3 pl-9 text-base text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow] hover:border-muted focus:border-accent focus:ring-3 focus:ring-accent/20 sm:text-sm"
               />
             </form>
             <nav className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Filter by subject">
@@ -116,14 +116,14 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
             </nav>
             {tag && (
               <p className="text-sm text-muted">
-                Tagged <span className="font-medium text-ink">#{tag}</span> ·{" "}
-                <Link href={hrefWith({ tag: undefined })} className="text-accent hover:underline">clear</Link>
+                Showing notes tagged <span className="font-medium text-ink">#{tag}</span>.{" "}
+                <Link href={hrefWith({ tag: undefined })} className="font-medium text-accent hover:underline">Show all notes</Link>
               </p>
             )}
           </div>
 
           {notes.length === NOTES_LIMIT && (
-            <p className="mb-4 rounded-lg border border-line bg-stone-50 px-3 py-2 text-sm text-muted" role="status">
+            <p className="mb-4 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-muted" role="status">
               Showing your {NOTES_LIMIT} most recently updated notes. Search or pick a subject to find older ones.
             </p>
           )}
@@ -140,8 +140,8 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
             <div className="space-y-10">
               {grouped.map(([name, list]) => (
                 <section key={name || "__none"} aria-labelledby={`subject-${name || "none"}`}>
-                  <h2 id={`subject-${name || "none"}`} className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">
-                    {name || "No subject"} <span className="font-normal">· {list.length}</span>
+                  <h2 id={`subject-${name || "none"}`} className="mb-3 text-lg font-semibold text-ink">
+                    {name || "No subject"} <span className="ml-1 text-base font-normal text-muted tabular-nums">{list.length}</span>
                   </h2>
                   <NoteGrid notes={list} />
                 </section>
@@ -171,7 +171,7 @@ function FilterChip({ href, active, children }: { href: string; active: boolean;
       aria-current={active ? "page" : undefined}
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap transition-colors",
-        active ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-stone-600 hover:border-stone-300",
+        active ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
       )}
     >
       {children}

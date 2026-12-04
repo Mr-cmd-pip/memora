@@ -3,22 +3,24 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 import { Spinner } from "./spinner";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "outline";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-ghost" | "outline";
 type Size = "sm" | "md" | "lg" | "icon";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-white hover:bg-accent-hover shadow-sm",
-  secondary: "bg-surface text-ink border border-line hover:bg-stone-50 shadow-sm",
-  ghost: "text-ink hover:bg-stone-100",
-  danger: "bg-red-600 text-white hover:bg-red-700 shadow-sm",
+  primary: "bg-accent text-white shadow-xs hover:bg-accent-hover",
+  secondary: "bg-surface text-ink border border-line-strong shadow-xs hover:border-faint hover:bg-canvas",
+  ghost: "text-ink-soft hover:bg-sunken hover:text-ink",
+  danger: "bg-danger text-white shadow-xs hover:bg-danger-hover",
+  /** Quiet destructive action (remove, discard): red text, no fill until hovered. */
+  "danger-ghost": "text-danger hover:bg-danger-soft",
   /** Bordered surface with no text/border colour, for callers that set their own tint. */
-  outline: "bg-surface border shadow-sm",
+  outline: "bg-surface border shadow-xs",
 };
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-sm gap-1.5",
   md: "h-10 px-4 text-sm gap-2",
-  lg: "h-12 px-5 text-base gap-2",
-  icon: "h-9 w-9",
+  lg: "h-12 px-6 text-base gap-2",
+  icon: "h-10 w-10",
 };
 
 export function buttonClass({
@@ -27,7 +29,7 @@ export function buttonClass({
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}) {
   return cn(
-    "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap select-none transition-[color,background-color,border-color,box-shadow,transform] duration-150 active:translate-y-px",
+    "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap select-none transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-soft active:translate-y-px aria-busy:cursor-progress",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     "disabled:pointer-events-none disabled:opacity-50",
     variants[variant],

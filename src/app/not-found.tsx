@@ -9,9 +9,8 @@ export default async function NotFound() {
   return (
     <main id="main" tabIndex={-1} className="flex min-h-dvh flex-col items-center justify-center px-6 text-center outline-none">
       <Logo />
-      <p className="mt-10 text-sm font-medium text-accent">404</p>
-      <h1 className="mt-2 text-2xl font-semibold tracking-tight">Page not found</h1>
-      <p className="mt-2 max-w-sm text-sm text-muted">The link may be broken, or the page may have been removed or made private.</p>
+      <h1 className="mt-10 text-3xl font-semibold">Page not found</h1>
+      <p className="mt-3 max-w-sm text-muted">The link may be broken, or the page may have been removed or made private.</p>
       <div className="mt-6 flex gap-2">
         <ButtonLink href="/">Go home</ButtonLink>
         <ButtonLink href="/explore" variant="secondary">

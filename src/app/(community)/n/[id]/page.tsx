@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { authorSelect, readableNote, recordView, viewerState } from "@/lib/community";
 import { Markdown } from "@/components/markdown";
-import { Badge } from "@/components/ui/card";
+import { Badge, MetaList } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { NoteAiActions } from "@/components/ai/note-ai-actions";
 import { AuthorLink } from "@/components/community/author-link";
@@ -48,7 +48,7 @@ export default async function PublicNotePage({ params }: { params: Promise<{ id:
   return (
     <article className="animate-fade-up mx-auto max-w-3xl">
       {isOwner && !isPublic && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
           <span className="inline-flex items-center gap-2">
             <Lock className="h-4 w-4" aria-hidden /> Only you can see this note. Publish it to share it.
           </span>
@@ -70,10 +70,12 @@ export default async function PublicNotePage({ params }: { params: Promise<{ id:
 
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           <AuthorLink author={note.user} size="md" />
-          <span className="text-muted">
-            {note.publishedAt ? <>Published {formatDate(note.publishedAt)}</> : <>Created {formatDate(note.createdAt)}</>}
-            {" · "}Updated {formatDate(note.updatedAt)}
-          </span>
+          <MetaList
+            items={[
+              note.publishedAt ? `Published ${formatDate(note.publishedAt)}` : `Created ${formatDate(note.createdAt)}`,
+              `Updated ${formatDate(note.updatedAt)}`,
+            ]}
+          />
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
@@ -92,7 +94,7 @@ export default async function PublicNotePage({ params }: { params: Promise<{ id:
         {user && note.content.trim() && <NoteAiActions noteId={note.id} userId={user.id} foreign={!isOwner} />}
       </header>
 
-      <div className="py-8 text-[1.0625rem]">
+      <div className="py-8 text-read">
         {note.content.trim() ? <Markdown>{note.content}</Markdown> : <p className="text-muted">This note has no content.</p>}
       </div>
 

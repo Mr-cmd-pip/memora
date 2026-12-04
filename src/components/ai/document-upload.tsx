@@ -83,7 +83,7 @@ export function DocumentUpload() {
       >
         <FileUp className="mb-2 h-6 w-6 text-accent" aria-hidden />
         <p className="font-medium">Drop a PDF or TXT file here</p>
-        <p className="mt-0.5 text-xs text-muted">Up to 10 MB · PDFs up to 300 pages · text-based PDFs (no scans)</p>
+        <p className="mt-0.5 text-xs text-muted">Up to 10 MB, and PDFs up to 300 pages. Scanned PDFs without a text layer won&apos;t work.</p>
         <label
           className={cn(
             "mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover",
@@ -113,7 +113,7 @@ export function DocumentUpload() {
             <p className="flex items-center gap-2 text-muted">
               <Spinner className="h-4 w-4" /> Uploading {status.name}… {status.pct}%
             </p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line">
               <div className="h-full bg-accent transition-[width]" style={{ width: `${status.pct}%` }} />
             </div>
           </div>
@@ -124,12 +124,12 @@ export function DocumentUpload() {
           </p>
         )}
         {status.state === "done" && (
-          <p className="flex items-center gap-2 text-emerald-700">
+          <p className="flex items-center gap-2 text-success-ink">
             <CheckCircle2 className="h-4 w-4" aria-hidden /> Extracted {status.chars.toLocaleString("en-US")} characters. Opening…
           </p>
         )}
         {status.state === "error" && (
-          <p className="flex items-start gap-2 text-red-600" role="alert">
+          <p className="flex items-start gap-2 text-danger" role="alert">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {status.message}
           </p>
         )}

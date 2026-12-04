@@ -23,7 +23,7 @@ export function UnsaveButton({ kind, id }: { kind: "note" | "deck"; id: string }
           } else toast.error(res.error);
         })
       }
-      className="relative z-10 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-stone-100 hover:text-ink disabled:opacity-50"
+      className="relative z-10 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-sunken hover:text-ink disabled:opacity-50"
     >
       <BookmarkMinus className="h-3.5 w-3.5" aria-hidden /> Remove
     </button>

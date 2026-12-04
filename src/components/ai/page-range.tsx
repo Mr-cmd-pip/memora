@@ -82,7 +82,7 @@ export function PageRange({
         />
         <span className="text-muted">of {total}</span>
       </div>
-      <p className={cn("text-xs", over ? "text-red-600" : "text-muted")} aria-live="polite">
+      <p className={cn("text-xs", over ? "text-danger" : "text-muted")} aria-live="polite">
         {chars.toLocaleString("en-US")} characters selected
         {over ? ` — over the ${max.toLocaleString("en-US")} limit. Select fewer ${unit}s.` : ` (limit ${max.toLocaleString("en-US")}).`}
       </p>

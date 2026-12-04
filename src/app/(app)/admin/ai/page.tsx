@@ -64,17 +64,17 @@ export default async function AiAdminPage() {
           <Stat
             label="Tokens today"
             value={nf.format(today.totals.inputTokens + today.totals.outputTokens)}
-            sub={`${nf.format(month.totals.inputTokens + month.totals.outputTokens)} this month · app limit ${nf.format(lim.appTokensPerMonth)}`}
+            sub={`${nf.format(month.totals.inputTokens + month.totals.outputTokens)} this month, app limit ${nf.format(lim.appTokensPerMonth)}`}
           />
           <Stat
             label="Estimated cost"
             value={usd(today.totals.costUsd)}
-            sub={`${usd(month.totals.costUsd)} this month${lim.appUsdPerMonth ? ` of ${usd(lim.appUsdPerMonth)}` : ""}${unpriced.length ? ` · no price set for ${unpriced.join(", ")} (counted as $0)` : ""}`}
+            sub={`${usd(month.totals.costUsd)} this month${lim.appUsdPerMonth ? ` of ${usd(lim.appUsdPerMonth)}` : ""}${unpriced.length ? `. No price set for ${unpriced.join(", ")} (counted as $0)` : ""}`}
           />
           <Stat
             label="Cache hit rate (month)"
             value={pct(month.cacheHitRate)}
-            sub={`${nf.format(month.cacheHits)} hits · ~${nf.format(month.tokensSaved)} tokens saved`}
+            sub={`${nf.format(month.cacheHits)} hits, ~${nf.format(month.tokensSaved)} tokens saved`}
           />
         </div>
         <UsageTable id="usage-month" caption="By provider, this month" stats={month} />
@@ -89,7 +89,7 @@ export default async function AiAdminPage() {
         ) : (
           <div tabIndex={0} role="region" aria-labelledby="events-h" className="max-h-96 overflow-auto rounded-xl border border-line bg-surface">
             <table className="w-full text-left text-sm">
-              <thead className="sticky top-0 bg-stone-50 text-xs text-muted">
+              <thead className="sticky top-0 bg-canvas text-xs text-muted">
                 <tr>
                   <th scope="col" className="px-4 py-2 font-medium">When</th>
                   <th scope="col" className="px-4 py-2 font-medium">Provider</th>
@@ -109,7 +109,7 @@ export default async function AiAdminPage() {
                         {e.kind.replace(/_/g, " ")}
                       </Badge>
                     </td>
-                    <td className="px-4 py-2 text-stone-700">{e.message}</td>
+                    <td className="px-4 py-2 text-ink-soft">{e.message}</td>
                   </tr>
                 ))}
               </tbody>
@@ -123,7 +123,7 @@ export default async function AiAdminPage() {
         <AiSettingsForm initial={settings} />
       </section>
 
-      <section aria-labelledby="renew-h" className="space-y-2 text-sm text-stone-700">
+      <section aria-labelledby="renew-h" className="space-y-2 text-sm text-ink-soft">
         <h2 id="renew-h" className="text-lg font-semibold text-ink">Rotating a key</h2>
         <ol className="list-decimal space-y-1 pl-5">
           <li>Create a new key in the provider&apos;s console (keys are never created automatically).</li>
@@ -171,7 +171,7 @@ function ProviderCard({
             {!enabled && <Badge>Disabled</Badge>}
           </div>
         </div>
-        <span className={cn("flex items-center gap-1 text-sm", !c.configured ? "text-muted" : c.health === "failing" ? "text-red-600" : "text-emerald-700")}>
+        <span className={cn("flex items-center gap-1 text-sm", !c.configured ? "text-muted" : c.health === "failing" ? "text-danger" : "text-success-ink")}>
           <Icon className="h-4 w-4" aria-hidden />
           {!c.configured ? "Not configured" : c.health === "failing" ? `Failing (${c.failure?.replace(/_/g, " ")})` : "Available"}
         </span>
@@ -184,7 +184,7 @@ function ProviderCard({
         </dd>
         <dt className="text-muted">Models</dt>
         <dd className="text-xs">
-          {models.economy} · <strong className="font-medium">{models.balanced}</strong> · {models.comprehensive}
+          {models.economy}, <strong className="font-medium">{models.balanced}</strong>, {models.comprehensive}
         </dd>
         {c.failingUntil && (
           <>
@@ -227,7 +227,7 @@ function UsageTable({ id, caption, stats }: { id: string; caption: string; stats
               <th scope="row" className="whitespace-nowrap px-4 py-2 font-medium">{label(s.provider)}</th>
               <td className="px-4 py-2">{nf.format(s.requests)}</td>
               <td className="px-4 py-2">{nf.format(s.ok)}</td>
-              <td className={cn("px-4 py-2", s.failed > 0 && "text-red-600")}>{nf.format(s.failed)}</td>
+              <td className={cn("px-4 py-2", s.failed > 0 && "text-danger")}>{nf.format(s.failed)}</td>
               <td className="px-4 py-2">{nf.format(s.fallback)}</td>
               <td className="px-4 py-2">{nf.format(s.inputTokens)}</td>
               <td className="px-4 py-2">{nf.format(s.outputTokens)}</td>
@@ -238,7 +238,7 @@ function UsageTable({ id, caption, stats }: { id: string; caption: string; stats
       </table>
       {stats.errorsByKind.length > 0 && (
         <p className="border-t border-line px-4 py-2 text-xs text-muted">
-          Failures: {stats.errorsByKind.map((e) => `${e.kind.replace(/_/g, " ")} ×${e.count}`).join(" · ")}
+          Failures: {stats.errorsByKind.map((e) => `${e.kind.replace(/_/g, " ")} ×${e.count}`).join(", ")}
         </p>
       )}
     </div>

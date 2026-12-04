@@ -242,7 +242,7 @@ export function DeckEditor({
         <div>
           <h2 className="text-lg font-semibold">Cards</h2>
           <p className="text-sm text-muted">
-            {filledCount} of {cards.length} complete · drag or use the arrows to reorder
+            {filledCount} of {cards.length} complete. Drag or use the arrows to reorder.
           </p>
         </div>
       </div>
@@ -273,7 +273,7 @@ export function DeckEditor({
               <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2">
                 <div className="flex items-center gap-1.5">
                   <span
-                    className="hidden cursor-grab touch-none rounded p-1 text-stone-400 hover:bg-stone-100 hover:text-ink active:cursor-grabbing sm:inline-flex"
+                    className="hidden cursor-grab touch-none rounded p-1 text-faint hover:bg-sunken hover:text-ink active:cursor-grabbing sm:inline-flex"
                     onPointerDown={() => setDragKey(card.key)}
                     onPointerUp={() => setDragKey(null)}
                     aria-hidden
@@ -300,7 +300,7 @@ export function DeckEditor({
                   <IconButton
                     label={`Delete card ${i + 1}`}
                     onClick={() => removeCard(card.key)}
-                    className="hover:bg-red-50 hover:text-red-600"
+                    className="hover:bg-danger-soft hover:text-danger"
                   >
                     <Trash2 className="h-4 w-4" />
                   </IconButton>
@@ -345,7 +345,7 @@ export function DeckEditor({
       <button
         type="button"
         onClick={() => addCard()}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-stone-300 py-4 text-sm font-medium text-muted transition-colors hover:border-accent hover:bg-accent-soft/50 hover:text-accent"
+        className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong py-4 text-sm font-medium text-muted transition-colors hover:border-accent hover:bg-accent-soft/50 hover:text-accent"
       >
         <Plus className="h-4 w-4" aria-hidden /> Add card
       </button>
@@ -387,7 +387,7 @@ function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "rounded-md p-1.5 text-stone-500 transition-colors hover:bg-stone-100 hover:text-ink disabled:pointer-events-none disabled:opacity-30",
+        "rounded-md p-1.5 text-muted transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-30",
         className,
       )}
       {...rest}

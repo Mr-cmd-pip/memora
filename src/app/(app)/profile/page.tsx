@@ -114,7 +114,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <p className="text-sm text-muted">Choose what&apos;s public. Only you can edit or delete your materials.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <nav className="inline-flex rounded-lg bg-stone-100 p-0.5 text-sm font-medium" aria-label="Material type">
+          <nav className="inline-flex rounded-lg bg-sunken p-0.5 text-sm font-medium" aria-label="Material type">
             {(
               [
                 ["notes", `Notes (${notes.length})`],

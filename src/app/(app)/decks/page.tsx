@@ -70,18 +70,19 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
                 const last = deck.studySessions[0];
                 const score = last ? Math.round((last.knownCount / last.totalCards) * 100) : null;
                 return (
-                  <Card key={deck.id} className="group relative flex flex-col p-4 transition-shadow hover:shadow-md">
-                    {/* Stacked-card edge for a little depth */}
-                    <div aria-hidden className="absolute inset-x-3 -bottom-1.5 -z-10 h-3 rounded-b-xl border border-t-0 border-line bg-stone-50" />
+                  <Card key={deck.id} className="group relative flex flex-col p-4 pt-5 transition-colors hover:border-line-strong">
+                    {/* A deck is a stack of index cards: the red rule on top, the next cards peeking out below. */}
+                    <div aria-hidden className="absolute inset-x-0 top-0 h-0.5 rounded-t-xl bg-margin" />
+                    <div aria-hidden className="absolute inset-x-3 -bottom-1.5 -z-10 h-3 rounded-b-xl border border-t-0 border-line-strong bg-surface" />
                     <Link href={`/decks/${deck.id}`} className="after:absolute after:inset-0">
-                      <h3 className="line-clamp-2 font-medium group-hover:text-accent">{deck.title}</h3>
+                      <h3 className="line-clamp-2 text-read leading-snug font-semibold group-hover:text-accent">{deck.title}</h3>
                     </Link>
                     {deck.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{deck.description}</p>}
                     <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs text-muted">
                       {deck.visibility === "PUBLIC" && <Badge tone="success">Public</Badge>}
                       {deck.subject && <Badge tone="accent">{deck.subject}</Badge>}
                       <span>{pluralize(deck._count.cards, "card")}</span>
-                      {score !== null && <span>· last {score}%</span>}
+                      {score !== null && <span>Last score {score}%</span>}
                       <span className="ml-auto">
                         {deck.lastStudiedAt ? `Studied ${timeAgo(deck.lastStudiedAt)}` : "Not studied yet"}
                       </span>
@@ -89,7 +90,7 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
                     {deck._count.cards > 0 && (
                       <Link
                         href={`/decks/${deck.id}/study`}
-                        className="relative z-10 mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg border border-line py-1.5 text-sm font-medium text-ink hover:border-accent hover:bg-accent-soft hover:text-accent"
+                        className="relative z-10 mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-strong text-sm font-medium text-ink hover:border-accent hover:bg-accent-soft hover:text-accent"
                       >
                         <Play className="h-3.5 w-3.5" aria-hidden /> Study
                       </Link>
@@ -112,7 +113,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       aria-current={active ? "page" : undefined}
       className={cn(
         "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap",
-        active ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-stone-600 hover:border-stone-300",
+        active ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
       )}
     >
       {children}

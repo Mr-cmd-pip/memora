@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-const sizes = { xs: "h-6 w-6 text-[10px]", sm: "h-8 w-8 text-xs", md: "h-10 w-10 text-sm", lg: "h-20 w-20 text-2xl", xl: "h-24 w-24 text-3xl" };
+const sizes = { xs: "h-6 w-6 text-2xs", sm: "h-8 w-8 text-xs", md: "h-10 w-10 text-sm", lg: "h-20 w-20 text-2xl", xl: "h-24 w-24 text-3xl" };
 
 function initials(name: string) {
   return (
@@ -31,12 +31,12 @@ export function Avatar({
       <img
         src={`/avatars/${user.id}?v=${user.avatarVersion}`}
         alt=""
-        className={cn(base, "bg-stone-200 object-cover")}
+        className={cn(base, "bg-line object-cover")}
       />
     );
   }
   return (
-    <span className={cn(base, "bg-stone-200 font-semibold text-stone-700")} aria-hidden>
+    <span className={cn(base, "bg-line font-semibold text-ink-soft")} aria-hidden>
       {initials(user.name)}
     </span>
   );

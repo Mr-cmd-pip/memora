@@ -30,7 +30,7 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
               <Link href="/" aria-label="Cardio home">
                 <Logo />
               </Link>
-              <Link href="/explore" className="text-sm font-medium text-stone-600 hover:text-ink">
+              <Link href="/explore" className="text-sm font-medium text-ink-soft hover:text-ink">
                 Explore
               </Link>
             </div>

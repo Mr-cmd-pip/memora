@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, BarChart3, Brain, CheckCircle2, Flame, Layers, Lightbulb, Timer, Trophy, XCircle } from "lucide-react";
+import { BarChart3, Brain, CheckCircle2, Flame, Layers, Lightbulb, Timer, Trophy, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getAnalytics } from "@/lib/analytics";
 import { RATING_LABELS, type Rating } from "@/lib/srs";
-import { Card, EmptyState, PageHeader } from "@/components/ui/card";
+import { Card, EmptyState, PageHeader, Stat, StatStrip } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { AccuracyBar, CORRECT, ColumnChart, INCORRECT } from "@/components/charts/column-chart";
 import { pluralize, timeAgo } from "@/lib/utils";
@@ -53,12 +53,12 @@ export default async function AnalyticsPage() {
         }
       />
 
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile icon={Layers} label="Study sessions" value={t.sessions.toLocaleString("en-US")} sub={`${t.minutes} min studied`} />
-        <Tile icon={Trophy} label="Cards reviewed" value={t.reviewed.toLocaleString("en-US")} sub={t.accuracy !== null ? `${t.accuracy}% correct` : "—"} />
-        <Tile icon={Flame} label="Current streak" value={pluralize(a.streak, "day")} sub={`Longest ${pluralize(a.longest, "day")}`} />
-        <Tile icon={Timer} label="Days studied" value={a.activeDays.toLocaleString("en-US")} sub={`${a.srs.tracked} cards on a review schedule`} />
-      </section>
+      <StatStrip label="Totals">
+        <Stat icon={Layers} label="Study sessions" value={t.sessions.toLocaleString("en-US")} sub={`${t.minutes} min studied`} />
+        <Stat icon={Trophy} label="Cards reviewed" value={t.reviewed.toLocaleString("en-US")} sub={t.accuracy !== null ? `${t.accuracy}% correct` : "No score yet"} />
+        <Stat icon={Flame} label="Current streak" value={pluralize(a.streak, "day")} sub={`Longest ${pluralize(a.longest, "day")}`} />
+        <Stat icon={Timer} label="Days studied" value={a.activeDays.toLocaleString("en-US")} sub={`${a.srs.tracked} cards on a review schedule`} />
+      </StatStrip>
 
       <section aria-labelledby="responses-heading">
         <Card className="p-5">
@@ -69,7 +69,7 @@ export default async function AnalyticsPage() {
               <span className="font-semibold tabular-nums">{t.correct.toLocaleString("en-US")}</span> correct
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <XCircle className="h-4 w-4 text-amber-600" aria-hidden />
+              <XCircle className="h-4 w-4 text-warning-ink" aria-hidden />
               <span className="font-semibold tabular-nums">{t.incorrect.toLocaleString("en-US")}</span> incorrect
             </span>
             {t.accuracy !== null && <span className="text-muted">{t.accuracy}% accuracy overall</span>}
@@ -105,7 +105,7 @@ export default async function AnalyticsPage() {
                   <p className="font-medium">{r.title}</p>
                   <p className="mt-1 flex-1 text-sm text-muted">{r.body}</p>
                   <Link href={r.href} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
-                    {r.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                    {r.cta}
                   </Link>
                 </Card>
               </li>
@@ -118,7 +118,7 @@ export default async function AnalyticsPage() {
         <Card className="p-5">
           <h2 className="text-base font-semibold">Spaced repetition</h2>
           <p className="mb-4 text-sm text-muted">
-            {a.srs.mastered} mastered (21+ day interval) · {a.srs.learning} learning · {a.srs.struggling} missed twice or more
+            {a.srs.mastered} mastered (21+ day interval), {a.srs.learning} learning, {a.srs.struggling} missed twice or more
           </p>
           <ColumnChart
             title="Cards due for review, next 7 days"
@@ -136,8 +136,8 @@ export default async function AnalyticsPage() {
               const n = a.srs.ratings[i]!;
               return (
                 <li key={r} className="grid grid-cols-[6.5rem_1fr_3rem] items-center gap-3 text-sm">
-                  <span className="text-stone-700">{RATING_LABELS[r]}</span>
-                  <div className="h-2 rounded-full bg-stone-100">
+                  <span className="text-ink-soft">{RATING_LABELS[r]}</span>
+                  <div className="h-2 rounded-full bg-sunken">
                     <div className="h-full rounded-full" style={{ width: `${ratingTotal ? (n / ratingTotal) * 100 : 0}%`, background: r >= 3 ? CORRECT : INCORRECT }} />
                   </div>
                   <span className="text-right tabular-nums">{n}</span>
@@ -151,9 +151,9 @@ export default async function AnalyticsPage() {
               <ul className="space-y-1 text-sm">
                 {a.modes.map((m) => (
                   <li key={m.mode} className="flex justify-between gap-3">
-                    <span className="text-stone-700">{m.mode}</span>
+                    <span className="text-ink-soft">{m.mode}</span>
                     <span className="text-muted tabular-nums">
-                      {pluralize(m.sessions, "session")} · {m.accuracy ?? "—"}%
+                      {pluralize(m.sessions, "session")}, {m.accuracy === null ? "no score" : `${m.accuracy}%`}
                     </span>
                   </li>
                 ))}
@@ -168,18 +168,6 @@ export default async function AnalyticsPage() {
         <ProgressTable title="Progress by subject" rows={a.subjects} />
       </div>
     </div>
-  );
-}
-
-function Tile({ icon: Icon, label, value, sub }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; sub: string }) {
-  return (
-    <Card className="p-4">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
-        <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
-      </p>
-      <p className="mt-1.5 text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-0.5 text-xs text-muted">{sub}</p>
-    </Card>
   );
 }
 

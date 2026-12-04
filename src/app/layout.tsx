@@ -1,20 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Text face built for legibility; display face (with its optical-size axis) for headings and card faces.
+// next/font has no fallback metrics for Atkinson Hyperlegible Next, so the metric-matched
+// fallback ("Atkinson Fallback") is declared by hand in globals.css.
+const text = Atkinson_Hyperlegible_Next({
+  variable: "--font-text",
+  subsets: ["latin"],
+  adjustFontFallback: false,
+  fallback: ["Atkinson Fallback", "system-ui", "sans-serif"],
+});
+const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
   title: { default: "Cardio", template: "%s · Cardio" },
   description: "Notes and flashcards for focused, collaborative learning.",
 };
 
-export const viewport: Viewport = { themeColor: "#fafaf9" };
+export const viewport: Viewport = { themeColor: "#f4f6f9" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${text.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
         <a
           href="#main"

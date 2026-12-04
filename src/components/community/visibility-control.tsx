@@ -45,7 +45,7 @@ export function VisibilityControl({
       <div
         role="radiogroup"
         aria-label="Visibility"
-        className={cn("inline-flex rounded-lg bg-stone-100 p-0.5 text-sm font-medium", pending && "opacity-60")}
+        className={cn("inline-flex rounded-lg bg-sunken p-0.5 text-sm font-medium", pending && "opacity-60")}
       >
         {(
           [
@@ -65,7 +65,7 @@ export function VisibilityControl({
               compact ? "px-2 py-1 text-xs" : "px-3 py-1.5",
               value === v
                 ? v === "PUBLIC"
-                  ? "bg-surface text-emerald-700 shadow-xs"
+                  ? "bg-surface text-success-ink shadow-xs"
                   : "bg-surface text-ink shadow-xs"
                 : "text-muted hover:text-ink",
             )}

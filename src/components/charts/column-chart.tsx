@@ -53,7 +53,7 @@ export function ColumnChart({
         </figcaption>
       )}
       <div className="flex gap-2" aria-hidden>
-        <div className="flex flex-col justify-between text-right text-[11px] text-muted tabular-nums" style={{ height }}>
+        <div className="flex flex-col justify-between text-right text-2xs text-muted tabular-nums" style={{ height }}>
           {[...ticks].reverse().map((t) => (
             <span key={t} className="-translate-y-1/2 leading-none first:translate-y-0 last:-translate-y-full">
               {fmt(t)}
@@ -63,7 +63,7 @@ export function ColumnChart({
         <div className="relative min-w-0 flex-1">
           <div className="absolute inset-x-0 top-0 flex flex-col justify-between" style={{ height }}>
             {ticks.map((t) => (
-              <div key={t} className="h-px bg-stone-200" />
+              <div key={t} className="h-px bg-line" />
             ))}
           </div>
           <div className="relative flex items-end" style={{ height }}>
@@ -87,7 +87,7 @@ export function ColumnChart({
                   </div>
                   {i === peakIndex && total > 0 && (
                     <span
-                      className="pointer-events-none absolute text-[11px] font-medium text-ink tabular-nums group-hover:invisible"
+                      className="pointer-events-none absolute text-2xs font-medium text-ink tabular-nums group-hover:invisible"
                       style={{ bottom: `calc(${(total / max) * 100}% + 2px)` }}
                     >
                       {fmt(total)}
@@ -96,7 +96,7 @@ export function ColumnChart({
                   <div className="pointer-events-none absolute bottom-full z-10 mb-1 hidden min-w-28 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap shadow-md group-hover:block">
                     <p className="font-medium text-ink">{c.sublabel ?? c.label}</p>
                     {series.map((s) => (
-                      <p key={s.key} className="flex items-center gap-1.5 text-stone-700">
+                      <p key={s.key} className="flex items-center gap-1.5 text-ink-soft">
                         <span className="h-2 w-2 rounded-sm" style={{ background: s.color }} />
                         {s.label}: <span className="ml-auto font-medium tabular-nums">{fmt(c.values[s.key] ?? 0)}{unit}</span>
                       </p>
@@ -108,7 +108,7 @@ export function ColumnChart({
           </div>
           <div className="mt-1.5 flex">
             {columns.map((c, i) => (
-              <span key={i} className="flex-1 truncate text-center text-[11px] text-muted">
+              <span key={i} className="flex-1 truncate text-center text-2xs text-muted">
                 {i % labelEvery === 0 || i === columns.length - 1 ? c.label : ""}
               </span>
             ))}
@@ -143,14 +143,14 @@ export function ColumnChart({
 /** A horizontal accuracy meter: correct vs incorrect share, with numbers always shown as text. */
 export function AccuracyBar({ correct, incorrect }: { correct: number; incorrect: number }) {
   const total = correct + incorrect;
-  if (!total) return <div className="h-2 rounded-full bg-stone-100" />;
+  if (!total) return <div className="h-2 rounded-full bg-sunken" />;
   return (
-    <div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-stone-100" aria-hidden>
+    <div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-sunken" aria-hidden>
       {correct > 0 && <div style={{ flexGrow: correct, background: CORRECT }} />}
       {incorrect > 0 && <div style={{ flexGrow: incorrect, background: INCORRECT }} />}
     </div>
   );
 }
 
-export const CORRECT = "#4f46e5";
-export const INCORRECT = "#f59e0b";
+export const CORRECT = "#2348c4"; // --color-accent
+export const INCORRECT = "#b8860b"; // darker than --color-warning so bars keep 3:1 against white

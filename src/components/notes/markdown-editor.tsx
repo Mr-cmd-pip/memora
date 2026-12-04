@@ -76,14 +76,14 @@ export function MarkdownEditor({
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-xs focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15">
-      <div className="flex items-center justify-between gap-2 border-b border-line bg-stone-50/60 px-2 py-1.5">
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-canvas/60 px-2 py-1.5">
         <div className={cn("flex flex-wrap items-center gap-0.5", !showEditor && "invisible")} role="toolbar" aria-label="Formatting">
           {TOOLS.map((t) => (
             <button
               key={t.label}
               type="button"
               onClick={() => apply(t)}
-              className="rounded-md p-1.5 text-stone-500 hover:bg-stone-200/60 hover:text-ink"
+              className="rounded-md p-1.5 text-muted hover:bg-line/60 hover:text-ink"
               aria-label={t.label}
               title={t.label}
               tabIndex={showEditor ? 0 : -1}
@@ -92,7 +92,7 @@ export function MarkdownEditor({
             </button>
           ))}
         </div>
-        <div className="flex shrink-0 rounded-lg bg-stone-100 p-0.5 text-xs font-medium" role="tablist" aria-label="Editor view">
+        <div className="flex shrink-0 rounded-lg bg-sunken p-0.5 text-xs font-medium" role="tablist" aria-label="Editor view">
           {(["write", "preview", "split"] as const).map((m) => (
             <button
               key={m}
@@ -119,7 +119,7 @@ export function MarkdownEditor({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={"Start writing… Markdown is supported: **bold**, _italic_, # headings, - lists, `code`"}
-            className="min-h-[24rem] w-full resize-y bg-transparent p-4 font-mono text-sm leading-relaxed text-ink outline-none placeholder:text-stone-400"
+            className="min-h-[24rem] w-full resize-y bg-transparent p-4 font-mono text-base leading-relaxed text-ink sm:text-sm outline-none placeholder:text-faint"
             spellCheck
           />
         )}

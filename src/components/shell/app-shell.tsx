@@ -26,27 +26,130 @@ import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 
-export type ShellUser = { id: string; name: string; username: string; email: string; avatarVersion: number; dueCount?: number; isAdmin?: boolean; emailVerified?: boolean };
+export type ShellUser = {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  avatarVersion: number;
+  dueCount?: number;
+  isAdmin?: boolean;
+  emailVerified?: boolean;
+};
 
-const nav = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  badge?: boolean;
+  also?: string[];
+};
+
+// Grouped by what they're for: your own study material, other people's, and your account.
+const study: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/notes", label: "My Notes", icon: BookOpenText },
-  { href: "/decks", label: "My Flashcards", icon: Layers },
+  { href: "/notes", label: "Notes", icon: BookOpenText },
+  { href: "/decks", label: "Flashcards", icon: Layers },
   { href: "/review", label: "Review", icon: Brain, badge: true },
   { href: "/ai", label: "AI Studio", icon: Sparkles },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/explore", label: "Explore", icon: Compass, also: ["/n/", "/d/", "/u/"] },
+];
+const community: NavItem[] = [
+  {
+    href: "/explore",
+    label: "Explore",
+    icon: Compass,
+    also: ["/n/", "/d/", "/u/"],
+  },
   { href: "/saved", label: "Saved Materials", icon: Bookmark },
+];
+const account: NavItem[] = [
   { href: "/profile", label: "Profile", icon: UserRound },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-function SidebarContent({ user, onNavigate }: { user: ShellUser; onNavigate?: () => void }) {
+function NavLink({
+  item,
+  pathname,
+  dueCount,
+  onNavigate,
+}: {
+  item: NavItem;
+  pathname: string;
+  dueCount?: number;
+  onNavigate?: () => void;
+}) {
+  const active =
+    pathname === item.href ||
+    pathname.startsWith(item.href + "/") ||
+    (item.also?.some((p) => pathname.startsWith(p)) ?? false);
+  return (
+    <li>
+      <Link
+        href={item.href}
+        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors lg:h-9 lg:text-sm",
+          active
+            ? "bg-surface font-semibold text-ink shadow-sm"
+            : "text-ink-soft hover:bg-sunken hover:text-ink",
+        )}
+      >
+        {active && (
+          <span
+            className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent"
+            aria-hidden
+          />
+        )}
+        <item.icon
+          className={cn(
+            "h-4 w-4 shrink-0",
+            active ? "text-accent" : "text-muted group-hover:text-ink-soft",
+          )}
+          aria-hidden
+        />
+        {item.label}
+        {item.badge && !!dueCount && (
+          <span
+            className="ml-auto rounded-md bg-highlight px-1.5 text-xs font-bold text-ink tabular-nums"
+            aria-label={`${dueCount} due`}
+          >
+            {dueCount > 99 ? "99+" : dueCount}
+          </span>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+function SidebarContent({
+  user,
+  onNavigate,
+}: {
+  user: ShellUser;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
+  const groups = [
+    study,
+    community,
+    user.isAdmin
+      ? [
+          ...account,
+          { href: "/admin/ai", label: "AI Admin", icon: ShieldCheck },
+        ]
+      : account,
+  ];
   return (
     <div className="flex h-full flex-col">
-      <div className="px-5 py-5">
-        <Link href="/dashboard" onClick={onNavigate} aria-label="Cardio dashboard">
+      <div className="px-5 pt-5 pb-4">
+        <Link
+          href="/dashboard"
+          onClick={onNavigate}
+          aria-label="Cardio dashboard"
+          className="inline-flex rounded-md"
+        >
           <Logo />
         </Link>
       </div>
@@ -55,65 +158,64 @@ function SidebarContent({ user, onNavigate }: { user: ShellUser; onNavigate?: ()
         <Link
           href="/notes/new"
           onClick={onNavigate}
-          className="flex items-center justify-center gap-1.5 rounded-lg bg-accent px-2 py-2 text-xs font-medium text-white hover:bg-accent-hover"
+          className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-sm font-medium text-white shadow-xs hover:bg-accent-hover"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden /> Note
+          <Plus className="h-4 w-4" aria-hidden /> Note
         </Link>
         <Link
           href="/decks/new"
           onClick={onNavigate}
-          className="flex items-center justify-center gap-1.5 rounded-lg border border-line bg-surface px-2 py-2 text-xs font-medium text-ink hover:bg-stone-50"
+          className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2 text-sm font-medium text-ink shadow-xs hover:border-faint"
         >
-          <Plus className="h-3.5 w-3.5" aria-hidden /> Deck
+          <Plus className="h-4 w-4" aria-hidden /> Deck
         </Link>
       </div>
 
-      <nav className="mt-5 flex-1 space-y-0.5 px-3" aria-label="Main">
-        {(user.isAdmin ? [...nav, { href: "/admin/ai", label: "AI Admin", icon: ShieldCheck }] : nav).map((item) => {
-          const active =
-            pathname === item.href ||
-            pathname.startsWith(item.href + "/") ||
-            (item.also?.some((p) => pathname.startsWith(p)) ?? false);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                active ? "bg-accent-soft text-accent" : "text-stone-600 hover:bg-stone-100 hover:text-ink",
-              )}
-            >
-              <item.icon className="h-4 w-4" aria-hidden />
-              {item.label}
-              {"badge" in item && !!user.dueCount && (
-                <span className="ml-auto rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white tabular-nums" aria-label={`${user.dueCount} due`}>
-                  {user.dueCount > 99 ? "99+" : user.dueCount}
-                </span>
-              )}
-            </Link>
-          );
-        })}
+      <nav className="mt-5 flex-1 overflow-y-auto px-3 pb-3" aria-label="Main">
+        {groups.map((items, i) => (
+          <ul
+            key={i}
+            className={cn(
+              "space-y-0.5",
+              i > 0 && "mt-3 border-t border-line pt-3",
+            )}
+          >
+            {items.map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                pathname={pathname}
+                dueCount={user.dueCount}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </ul>
+        ))}
       </nav>
 
       <div className="border-t border-line p-3">
-        <div className="flex items-center gap-3 rounded-lg px-2 py-2">
-          <Link href="/profile" onClick={onNavigate} className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex items-center gap-1">
+          <Link
+            href="/profile"
+            onClick={onNavigate}
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 hover:bg-sunken"
+          >
             <Avatar user={user} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-ink">{user.name}</p>
+              <p className="truncate text-sm font-semibold text-ink">
+                {user.name}
+              </p>
               <p className="truncate text-xs text-muted">@{user.username}</p>
             </div>
           </Link>
           <form action={logout}>
             <button
               type="submit"
-              className="rounded-md p-1.5 text-muted hover:bg-stone-100 hover:text-ink"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
               aria-label="Log out"
               title="Log out"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-4 w-4" aria-hidden />
             </button>
           </form>
         </div>
@@ -122,7 +224,13 @@ function SidebarContent({ user, onNavigate }: { user: ShellUser; onNavigate?: ()
   );
 }
 
-export function AppShell({ user, children }: { user: ShellUser; children: ReactNode }) {
+export function AppShell({
+  user,
+  children,
+}: {
+  user: ShellUser;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -139,59 +247,86 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
     };
   }, [open]);
 
-  const focusMode = /^\/((decks|d)\/[^/]+\/study|review\/session)/.test(pathname);
+  const focusMode = /^\/((decks|d)\/[^/]+\/study|review\/session)/.test(
+    pathname,
+  );
 
   return (
     <div className="min-h-dvh">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-canvas lg:block">
-        <SidebarContent user={user} />
-      </aside>
+      {/* Study sessions take the whole screen; the session has its own way back. */}
+      {!focusMode && (
+        <>
+          {/* Desktop sidebar */}
+          <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-sunken/60 lg:block">
+            <SidebarContent user={user} />
+          </aside>
 
-      {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
-        <Link href="/dashboard" aria-label="Cardio dashboard">
-          <Logo />
-        </Link>
-        <button
-          onClick={() => setOpen(true)}
-          className="rounded-md p-2 text-ink hover:bg-stone-100"
-          aria-label="Open navigation"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-        >
-          <Menu className="h-5 w-5" />
-        </button>
-      </header>
+          {/* Mobile top bar */}
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur lg:hidden">
+            <Link href="/dashboard" aria-label="Cardio dashboard">
+              <Logo />
+            </Link>
+            <button
+              onClick={() => setOpen(true)}
+              className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-sunken"
+              aria-label="Open navigation"
+              aria-expanded={open}
+              aria-controls="mobile-nav"
+            >
+              <Menu className="h-5 w-5" aria-hidden />
+            </button>
+          </header>
 
-      {/* Mobile drawer */}
-      <div className={cn("fixed inset-0 z-40 lg:hidden", open ? "" : "pointer-events-none")} aria-hidden={!open}>
+          {/* Mobile drawer */}
+          <div
+            className={cn(
+              "fixed inset-0 z-40 lg:hidden",
+              open ? "" : "pointer-events-none",
+            )}
+            aria-hidden={!open}
+          >
+            <div
+              className={cn(
+                "absolute inset-0 bg-ink/45 transition-opacity duration-200",
+                open ? "opacity-100" : "opacity-0",
+              )}
+              onClick={() => setOpen(false)}
+            />
+            <aside
+              id="mobile-nav"
+              inert={!open}
+              className={cn(
+                "absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-canvas shadow-xl transition-transform duration-250 ease-out-soft motion-reduce:transition-none",
+                open ? "translate-x-0" : "-translate-x-full",
+              )}
+            >
+              <button
+                onClick={() => setOpen(false)}
+                className="absolute top-3 right-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
+                aria-label="Close navigation"
+              >
+                <X className="h-5 w-5" aria-hidden />
+              </button>
+              <SidebarContent user={user} onNavigate={() => setOpen(false)} />
+            </aside>
+          </div>
+        </>
+      )}
+
+      <main
+        id="main"
+        tabIndex={-1}
+        className={cn("outline-none", !focusMode && "lg:pl-60")}
+      >
         <div
-          className={cn("absolute inset-0 bg-stone-900/40 transition-opacity", open ? "opacity-100" : "opacity-0")}
-          onClick={() => setOpen(false)}
-        />
-        <aside
-          id="mobile-nav"
-          inert={!open}
           className={cn(
-            "absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-canvas shadow-xl transition-transform duration-200",
-            open ? "translate-x-0" : "-translate-x-full",
+            "mx-auto w-full px-4 py-6 sm:px-6 lg:px-10 lg:py-10",
+            focusMode ? "max-w-3xl" : "max-w-6xl 2xl:max-w-7xl",
           )}
         >
-          <button
-            onClick={() => setOpen(false)}
-            className="absolute top-4 right-3 rounded-md p-1.5 text-muted hover:bg-stone-100"
-            aria-label="Close navigation"
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <SidebarContent user={user} onNavigate={() => setOpen(false)} />
-        </aside>
-      </div>
-
-      <main id="main" tabIndex={-1} className="outline-none lg:pl-60">
-        <div className={cn("mx-auto w-full px-4 py-6 sm:px-6 lg:px-10 lg:py-10", focusMode ? "max-w-3xl" : "max-w-6xl")}>
-          {user.emailVerified === false && !focusMode && <VerifyEmailBanner email={user.email} />}
+          {user.emailVerified === false && !focusMode && (
+            <VerifyEmailBanner email={user.email} />
+          )}
           {children}
         </div>
       </main>

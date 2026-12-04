@@ -21,7 +21,7 @@ export function ModePicker({ value, onChange, disabled }: { value: AiMode; onCha
             key={m.value}
             className={cn(
               "flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm",
-              value === m.value ? "border-accent bg-accent-soft/50" : "border-line hover:bg-stone-50",
+              value === m.value ? "border-accent bg-accent-soft/50" : "border-line hover:bg-canvas",
             )}
           >
             <input
@@ -41,7 +41,7 @@ export function ModePicker({ value, onChange, disabled }: { value: AiMode; onCha
         ))}
       </div>
       {value === "comprehensive" && (
-        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="note">
+        <p className="mt-2 rounded-lg border border-warning-line bg-warning-soft px-3 py-2 text-xs text-warning-ink" role="note">
           Comprehensive mode uses a larger model and can use several times more tokens than Balanced.
         </p>
       )}

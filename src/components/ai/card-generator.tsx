@@ -190,7 +190,7 @@ export function CardGenerator({
                     key={l.value}
                     className={cn(
                       "flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm",
-                      difficulty === l.value ? "border-accent bg-accent-soft/50" : "border-line hover:bg-stone-50",
+                      difficulty === l.value ? "border-accent bg-accent-soft/50" : "border-line hover:bg-canvas",
                     )}
                   >
                     <input
@@ -217,7 +217,7 @@ export function CardGenerator({
               <PageRange source={source} range={range} onChange={setRange} max={maxChars} disabled={generating} />
             )}
             {!source.pageChars && tooLong && (
-              <p className="text-sm text-red-600">
+              <p className="text-sm text-danger">
                 This material is {chars.toLocaleString("en-US")} characters, over the {maxChars.toLocaleString("en-US")}{" "}
                 limit. Summarize it first, or split it into shorter notes.
               </p>
@@ -235,7 +235,7 @@ export function CardGenerator({
         <section className="min-w-0 space-y-4" aria-labelledby="preview-heading">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="preview-heading" className="text-lg font-semibold">
-              Preview {cards.length > 0 && <span className="font-normal text-muted">· {pluralize(cards.length, "card")}</span>}
+              Preview {cards.length > 0 && <span className="ml-1 text-base font-normal text-muted">{pluralize(cards.length, "card")}</span>}
             </h2>
             {cards.length > 0 && (
               <div className="flex gap-2">
@@ -256,7 +256,7 @@ export function CardGenerator({
 
           <FormError message={error} />
           {note && (
-            <p className="flex items-start gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-stone-700" role="status">
+            <p className="flex items-start gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-soft" role="status">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden /> {note}
             </p>
           )}
@@ -301,9 +301,8 @@ export function CardGenerator({
                         <span className="hidden sm:inline">Regenerate</span>
                       </Button>
                       <Button
-                        variant="ghost"
+                        variant="danger-ghost"
                         size="sm"
-                        className="text-red-600 hover:bg-red-50"
                         onClick={() => setCards(cards.filter((x) => x.key !== c.key))}
                         disabled={c.busy}
                         aria-label={`Remove card ${i + 1}`}
@@ -398,13 +397,13 @@ export function CardGenerator({
                     >
                       {decks.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.title} ({pluralize(d.cardCount, "card")}){d.visibility === "PUBLIC" ? " · Public" : ""}
+                          {d.title} ({pluralize(d.cardCount, "card")}{d.visibility === "PUBLIC" ? ", public" : ""})
                         </option>
                       ))}
                     </select>
                   </Field>
                   {chosenDeck?.visibility === "PUBLIC" && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                    <div className="rounded-lg border border-warning-line bg-warning-soft p-3 text-sm text-warning-ink" role="alert">
                       <p className="flex items-start gap-2 font-medium">
                         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                         This deck is public. Cards you add will be visible to everyone right away.
@@ -433,7 +432,7 @@ export function CardGenerator({
                 >
                   {!saving && <Save className="h-4 w-4" aria-hidden />} Save {pluralize(cards.length, "card")}
                 </Button>
-                <Badge tone="accent">AI-generated · reviewed by you</Badge>
+                <Badge tone="accent">AI-generated, reviewed by you</Badge>
               </div>
             </Card>
           )}

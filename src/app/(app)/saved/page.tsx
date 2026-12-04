@@ -53,7 +53,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title="Saved Materials" description="Notes and decks you've bookmarked from the community." />
 
-      <nav className="mb-6 inline-flex rounded-lg bg-stone-100 p-0.5 text-sm font-medium" aria-label="Type">
+      <nav className="mb-6 inline-flex rounded-lg bg-sunken p-0.5 text-sm font-medium" aria-label="Type">
         {(
           [
             ["all", "All", "/saved"],

@@ -270,13 +270,13 @@ export function StudySession({
           <span className="font-medium tabular-nums" aria-live="polite">
             Card {index + 1} <span className="text-muted">of {order.length}</span>
           </span>
-          <span className="text-muted tabular-nums">
+          <span className="flex items-center gap-2 text-muted tabular-nums">
+            {isShuffled && <span className="rounded-md bg-sunken px-1.5 text-xs font-medium text-ink-soft">Shuffled</span>}
             {markedCount}/{order.length} reviewed
-            {round > 1 || isShuffled ? (isShuffled ? " · shuffled" : "") : ""}
           </span>
         </div>
         <div
-          className="h-2 overflow-hidden rounded-full bg-stone-200"
+          className="h-2 overflow-hidden rounded-full bg-line"
           role="progressbar"
           aria-label="Study progress"
           aria-valuemin={0}
@@ -297,7 +297,7 @@ export function StudySession({
             onClick={() => setFlipped((f) => !f)}
             data-flipped={flipped}
             aria-label={flipped ? "Showing answer. Click to show question." : "Showing question. Click to reveal answer."}
-            className="flip-card block h-[min(22rem,55vh)] min-h-64 w-full cursor-pointer rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            className="flip-card block h-[min(24rem,56vh)] min-h-72 w-full cursor-pointer rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
             <CardFace label="Question" side="front" status={mark_ === undefined ? undefined : isCorrect(mark_)} hidden={flipped} sub={deck.id ? undefined : current.deckTitle}>
               {current.question}
@@ -346,10 +346,16 @@ export function StudySession({
         )}
       </div>
 
-      <p className="mt-8 hidden items-center justify-center gap-2 text-xs text-muted sm:flex">
-        <Keyboard className="h-3.5 w-3.5" aria-hidden />
-        <Kbd>Space</Kbd> flip · <Kbd>←</Kbd> <Kbd>→</Kbd> navigate · <Kbd>1</Kbd>–<Kbd>4</Kbd> confidence · <Kbd>P</Kbd> need practice · <Kbd>K</Kbd> know it
-      </p>
+      <div className="mt-8 hidden items-start justify-center gap-3 text-xs text-muted sm:flex">
+        <Keyboard className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Keyboard shortcuts">
+          <li><Kbd>Space</Kbd> flip</li>
+          <li><Kbd>←</Kbd> <Kbd>→</Kbd> previous, next</li>
+          <li><Kbd>1</Kbd>–<Kbd>4</Kbd> how sure you were</li>
+          <li><Kbd>P</Kbd> need practice</li>
+          <li><Kbd>K</Kbd> know it</li>
+        </ul>
+      </div>
     </div>
   );
 }
@@ -372,16 +378,16 @@ function RatingGroup({
   onRate: (r: Rating) => void;
 }) {
   const tones = {
-    amber: { box: "border-amber-200", head: "text-amber-800", btn: "hover:bg-amber-50 text-amber-900", on: "bg-amber-100 ring-2 ring-amber-300" },
+    amber: { box: "border-warning-line", head: "text-warning-ink", btn: "hover:bg-warning-soft text-warning-ink", on: "bg-warning-soft ring-2 ring-warning-line" },
     emerald: {
-      box: "border-emerald-200",
-      head: "text-emerald-800",
-      btn: "hover:bg-emerald-50 text-emerald-900",
-      on: "bg-emerald-100 ring-2 ring-emerald-300",
+      box: "border-success-line",
+      head: "text-success-ink",
+      btn: "hover:bg-success-soft text-success-ink",
+      on: "bg-success-soft ring-2 ring-success-line",
     },
   }[tone];
   return (
-    <div className={cn("rounded-xl border bg-surface p-2", tones.box, disabled && "opacity-50")}>
+    <div className={cn("rounded-xl border bg-surface p-2 transition-opacity duration-200", tones.box, disabled && "opacity-55")}>
       <p className={cn("mb-1.5 flex items-center justify-center gap-1.5 text-sm font-semibold", tones.head)}>
         {icon} {label}
       </p>
@@ -395,13 +401,15 @@ function RatingGroup({
             aria-pressed={selected === r}
             aria-label={`${label}: ${RATING_LABELS[r]} (${r})`}
             className={cn(
-              "rounded-lg px-2 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed sm:text-sm",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed",
               tones.btn,
               selected === r && tones.on,
             )}
           >
             {RATING_LABELS[r]}
-            <span className="ml-1 hidden font-mono text-[10px] opacity-60 sm:inline">{r}</span>
+            <span className="hidden h-5 min-w-5 items-center justify-center rounded border border-current/25 text-2xs font-semibold opacity-75 sm:inline-flex" aria-hidden>
+              {r}
+            </span>
           </button>
         ))}
       </div>
@@ -410,7 +418,11 @@ function RatingGroup({
 }
 
 function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="rounded border border-line bg-surface px-1.5 py-0.5 font-mono text-[11px] text-ink">{children}</kbd>;
+  return (
+    <kbd className="inline-flex min-w-6 items-center justify-center rounded-md border border-line-strong border-b-2 bg-surface px-1.5 py-px font-sans text-2xs font-semibold text-ink">
+      {children}
+    </kbd>
+  );
 }
 
 function CardFace({
@@ -431,33 +443,40 @@ function CardFace({
   return (
     <div
       className={cn(
-        "flip-face flex flex-col rounded-2xl border p-6 shadow-sm sm:p-8",
-        side === "back" ? "flip-back border-accent/30 bg-accent-soft/40" : "border-line bg-surface",
+        "flip-face flex flex-col overflow-hidden rounded-xl border border-line-strong shadow-md",
+        side === "back" ? "flip-back index-card-back" : "index-card",
       )}
       aria-hidden={hidden}
     >
-      <div className="flex items-center justify-between">
-        <span className={cn("text-xs font-semibold tracking-wider uppercase", side === "back" ? "text-accent" : "text-muted")}>
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 px-6 sm:px-8">
+        <span className={cn("truncate text-sm font-semibold", side === "back" ? "text-accent" : "text-muted")}>
           {label}
+          {sub && <span className="font-normal text-muted"> from {sub}</span>}
         </span>
         {status !== undefined && (
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-              status ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700",
+              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+              status ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning-ink",
             )}
           >
-            {status ? <Check className="h-3 w-3" /> : <Target className="h-3 w-3" />}
+            {status ? <Check className="h-3 w-3" aria-hidden /> : <Target className="h-3 w-3" aria-hidden />}
             {status ? "Known" : "Practice"}
           </span>
         )}
       </div>
-      <div className="flex flex-1 items-center justify-center overflow-y-auto py-4">
-        <p className="text-center text-xl font-medium whitespace-pre-wrap text-ink text-balance sm:text-2xl">{children}</p>
+      <div className={cn("flex flex-1 overflow-y-auto px-6 pb-3 sm:px-8", side === "back" ? "items-center pt-2" : "")}>
+        <p
+          className={cn(
+            "w-full font-display text-xl leading-8 font-medium whitespace-pre-wrap text-ink sm:text-2xl sm:leading-8",
+            side === "back" && "text-center text-balance",
+          )}
+        >
+          {children}
+        </p>
       </div>
-      <span className="text-center text-xs text-muted">
-        {sub && <span className="mb-1 block truncate">{sub}</span>}
-        {side === "front" ? "Tap to reveal answer" : "Tap to see question"}
+      <span className="shrink-0 px-6 pb-3 text-right text-xs text-muted sm:px-8">
+        {side === "front" ? "Tap or press Space to flip" : "Tap to see the question"}
       </span>
     </div>
   );
@@ -520,8 +539,8 @@ function Summary({
 
         <div className="mx-auto mt-8 grid max-w-md grid-cols-3 gap-3">
           <Stat value={`${pct}%`} label="Score" />
-          <Stat value={known.length} label="Correct" tone="text-emerald-600" />
-          <Stat value={practice.length} label="Incorrect" tone="text-amber-600" />
+          <Stat value={known.length} label="Correct" tone="text-success" />
+          <Stat value={practice.length} label="Incorrect" tone="text-warning-ink" />
         </div>
 
         <dl className="mx-auto mt-4 grid max-w-md grid-cols-4 gap-2 text-xs" aria-label="Confidence ratings">
@@ -533,15 +552,18 @@ function Summary({
           ))}
         </dl>
 
-        <div className="mx-auto mt-5 flex h-2.5 max-w-md overflow-hidden rounded-full bg-stone-200" aria-hidden>
-          <div className="bg-emerald-500" style={{ width: `${(known.length / order.length) * 100}%` }} />
-          <div className="bg-amber-400" style={{ width: `${(practice.length / order.length) * 100}%` }} />
+        <div className="mx-auto mt-5 flex h-2.5 max-w-md overflow-hidden rounded-full bg-line" aria-hidden>
+          <div className="bg-success" style={{ width: `${(known.length / order.length) * 100}%` }} />
+          <div className="bg-warning" style={{ width: `${(practice.length / order.length) * 100}%` }} />
         </div>
-        <p className="mt-3 text-sm text-muted">
-          {pluralize(rated, "card")} reviewed
-          {skipped.length > 0 && <> · {skipped.length} skipped</>} · {minutes > 0 ? `${minutes}m ` : ""}
-          {seconds}s
-        </p>
+        <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted">
+          <li>{pluralize(rated, "card")} reviewed</li>
+          {skipped.length > 0 && <li>{skipped.length} skipped</li>}
+          <li>
+            {minutes > 0 ? `${minutes}m ` : ""}
+            {seconds}s
+          </li>
+        </ul>
 
         <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted" role="status">
           {saveState === "saving" && (
@@ -551,11 +573,11 @@ function Summary({
           )}
           {saveState === "saved" && (
             <>
-              <Check className="h-3 w-3 text-emerald-600" /> Results saved · next reviews scheduled
+              <Check className="h-3 w-3 text-success" aria-hidden /> Results saved, and next reviews scheduled
             </>
           )}
           {saveState === "error" && (
-            <span className="text-red-600">
+            <span className="text-danger">
               <X className="mr-1 inline h-3 w-3" />
               Couldn&apos;t save results.{" "}
               <button className="font-medium underline" onClick={onRetrySave}>
@@ -565,7 +587,7 @@ function Summary({
           )}
         </p>
         {rateFailures > 0 && (
-          <p className="mt-1 text-xs text-red-600" role="alert">
+          <p className="mt-1 text-xs text-danger" role="alert">
             {rateFailures} rating{rateFailures === 1 ? "" : "s"} couldn&apos;t be saved to your review schedule.
           </p>
         )}
@@ -585,7 +607,7 @@ function Summary({
 
       {practice.length > 0 && (
         <section className="mt-8" aria-labelledby="practice-heading">
-          <h2 id="practice-heading" className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">
+          <h2 id="practice-heading" className="mb-3 text-lg font-semibold text-ink">
             Cards to practice
           </h2>
           <ul className="space-y-2">
@@ -595,7 +617,7 @@ function Summary({
                 <li key={id}>
                   <Card className="grid gap-1 p-4 sm:grid-cols-2 sm:gap-4">
                     <p className="font-medium whitespace-pre-wrap">{c.question}</p>
-                    <p className="text-stone-600 whitespace-pre-wrap">{c.answer}</p>
+                    <p className="text-ink-soft whitespace-pre-wrap">{c.answer}</p>
                   </Card>
                 </li>
               );
@@ -609,7 +631,7 @@ function Summary({
 
 function Stat({ value, label, tone }: { value: string | number; label: string; tone?: string }) {
   return (
-    <div className="rounded-xl bg-stone-50 px-3 py-4">
+    <div className="rounded-xl bg-canvas px-3 py-4">
       <div className={cn("text-2xl font-semibold tabular-nums", tone)}>{value}</div>
       <div className="mt-0.5 text-xs text-muted">{label}</div>
     </div>

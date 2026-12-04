@@ -64,7 +64,7 @@ export function ExploreMore({
         </div>
       )}
       <div className="mt-6 flex flex-col items-center gap-2" aria-live="polite">
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         {hasMore ? (
           <ButtonLink href={nextHref(page + 1)} variant="secondary" scroll={false} onClick={loadMore} aria-busy={pending}>
             {pending && <Spinner className="h-4 w-4" />}

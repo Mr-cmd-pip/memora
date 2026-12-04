@@ -5,7 +5,7 @@ import { GitFork, Lock, Pencil, Play } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { authorSelect, readableDeck, recordView, viewerState } from "@/lib/community";
-import { Badge, Card } from "@/components/ui/card";
+import { Badge, Card, MetaList } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { AuthorLink } from "@/components/community/author-link";
 import { LikeButton, SaveButton, ViewCount } from "@/components/community/engagement";
@@ -51,7 +51,7 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
   return (
     <div className="animate-fade-up">
       {isOwner && !isPublic && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
           <span className="inline-flex items-center gap-2">
             <Lock className="h-4 w-4" aria-hidden /> Only you can see this deck. Publish it to share it.
           </span>
@@ -68,12 +68,14 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
 
       <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <AuthorLink author={deck.user} size="md" />
-        <span className="text-muted">
-          {pluralize(deck.cards.length, "card")} ·{" "}
-          {deck.publishedAt ? <>Published {formatDate(deck.publishedAt)}</> : <>Created {formatDate(deck.createdAt)}</>}
-          {" · "}Updated {formatDate(deck.updatedAt)}
-          {deck._count.copies > 0 && <> · copied {pluralize(deck._count.copies, "time")}</>}
-        </span>
+        <MetaList
+          items={[
+            pluralize(deck.cards.length, "card"),
+            deck.publishedAt ? `Published ${formatDate(deck.publishedAt)}` : `Created ${formatDate(deck.createdAt)}`,
+            `Updated ${formatDate(deck.updatedAt)}`,
+            deck._count.copies > 0 && `Copied ${pluralize(deck._count.copies, "time")}`,
+          ]}
+        />
       </div>
 
       {deck.sourceAuthorName && (
@@ -122,14 +124,14 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
       )}
 
       <section className="mt-8" aria-labelledby="preview-heading">
-        <h2 id="preview-heading" className="mb-3 text-sm font-semibold tracking-wide text-muted uppercase">Cards</h2>
+        <h2 id="preview-heading" className="mb-3 text-lg font-semibold text-ink">Cards</h2>
         <ol className="space-y-2">
           {deck.cards.map((card, i) => (
             <li key={card.id}>
               <Card className="grid gap-2 p-4 sm:grid-cols-[2rem_1fr_1fr] sm:gap-4">
                 <span className="text-sm text-muted tabular-nums">{i + 1}</span>
                 <p className="font-medium whitespace-pre-wrap">{card.question}</p>
-                <p className="text-stone-600 whitespace-pre-wrap">{card.answer}</p>
+                <p className="text-ink-soft whitespace-pre-wrap">{card.answer}</p>
               </Card>
             </li>
           ))}

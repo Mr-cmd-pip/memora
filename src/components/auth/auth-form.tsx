@@ -15,11 +15,11 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
   const isLogin = mode === "login";
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
-      <h1 className="text-xl font-semibold tracking-tight">
+    <div className="rounded-xl border border-line bg-surface p-6 shadow-md sm:p-8">
+      <h1 className="text-2xl font-semibold">
         {isLogin ? "Welcome back" : "Create your account"}
       </h1>
-      <p className="mt-1 text-sm text-muted">
+      <p className="mt-1.5 text-muted">
         {isLogin ? "Log in to continue studying." : "Start organizing your notes and flashcards."}
       </p>
 

@@ -42,7 +42,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ id: st
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="mb-1 flex items-center gap-2 text-sm text-muted">
-            <Badge tone="accent">AI summary</Badge> Saved {formatDate(s.createdAt)} · private
+            <Badge tone="accent">AI summary</Badge> Saved {formatDate(s.createdAt)}, private to you
           </p>
           <h1 className="text-2xl font-semibold tracking-tight break-words">{s.sourceTitle}</h1>
           {sourceHref ? (
@@ -70,7 +70,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ id: st
             {points.map((p, i) => (
               <li key={i} className="flex items-start gap-2">
                 <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
-                <span className="text-stone-700">{p}</span>
+                <span className="text-ink-soft">{p}</span>
               </li>
             ))}
           </ul>
@@ -84,7 +84,7 @@ export default async function SummaryPage({ params }: { params: Promise<{ id: st
             {terms.map((t, i) => (
               <div key={i} className="grid gap-1 py-2.5 sm:grid-cols-[12rem_1fr] sm:gap-4">
                 <dt className="font-medium">{t.term}</dt>
-                <dd className="text-stone-700">{t.definition}</dd>
+                <dd className="text-ink-soft">{t.definition}</dd>
               </div>
             ))}
           </dl>

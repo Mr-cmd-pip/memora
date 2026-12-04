@@ -12,20 +12,20 @@ export function ForgotPasswordForm() {
   const fe = state.fieldErrors ?? {};
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+    <div className="rounded-xl border border-line bg-surface p-6 shadow-md sm:p-8">
       {state.sent ? (
         <div role="status">
           <MailCheck className="h-6 w-6 text-accent" aria-hidden />
-          <h1 className="mt-3 text-xl font-semibold tracking-tight">Check your email</h1>
-          <p className="mt-2 text-sm text-muted">
+          <h1 className="mt-3 text-2xl font-semibold">Check your email</h1>
+          <p className="mt-2 text-muted">
             If a Cardio account uses <strong className="font-medium break-all text-ink">{state.email}</strong>, we sent it a link to choose a new
             password. The link works for 1 hour.
           </p>
         </div>
       ) : (
         <>
-          <h1 className="text-xl font-semibold tracking-tight">Reset your password</h1>
-          <p className="mt-1 text-sm text-muted">Enter your account&apos;s email and we&apos;ll send you a link to choose a new password.</p>
+          <h1 className="text-2xl font-semibold">Reset your password</h1>
+          <p className="mt-1.5 text-muted">Enter your account&apos;s email and we&apos;ll send you a link to choose a new password.</p>
           <form action={action} className="mt-6 space-y-4" noValidate>
             <FormError message={state.error} />
             <Field label="Email" htmlFor="email" error={fe.email}>
@@ -52,8 +52,8 @@ export function ResetPasswordForm({ token, email }: { token: string; email: stri
 
   return (
     <form action={action} noValidate>
-      <h1 className="text-xl font-semibold tracking-tight">Choose a new password</h1>
-      <p className="mt-2 text-sm text-muted">
+      <h1 className="text-2xl font-semibold">Choose a new password</h1>
+      <p className="mt-2 text-muted">
         For <strong className="font-medium break-all text-ink">{email}</strong>. This signs the account out on every other device.
       </p>
       <input type="hidden" name="token" value={token} />

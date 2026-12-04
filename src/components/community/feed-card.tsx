@@ -10,17 +10,17 @@ export function FeedCard({ item, hideAuthor }: { item: FeedItem; hideAuthor?: bo
   const Icon = item.kind === "note" ? BookOpenText : Layers;
   const blurb = item.description || item.excerpt;
   return (
-    <Card className="group relative flex h-full flex-col p-4 transition-shadow hover:shadow-md">
-      <div className="flex items-center gap-2 text-xs text-muted">
-        <span className="inline-flex items-center gap-1 font-medium">
+    <Card className="group relative flex h-full flex-col p-4 transition-colors hover:border-line-strong">
+      <div className="flex items-center gap-3 text-xs text-muted">
+        <span className="inline-flex items-center gap-1 font-medium text-ink-soft">
           <Icon className="h-3.5 w-3.5" aria-hidden />
-          {item.kind === "note" ? "Note" : `Deck · ${pluralize(item.cardCount ?? 0, "card")}`}
+          {item.kind === "note" ? "Note" : "Deck"}
         </span>
-        <span aria-hidden>·</span>
-        <time dateTime={item.publishedAt.toISOString()}>{timeAgo(item.publishedAt)}</time>
+        {item.kind === "deck" && <span>{pluralize(item.cardCount ?? 0, "card")}</span>}
+        <time className="ml-auto" dateTime={item.publishedAt.toISOString()}>{timeAgo(item.publishedAt)}</time>
       </div>
       <Link href={href} className="mt-2 after:absolute after:inset-0">
-        <h3 className="line-clamp-2 font-medium text-ink group-hover:text-accent">{item.title || "Untitled"}</h3>
+        <h3 className="line-clamp-2 text-read leading-snug font-semibold text-ink group-hover:text-accent">{item.title || "Untitled"}</h3>
       </Link>
       {blurb && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{blurb}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">

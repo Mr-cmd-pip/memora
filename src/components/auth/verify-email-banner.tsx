@@ -12,7 +12,7 @@ export function VerifyEmailBanner({ email }: { email: string }) {
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
   return (
-    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink sm:flex-row sm:items-center sm:justify-between">
       <p className="flex items-start gap-2">
         <MailWarning className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <span>
@@ -21,7 +21,7 @@ export function VerifyEmailBanner({ email }: { email: string }) {
         </span>
       </p>
       <div className="flex shrink-0 items-center gap-3">
-        <span role="status" className={status?.ok ? "text-emerald-700" : "text-red-700"}>
+        <span role="status" className={status?.ok ? "text-success-ink" : "text-danger"}>
           {status?.text}
         </span>
         <Button

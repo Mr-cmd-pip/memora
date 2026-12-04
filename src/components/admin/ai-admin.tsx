@@ -7,7 +7,7 @@ import { listModelsAction, resetProviderAction, saveAiSettingsAction, testProvid
 import type { AiSettings } from "@/lib/ai/config";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FormError, inputClass } from "@/components/ui/field";
+import { FormError, inputBaseClass, inputClass } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +72,7 @@ export function ProviderTestButton({ provider, failing }: { provider: P; failing
           </Button>
         )}
       </div>
-      <p role="status" className={cn("text-xs", result ? (result.ok ? "text-emerald-700" : "text-red-600") : "sr-only")}>
+      <p role="status" className={cn("text-xs", result ? (result.ok ? "text-success-ink" : "text-danger") : "sr-only")}>
         {result?.text ?? ""}
       </p>
       <p className="text-xs text-muted">Test lists models (free) and makes one tiny request with the Economy model.</p>
@@ -181,7 +181,7 @@ export function AiSettingsForm({ initial }: { initial: AiSettings }) {
                 <label key={m} className="block text-xs">
                   <span className="mb-1 block capitalize text-muted">{m}</span>
                   <input
-                    className={cn(inputClass, "h-9 font-mono text-xs")}
+                    className={cn(inputBaseClass, "h-9 font-mono text-xs")}
                     value={s.models[p.id][m]}
                     list={models[p.id] ? `${uid}-${p.id}` : undefined}
                     maxLength={80}
@@ -227,11 +227,11 @@ export function AiSettingsForm({ initial }: { initial: AiSettings }) {
                 <div className="grid grid-cols-2 gap-2">
                   <label>
                     <span className="text-muted">Input</span>
-                    <input type="number" min={0} step="0.001" inputMode="decimal" className={cn(inputClass, "h-8 text-xs")} value={p ? p[0] : ""} onChange={(e) => setPrice(0, e.target.value)} />
+                    <input type="number" min={0} step="0.001" inputMode="decimal" className={cn(inputBaseClass, "h-8 text-xs")} value={p ? p[0] : ""} onChange={(e) => setPrice(0, e.target.value)} />
                   </label>
                   <label>
                     <span className="text-muted">Output</span>
-                    <input type="number" min={0} step="0.001" inputMode="decimal" className={cn(inputClass, "h-8 text-xs")} value={p ? p[1] : ""} onChange={(e) => setPrice(1, e.target.value)} />
+                    <input type="number" min={0} step="0.001" inputMode="decimal" className={cn(inputBaseClass, "h-8 text-xs")} value={p ? p[1] : ""} onChange={(e) => setPrice(1, e.target.value)} />
                   </label>
                 </div>
               </div>

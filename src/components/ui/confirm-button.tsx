@@ -20,7 +20,7 @@ export function ConfirmButton({
   description?: string;
   confirmLabel?: string;
   onConfirm: () => Promise<void> | void;
-  variant?: "secondary" | "ghost" | "danger";
+  variant?: "secondary" | "ghost" | "danger" | "danger-ghost";
   size?: "sm" | "md" | "icon";
   className?: string;
   "aria-label"?: string;
@@ -52,12 +52,12 @@ export function ConfirmButton({
       <dialog
         ref={ref}
         closedby="any"
-        className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl backdrop:bg-stone-900/40 backdrop:backdrop-blur-[2px]"
+        className="dialog m-auto w-[min(92vw,26rem)] rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
       >
         <div className="p-6">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          {description && <p className="mt-2 text-sm text-muted">{description}</p>}
-          <div className="mt-6 flex justify-end gap-2">
+          <h2 className="text-xl font-semibold">{title}</h2>
+          {description && <p className="mt-2 text-muted">{description}</p>}
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={() => ref.current?.close()} disabled={busy}>
               Cancel
             </Button>

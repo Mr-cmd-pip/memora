@@ -48,9 +48,9 @@ export function TagInput({
     <div>
       <div
         className={cn(
-          "flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border bg-surface px-2 py-1.5 shadow-xs",
-          "focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15",
-          error ? "border-red-400" : "border-line",
+          "flex min-h-10 flex-wrap items-center gap-1.5 rounded-lg border bg-surface px-2 py-1.5",
+          "transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/20",
+          error ? "border-danger" : "border-faint hover:border-muted",
         )}
       >
         {value.map((tag) => (
@@ -59,10 +59,10 @@ export function TagInput({
             <button
               type="button"
               onClick={() => onChange(value.filter((t) => t !== tag))}
-              className="rounded p-0.5 hover:bg-accent/10"
+              className="-my-1 inline-flex h-6 w-6 items-center justify-center rounded hover:bg-accent/10"
               aria-label={`Remove tag ${tag}`}
             >
-              <X className="h-3 w-3" />
+              <X className="h-3.5 w-3.5" aria-hidden />
             </button>
           </span>
         ))}
@@ -76,11 +76,11 @@ export function TagInput({
           onKeyDown={onKeyDown}
           onBlur={() => commit(draft)}
           placeholder={value.length ? "" : "Add tags, press Enter"}
-          className="min-w-24 flex-1 bg-transparent px-1 py-0.5 text-sm outline-none placeholder:text-stone-400"
+          className="min-w-24 flex-1 bg-transparent px-1 py-0.5 text-base outline-none placeholder:text-faint sm:text-sm"
           aria-invalid={!!error}
         />
       </div>
-      {error && <p className="mt-1.5 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
     </div>
   );
 }

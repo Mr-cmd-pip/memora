@@ -13,9 +13,9 @@ export function ConfirmEmailForm({ token, email, change }: { token: string; emai
   if (state.done) {
     return (
       <div role="status">
-        <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden />
-        <h1 className="mt-3 text-xl font-semibold tracking-tight">{change ? "Email changed" : "Email confirmed"}</h1>
-        <p className="mt-2 text-sm text-muted">
+        <CheckCircle2 className="h-6 w-6 text-success" aria-hidden />
+        <h1 className="mt-3 text-2xl font-semibold">{change ? "Email changed" : "Email confirmed"}</h1>
+        <p className="mt-2 text-muted">
           {change ? <>Your account now uses <strong className="font-medium text-ink">{state.email}</strong>.</> : "You can now publish notes and decks."}
         </p>
         <Link
@@ -30,8 +30,8 @@ export function ConfirmEmailForm({ token, email, change }: { token: string; emai
 
   return (
     <form action={action}>
-      <h1 className="text-xl font-semibold tracking-tight">{change ? "Confirm your new email" : "Confirm your email"}</h1>
-      <p className="mt-2 text-sm text-muted">
+      <h1 className="text-2xl font-semibold">{change ? "Confirm your new email" : "Confirm your email"}</h1>
+      <p className="mt-2 text-muted">
         {change ? "Use this address for your Cardio account:" : "Confirm that this address belongs to you:"}{" "}
         <strong className="font-medium break-all text-ink">{email}</strong>
       </p>

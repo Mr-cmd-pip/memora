@@ -18,7 +18,7 @@ function LoginToInteract({ icon, count, label }: { icon: React.ReactNode; count:
   return (
     <Link
       href={`/login?next=${encodeURIComponent(pathname)}`}
-      className={cn(pill, "border-line bg-surface text-stone-600 hover:bg-stone-50")}
+      className={cn(pill, "border-line bg-surface text-ink-soft hover:bg-canvas")}
       aria-label={`${label} (log in required). ${count}`}
       title="Log in to interact"
     >
@@ -82,7 +82,7 @@ export function LikeButton({
       aria-label={`${liked ? "Unlike" : "Like"}. ${count} ${count === 1 ? "like" : "likes"}`}
       className={cn(
         pill,
-        liked ? "border-rose-200 bg-rose-50 text-rose-600" : "border-line bg-surface text-stone-600 hover:bg-stone-50",
+        liked ? "border-danger-line bg-danger-soft text-danger" : "border-line bg-surface text-ink-soft hover:bg-canvas",
       )}
     >
       <Heart className={cn("h-4 w-4", liked && "fill-current")} aria-hidden />
@@ -146,7 +146,7 @@ export function SaveButton({
       aria-label={`${saved ? "Remove from saved" : "Save"}. ${count} ${count === 1 ? "save" : "saves"}`}
       className={cn(
         pill,
-        saved ? "border-accent/30 bg-accent-soft text-accent" : "border-line bg-surface text-stone-600 hover:bg-stone-50",
+        saved ? "border-accent/30 bg-accent-soft text-accent" : "border-line bg-surface text-ink-soft hover:bg-canvas",
       )}
     >
       <Bookmark className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />

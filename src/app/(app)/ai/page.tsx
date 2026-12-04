@@ -4,7 +4,7 @@ import { BookOpenText, FileText, NotebookPen, ShieldCheck, Sparkles } from "luci
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { usageAllowance } from "@/lib/ai";
-import { Card, EmptyState, PageHeader } from "@/components/ui/card";
+import { Card, EmptyState, MetaList, PageHeader } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { DocumentUpload } from "@/components/ai/document-upload";
 import { DeleteAiItemButton } from "@/components/ai/delete-buttons";
@@ -56,12 +56,12 @@ export default async function AiStudioPage() {
                       <Link href={`/ai/documents/${d.id}`} className="block truncate font-medium hover:text-accent">
                         {d.filename}
                       </Link>
-                      <p className="text-xs text-muted">
-                        {d.mimeType === "application/pdf" ? pluralize(d.pageCount, "page") : "Text file"} ·{" "}
-                        {d.charCount.toLocaleString("en-US")} characters · {timeAgo(d.createdAt)}
-                      </p>
+                      <MetaList
+                        size="xs"
+                        items={[d.mimeType === "application/pdf" ? pluralize(d.pageCount, "page") : "Text file", `${d.charCount.toLocaleString("en-US")} characters`, timeAgo(d.createdAt)]}
+                      />
                     </div>
-                    <ButtonLink href={`/ai/generate?source=document:${d.id}`} size="sm" variant="secondary" className="hidden sm:inline-flex">
+                    <ButtonLink href={`/ai/generate?source=document:${d.id}`} size="sm" variant="secondary" className="max-sm:hidden">
                       Flashcards
                     </ButtonLink>
                     <DeleteAiItemButton kind="document" id={d.id} compact />
@@ -92,7 +92,7 @@ export default async function AiStudioPage() {
                         {n.title || "Untitled note"}
                       </Link>
                       <p className="mb-3 text-xs text-muted">
-                        {n.subject || "No subject"} · edited {timeAgo(n.updatedAt)}
+                        {n.subject || "No subject"}, edited {timeAgo(n.updatedAt)}
                       </p>
                       <div className="mt-auto flex gap-2">
                         <ButtonLink href={`/ai/generate?source=note:${n.id}`} size="sm">
@@ -125,10 +125,11 @@ export default async function AiStudioPage() {
                         {s.sourceTitle}
                       </Link>
                       <p className="truncate text-xs text-muted">
-                        {timeAgo(s.createdAt)} · {s.summary.replace(/[#*_`>]/g, "").slice(0, 120)}
+                        <span className="mr-2 text-ink-soft">{timeAgo(s.createdAt)}</span>
+                        {s.summary.replace(/[#*_`>]/g, "").slice(0, 120)}
                       </p>
                     </div>
-                    <ButtonLink href={`/ai/generate?source=summary:${s.id}`} size="sm" variant="secondary" className="hidden sm:inline-flex">
+                    <ButtonLink href={`/ai/generate?source=summary:${s.id}`} size="sm" variant="secondary" className="max-sm:hidden">
                       Flashcards
                     </ButtonLink>
                   </li>
@@ -143,7 +144,7 @@ export default async function AiStudioPage() {
             <h2 className="flex items-center gap-2 font-semibold">
               <ShieldCheck className="h-4 w-4 text-accent" aria-hidden /> How AI works here
             </h2>
-            <ul className="list-disc space-y-1.5 pl-4 text-stone-700">
+            <ul className="list-disc space-y-1.5 pl-4 text-ink-soft">
               <li>Generated cards and summaries are previews until you approve and save them.</li>
               <li>Nothing AI-generated is ever published automatically. New decks start private.</li>
               <li>Your original notes and files are never changed.</li>
@@ -151,7 +152,7 @@ export default async function AiStudioPage() {
               <li>Uploaded files are private. Only their extracted text is kept.</li>
             </ul>
             <p className="border-t border-line pt-3 text-xs text-muted">
-              {remaining.remaining} of {remaining.perHour} AI requests left this hour · {remaining.perDay} per day.
+              {remaining.remaining} of {remaining.perHour} AI requests left this hour. The daily limit is {remaining.perDay}.
             </p>
           </Card>
         </aside>
