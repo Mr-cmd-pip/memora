@@ -292,6 +292,28 @@ describe("AI service", () => {
   });
 });
 
+describe("admin access", () => {
+  it("is granted by account ID only, never by email", async () => {
+    const { isAdmin } = await import("@/lib/ai/config");
+    const prev = { ids: process.env.ADMIN_USER_IDS, emails: process.env.ADMIN_EMAILS };
+    process.env.ADMIN_USER_IDS = ` ${userId} , other-id`;
+    process.env.ADMIN_EMAILS = "t@example.com";
+    try {
+      expect(isAdmin({ id: userId })).toBe(true);
+      expect(isAdmin({ id: "someone-else" })).toBe(false);
+      expect(isAdmin(null)).toBe(false);
+      // Taking an admin's email (unverified, changeable in Settings) grants nothing.
+      const other = await db.user.create({ data: { email: `x${Date.now()}@example.com`, username: `x${Date.now()}`, name: "X", passwordHash: "x" } });
+      expect(isAdmin(other)).toBe(false);
+      process.env.ADMIN_USER_IDS = "";
+      expect(isAdmin({ id: userId })).toBe(false);
+    } finally {
+      process.env.ADMIN_USER_IDS = prev.ids;
+      process.env.ADMIN_EMAILS = prev.emails;
+    }
+  });
+});
+
 describe("credentials", () => {
   it("redacts credentials from error details", async () => {
     const { redact } = await import("@/lib/ai/types");

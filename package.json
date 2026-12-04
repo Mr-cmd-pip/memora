@@ -16,6 +16,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:backup": "node scripts/backup.mjs",
     "db:studio": "prisma studio",
+    "admin:id": "node scripts/admin-id.mjs",
     "postbuild": "node scripts/copy-standalone-assets.mjs",
     "postinstall": "prisma generate"
   },
@@ -34,6 +35,7 @@
     "lucide-react": "^1.87.0",
     "mammoth": "^1.13.0",
     "next": "16.5.0",
+    "nodemailer": "^7.0.13",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
@@ -50,6 +52,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/tar-stream": "^3.1.5",

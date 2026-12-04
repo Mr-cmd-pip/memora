@@ -11,3 +11,4 @@ Disallow: /saved
 Disallow: /profile
 Disallow: /settings
 Disallow: /api/
+Disallow: /verify-email

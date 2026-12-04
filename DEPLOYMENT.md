@@ -26,7 +26,10 @@ Internet ──HTTPS──▶ Caddy (ports 80/443, TLS, HSTS, gzip) ──▶ Ca
 | `AI_FALLBACK_PROVIDER` | no | `anthropic` | Default `anthropic`. |
 | `AI_FALLBACK_ENABLED` | no | `true` | Default `true`. |
 | `GEMINI_MODEL`, `GEMINI_MODEL_ECONOMY`, `GEMINI_MODEL_COMPREHENSIVE` | no | `gemini-3.5-flash` | Override the model per mode (defaults: `gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.8-flash`). `ANTHROPIC_MODEL*` works the same way. Admins can also change models in the dashboard. |
-| `ADMIN_EMAILS` | no | `you@example.com` | Comma-separated emails of users who can open the AI dashboard at `/admin/ai`. |
+| `ADMIN_USER_IDS` | no | `cmx8…` | Comma-separated account IDs of users who can open the AI dashboard at `/admin/ai`. After registering, find yours with `docker compose exec app node scripts/admin-id.mjs you@example.com` (or `npm run admin:id -- you@example.com` without Docker), then restart. `ADMIN_EMAILS` is no longer used. |
+| `SMTP_URL` | for email | `smtps://user:pass@smtp.example.com:465` | SMTP server for confirmation emails; any provider works (Resend, Postmark, Amazon SES, Gmail with an app password). Without it, new users can't confirm their email and so can't publish. |
+| `EMAIL_FROM` | for email | `Cardio <no-reply@example.com>` | Sender for confirmation emails. Use an address your SMTP provider is allowed to send from. |
+| `APP_URL` | yes (set by compose) | `https://cardio.example.com` | Base URL for links in emails. Never taken from request headers. Docker Compose sets it from `CARDIO_DOMAIN`. |
 | `CARDIO_DOMAIN` | for compose | `cardio.example.com` | Used by Caddy for the certificate and routing. |
 | `PORT` | no | `3000` | Port the app listens on inside the container. |
 
@@ -36,7 +39,9 @@ Put the secrets in `.env.production` on the server, next to `docker-compose.yml`
 CARDIO_DOMAIN=cardio.example.com
 GOOGLE_GENERATIVE_AI_API_KEY=AIza...
 ANTHROPIC_API_KEY=sk-ant-...
-ADMIN_EMAILS=you@example.com
+ADMIN_USER_IDS=
+SMTP_URL=smtps://user:password@smtp.example.com:465
+EMAIL_FROM=Cardio <no-reply@cardio.example.com>
 ```
 
 ```bash
@@ -119,6 +124,9 @@ The app writes one JSON object per line to stdout and stderr. View the logs with
 | --- | --- | --- |
 | `server.start` | info | Server booted. |
 | `config.ai_disabled` | warn | No AI credentials; AI buttons show a "not set up" message. |
+| `config.email_disabled`, `config.app_url_missing` | warn | Email isn't set up, so confirmation emails aren't sent. |
+| `email.send_failed` | error | The SMTP server rejected a message (only the error code is logged). |
+| `auth.email_confirmed` | info | Someone confirmed an email address or an email change. |
 | `config.relative_database_path` | error | `DATABASE_URL` is relative; the server refuses to start until it is absolute. |
 | `request.error` | error | Uncaught error in a page, action or route. `digest` matches the "Ref" shown on the error page. |
 | `auth.login_rate_limited` | warn | Repeated failed sign-ins (no email is logged). |
@@ -148,6 +156,7 @@ Run it under a process manager (systemd, pm2) and put Caddy or nginx in front fo
 
 - [ ] DNS points at the server, and `https://<domain>` loads with a valid certificate.
 - [ ] `/api/health` returns `{"status":"ok"}`.
+- [ ] Register a test account and receive the confirmation email (check the logs for `email.send_failed` or `config.email_disabled`).
 - [ ] `DATABASE_URL` is an absolute path on a persistent volume.
 - [ ] You can create an account, write a note, create a deck and study it.
 - [ ] A daily backup is scheduled and copied off the server, and you have tried a restore once.

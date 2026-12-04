@@ -8,36 +8,56 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  email         String         @unique
-  username      String         @unique
-  name          String
-  bio           String         @default("")
-  passwordHash  String
+  id              String         @id @default(cuid())
+  email           String         @unique
+  username        String         @unique
+  name            String
+  bio             String         @default("")
+  passwordHash    String
+  /// When the current email address was confirmed through a link sent to it. Null = unconfirmed.
+  emailVerifiedAt DateTime?
   /// Profile picture bytes (resized client-side), served from /avatars/[userId].
-  avatar        Bytes?
-  avatarType    String?
-  avatarVersion Int            @default(0)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  sessions      Session[]
-  notes         Note[]
-  decks         Deck[]
-  studySessions StudySession[]
-  noteLikes     NoteLike[]
-  deckLikes     DeckLike[]
-  noteSaves     NoteSave[]
-  deckSaves     DeckSave[]
-  reports       Report[]
-  copiedDecks   Deck[]         @relation("DeckSourceAuthor")
-  cardSchedules CardSchedule[]
-  reviewLogs    ReviewLog[]
-  documents     Document[]
-  collections   Collection[]
-  jobs          Job[]
-  aiCache       AiCache[]
-  summaries     NoteSummary[]
-  aiUsage       AiUsage[]
+  avatar          Bytes?
+  avatarType      String?
+  avatarVersion   Int            @default(0)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  sessions        Session[]
+  notes           Note[]
+  decks           Deck[]
+  studySessions   StudySession[]
+  noteLikes       NoteLike[]
+  deckLikes       DeckLike[]
+  noteSaves       NoteSave[]
+  deckSaves       DeckSave[]
+  reports         Report[]
+  copiedDecks     Deck[]         @relation("DeckSourceAuthor")
+  cardSchedules   CardSchedule[]
+  reviewLogs      ReviewLog[]
+  documents       Document[]
+  collections     Collection[]
+  jobs            Job[]
+  aiCache         AiCache[]
+  emailTokens     EmailToken[]
+  summaries       NoteSummary[]
+  aiUsage         AiUsage[]
+}
+
+/// Single-use links sent by email: confirm the current address, or confirm a new one.
+model EmailToken {
+  id        String    @id // sha256 of the token in the link
+  userId    String
+  /// verify | change
+  purpose   String
+  /// The address the link was sent to (for "change", the new address).
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
 }
 
 model Session {
@@ -60,7 +80,7 @@ model Note {
   category    String        @default("")
   content     String        @default("")
   /// First 600 characters of content, kept in sync on save, so lists never load full notes.
-  excerpt      String   @default("")
+  excerpt     String        @default("")
   isDraft     Boolean       @default(true)
   /// "PRIVATE" | "PUBLIC"
   visibility  String        @default("PRIVATE")
@@ -334,35 +354,35 @@ model ReviewLog {
 
 /// An uploaded PDF/TXT. Only the extracted text is kept, one entry per page (JSON array of strings).
 model Document {
-  id        String        @id @default(cuid())
-  userId    String
-  filename  String
-  mimeType  String
-  sizeBytes Int
-  pageCount Int
-  charCount Int
-  pages     String
-  createdAt DateTime      @default(now())
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  summaries NoteSummary[]
+  id           String        @id @default(cuid())
+  userId       String
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  pageCount    Int
+  charCount    Int
+  pages        String
+  createdAt    DateTime      @default(now())
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  summaries    NoteSummary[]
   /// Set for files uploaded through the multi-file / archive uploader.
   collectionId String?
-  collection   Collection? @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  collection   Collection?   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   /// Original path inside the upload, e.g. "Biology/Week 1/cells.pdf" (display only; never a filesystem path).
-  path         String      @default("")
+  path         String        @default("")
   /// SHA-256 of the original file bytes, for duplicate detection and caching.
-  sha256       String      @default("")
+  sha256       String        @default("")
   /// ready | skipped | failed | duplicate. Only "ready" documents have text.
-  status       String      @default("ready")
-  statusReason String      @default("")
+  status       String        @default("ready")
+  statusReason String        @default("")
   /// Detected format, e.g. pdf, docx, png.
-  format       String      @default("")
+  format       String        @default("")
   /// Text came from OCR.
-  ocr          Boolean     @default(false)
+  ocr          Boolean       @default(false)
   /// Prepared, token-aware chunks (JSON) and the pipeline version that made them.
-  chunks       String      @default("[]")
-  prepVersion  Int         @default(0)
-  duplicateOf  String      @default("")
+  chunks       String        @default("[]")
+  prepVersion  Int           @default(0)
+  duplicateOf  String        @default("")
 
   @@index([userId, createdAt])
   @@index([userId, sha256])

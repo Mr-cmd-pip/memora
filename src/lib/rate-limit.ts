@@ -64,6 +64,8 @@ export const LIMITS = {
   visibility: [60, 60_000],
   study: [600, 60_000], // per-card ratings and session results
   explore: [60, 60_000], // "Load more" on Explore, per IP
+  emailSend: [5, 60 * 60_000], // confirmation emails, per account
+  emailConfirm: [30, 15 * 60_000], // using confirmation links, per IP
 } as const satisfies Record<string, readonly [number, number]>;
 
 export function limit(name: keyof typeof LIMITS, id: string) {

@@ -17,6 +17,7 @@ import { fieldErrors, loginSchema, registerSchema } from "@/lib/validation";
 import { safeNext } from "@/lib/utils";
 import { uniqueTarget } from "@/lib/tags";
 import { log } from "@/lib/logger";
+import { sendVerificationEmail } from "@/lib/email-verification";
 
 export type AuthFormState = {
   error?: string;
@@ -48,6 +49,8 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
       },
     });
     await createSession(user.id);
+    // Not fatal if it fails: the app shows a banner with a "Send again" button.
+    await sendVerificationEmail(user);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return uniqueTarget(e).includes("username")

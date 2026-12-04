@@ -72,6 +72,8 @@ export type CurrentUser = {
   bio: string;
   avatarVersion: number;
   createdAt: Date;
+  /** Null until the current email address is confirmed through a link sent to it. */
+  emailVerifiedAt: Date | null;
 };
 
 /** The signed-in user for this request, or null. Deduplicated per request. */
@@ -84,7 +86,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     where: { id: hashToken(token) },
     include: {
       user: {
-        select: { id: true, name: true, username: true, email: true, bio: true, avatarVersion: true, createdAt: true },
+        select: { id: true, name: true, username: true, email: true, bio: true, avatarVersion: true, createdAt: true, emailVerifiedAt: true },
       },
     },
   });

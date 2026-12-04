@@ -147,6 +147,9 @@ export async function setVisibility(
   const rl = limit("visibility", user.id);
   if (!rl.ok) return { ok: false, error: retryMessage(rl, "You're doing that too often") };
   if (!isKind(kind) || !VISIBILITIES.includes(visibility)) return { ok: false, error: "Invalid request" };
+  if (visibility === "PUBLIC" && !user.emailVerifiedAt) {
+    return { ok: false, error: "Confirm your email address before publishing. Use the link we emailed you, or send a new one from Settings." };
+  }
 
   if (kind === "note") {
     const note = await db.note.findFirst({ where: { id, userId: user.id } });

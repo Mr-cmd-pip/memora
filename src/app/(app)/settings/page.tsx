@@ -6,17 +6,19 @@ import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/card";
 import { AvatarForm, PasswordForm, ProfileForm } from "@/components/profile/profile-forms";
 import { formatDate } from "@/lib/utils";
+import { pendingEmailChange } from "@/lib/email-verification";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const user = await requireUser();
+  const pendingEmail = await pendingEmailChange(user.id);
   return (
     <div className="max-w-2xl">
       <PageHeader title="Settings" description={`Member since ${formatDate(user.createdAt)}`} />
       <div className="space-y-6">
         <AvatarForm user={user} />
-        <ProfileForm user={user} />
+        <ProfileForm user={user} emailVerified={!!user.emailVerifiedAt} pendingEmail={pendingEmail} />
         <PasswordForm email={user.email} />
         <Card className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
           <div>

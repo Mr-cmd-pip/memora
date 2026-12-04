@@ -49,7 +49,7 @@ COPY --from=builder --chown=cardio:cardio /app/public ./public
 COPY --from=builder --chown=cardio:cardio /app/prisma/schema.prisma ./prisma/schema.prisma
 COPY --from=builder --chown=cardio:cardio /app/prisma/migrations ./prisma/migrations
 COPY --from=migrator --chown=cardio:cardio /migrator/node_modules /opt/prisma-cli/node_modules
-COPY --chown=cardio:cardio scripts/docker-entrypoint.sh scripts/backup.mjs ./scripts/
+COPY --chown=cardio:cardio scripts/docker-entrypoint.sh scripts/backup.mjs scripts/admin-id.mjs ./scripts/
 
 USER cardio
 EXPOSE 3000

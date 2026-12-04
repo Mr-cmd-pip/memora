@@ -24,8 +24,9 @@ import { Avatar } from "@/components/avatar";
 import { logout } from "@/actions/auth";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
+import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 
-export type ShellUser = { id: string; name: string; username: string; email: string; avatarVersion: number; dueCount?: number; isAdmin?: boolean };
+export type ShellUser = { id: string; name: string; username: string; email: string; avatarVersion: number; dueCount?: number; isAdmin?: boolean; emailVerified?: boolean };
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -190,6 +191,7 @@ export function AppShell({ user, children }: { user: ShellUser; children: ReactN
 
       <main id="main" tabIndex={-1} className="outline-none lg:pl-60">
         <div className={cn("mx-auto w-full px-4 py-6 sm:px-6 lg:px-10 lg:py-10", focusMode ? "max-w-3xl" : "max-w-6xl")}>
+          {user.emailVerified === false && !focusMode && <VerifyEmailBanner email={user.email} />}
           {children}
         </div>
       </main>

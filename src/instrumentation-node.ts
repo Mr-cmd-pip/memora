@@ -19,6 +19,15 @@ export async function checkStartup() {
   if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
     log.warn("config.ai_disabled", { hint: "Set GOOGLE_GENERATIVE_AI_API_KEY to enable AI features. Everything else works without it." });
   }
+  if (process.env.NODE_ENV === "production") {
+    if (!process.env.APP_URL) log.warn("config.app_url_missing", { hint: "Set APP_URL (e.g. https://cardio.example.com). Links in confirmation emails need it." });
+    if (!process.env.SMTP_URL || !process.env.EMAIL_FROM) {
+      log.warn("config.email_disabled", { hint: "Set SMTP_URL and EMAIL_FROM. Without them confirmation emails aren't sent, so new users can't publish." });
+    }
+  }
+  if (process.env.ADMIN_EMAILS) {
+    log.warn("config.admin_emails_ignored", { hint: "ADMIN_EMAILS no longer grants admin access. Set ADMIN_USER_IDS instead (find IDs with `npm run admin:id -- <email>`)." });
+  }
   for (const v of Object.keys(process.env)) {
     if (v.startsWith("NEXT_PUBLIC_") && /KEY|SECRET|TOKEN/i.test(v)) log.warn("config.public_secret", { variable: v, hint: "Secrets must not use the NEXT_PUBLIC_ prefix." });
   }

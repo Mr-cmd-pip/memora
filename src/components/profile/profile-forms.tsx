@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Camera, Trash2 } from "lucide-react";
 import { changePassword, removeAvatar, updateAvatar, updateProfile, type FormState } from "@/actions/profile";
+import { cancelEmailChange } from "@/actions/email";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -19,10 +20,22 @@ function useResultToast(state: FormState) {
   }, [state, toast]);
 }
 
-export function ProfileForm({ user }: { user: { name: string; username: string; email: string; bio: string } }) {
+export function ProfileForm({
+  user,
+  emailVerified,
+  pendingEmail: initialPending,
+}: {
+  user: { name: string; username: string; email: string; bio: string };
+  emailVerified: boolean;
+  pendingEmail: string | null;
+}) {
   const [state, action, pending] = useActionState(updateProfile, {});
   useResultToast(state);
   const fe = state.fieldErrors ?? {};
+  const [canceled, setCanceled] = useState<string | null>(null);
+  const [canceling, startCancel] = useTransition();
+  const pendingEmail = state.pendingEmail ?? initialPending;
+  const showPending = pendingEmail && pendingEmail !== canceled;
 
   return (
     <Card className="p-5 sm:p-6">
@@ -36,9 +49,34 @@ export function ProfileForm({ user }: { user: { name: string; username: string; 
         <Field label="Username" htmlFor="username" error={fe.username} hint="Your profile lives at /u/username.">
           <Input id="username" name="username" defaultValue={user.username} autoComplete="username" spellCheck={false} maxLength={20} required aria-invalid={!!fe.username} />
         </Field>
-        <Field label="Email" htmlFor="email" error={fe.email} hint="Private. Never shown to other users.">
+        <Field
+          label="Email"
+          htmlFor="email"
+          error={fe.email}
+          hint={`${emailVerified ? "Confirmed." : "Not confirmed yet."} Private, never shown to other users. A new address takes effect once you open the link we send to it.`}
+        >
           <Input id="email" name="email" type="email" defaultValue={user.email} autoComplete="email" spellCheck={false} required aria-invalid={!!fe.email} />
         </Field>
+        {showPending && (
+          <p className="flex flex-wrap items-center gap-x-2 rounded-lg bg-stone-50 px-3 py-2 text-sm text-stone-700">
+            <span>
+              Waiting for you to confirm <strong className="font-medium break-all">{pendingEmail}</strong>.
+            </span>
+            <button
+              type="button"
+              className="font-medium text-accent underline underline-offset-2 disabled:opacity-60"
+              disabled={canceling}
+              onClick={() =>
+                startCancel(async () => {
+                  const r = await cancelEmailChange();
+                  if (r.ok) setCanceled(pendingEmail);
+                })
+              }
+            >
+              Cancel change
+            </button>
+          </p>
+        )}
         <Field label="Bio" htmlFor="bio" error={fe.bio} hint="Optional, up to 280 characters.">
           <Textarea id="bio" name="bio" defaultValue={user.bio} maxLength={280} rows={3} placeholder="What are you studying?" />
         </Field>

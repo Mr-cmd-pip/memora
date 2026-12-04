@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CheckCircle2, CircleHelp, KeyRound, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { getAiSettings, isAdminEmail } from "@/lib/ai/config";
+import { getAiSettings, isAdmin } from "@/lib/ai/config";
 import { checkCredentials, credentialStatus, type CredentialStatus } from "@/lib/ai/credentials";
 import { periodStats, recentEvents, startOfMonth, startOfToday, type PeriodStats } from "@/lib/ai/stats";
 import { PROVIDER_LABELS, type ProviderId } from "@/lib/ai/types";
@@ -19,7 +19,7 @@ const label = (p: string) => PROVIDER_LABELS[p as ProviderId] ?? p;
 
 export default async function AiAdminPage() {
   const user = await requireUser("/admin/ai");
-  if (!isAdminEmail(user.email)) notFound();
+  if (!isAdmin(user)) notFound();
   await checkCredentials();
   const [settings, today, month, events] = await Promise.all([getAiSettings(), periodStats(startOfToday()), periodStats(startOfMonth()), recentEvents()]);
   const creds = credentialStatus();

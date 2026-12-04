@@ -8,12 +8,15 @@ import { fieldErrors, passwordChangeSchema, profileSchema } from "@/lib/validati
 import { uniqueTarget } from "@/lib/tags";
 import { log } from "@/lib/logger";
 import { limit, retryMessage } from "@/lib/rate-limit";
+import { sendEmailChange } from "@/lib/email-verification";
 
 export type FormState = {
   ok?: boolean;
   message?: string;
   error?: string;
   fieldErrors?: Record<string, string>;
+  /** A new email address waiting for confirmation. */
+  pendingEmail?: string;
   /** Changes on every submit so clients can react to each result. */
   at?: number;
 };
@@ -30,8 +33,20 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
   });
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), at: Date.now() };
 
+  // A new email isn't saved here: a confirmation link goes to the new address and the account
+  // switches only when it's used, so nobody can take over an address they don't control.
+  const { email, ...rest } = parsed.data;
+  const emailChanged = email !== user.email;
+  if (emailChanged) {
+    if (await db.user.findUnique({ where: { email }, select: { id: true } })) {
+      return { fieldErrors: { email: "That email is already in use" }, at: Date.now() };
+    }
+    const rlEmail = limit("emailSend", user.id);
+    if (!rlEmail.ok) return { fieldErrors: { email: retryMessage(rlEmail, "Too many confirmation emails") }, at: Date.now() };
+  }
+
   try {
-    await db.user.update({ where: { id: user.id }, data: parsed.data });
+    await db.user.update({ where: { id: user.id }, data: rest });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       return uniqueTarget(e).includes("username")
@@ -42,6 +57,11 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     return { error: "Could not save your profile. Please try again.", at: Date.now() };
   }
   revalidatePath("/", "layout");
+  if (emailChanged) {
+    const sent = await sendEmailChange(user, email);
+    if (!sent) return { error: "Profile saved, but the confirmation email couldn't be sent, so your email wasn't changed. Please try again later.", at: Date.now() };
+    return { ok: true, message: `Profile saved. To change your email, open the link we sent to ${email}.`, pendingEmail: email, at: Date.now() };
+  }
   return { ok: true, message: "Profile updated", at: Date.now() };
 }
 

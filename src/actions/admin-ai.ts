@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { getAiSettings, isAdminEmail, saveAiSettings, settingsSchema, type AiSettings } from "@/lib/ai/config";
+import { getAiSettings, isAdmin, saveAiSettings, settingsSchema, type AiSettings } from "@/lib/ai/config";
 import { checkCredentials } from "@/lib/ai/credentials";
 import { PROVIDERS, recordEvent, resetCircuit } from "@/lib/ai/service";
 import { PROVIDER_IDS, PROVIDER_LABELS, ProviderError, type ProviderId } from "@/lib/ai/types";
@@ -15,7 +15,7 @@ import type { ActionResult } from "@/lib/validation";
 async function requireAdmin() {
   const user = await requireUser();
   // Non-admins get the same response as a missing page.
-  if (!isAdminEmail(user.email)) notFound();
+  if (!isAdmin(user)) notFound();
   return user;
 }
 
