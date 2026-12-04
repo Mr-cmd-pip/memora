@@ -1,7 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { Card } from "@/components/ui/card";
-import { formatDate } from "@/lib/utils";
+import { formatDate, pluralize } from "@/lib/utils";
 
 export function ProfileHeader({
   user,
@@ -9,7 +9,7 @@ export function ProfileHeader({
   actions,
 }: {
   user: { id: string; name: string; username: string; bio: string; avatarVersion: number; createdAt: Date };
-  stats: { notes: number; decks: number; likes: number; saves: number; views: number; copies: number };
+  stats: { notes: number; decks: number; likes: number; saves: number; views: number; copies: number; ratingCount: number; rating: number };
   actions?: React.ReactNode;
 }) {
   const tiles = [
@@ -19,6 +19,7 @@ export function ProfileHeader({
     ["Times saved", stats.saves],
     ["Views", stats.views],
     ["Deck copies", stats.copies],
+    ["Average rating", stats.ratingCount ? `${stats.rating.toFixed(1)}★` : "–", stats.ratingCount ? pluralize(stats.ratingCount, "rating") : "No ratings yet"],
   ] as const;
   return (
     <div>
@@ -34,11 +35,15 @@ export function ProfileHeader({
         </div>
         {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
       </div>
-      <dl className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-6">
-        {tiles.map(([label, value]) => (
-          <Card key={label} className="px-3 py-3">
+      <dl className="mt-6 grid grid-cols-2 gap-2 min-[30rem]:grid-cols-4 lg:grid-cols-7">
+        {tiles.map(([label, value, note]) => (
+          // The label comes first for screen readers; the number is shown first.
+          <Card key={label} className="flex flex-col-reverse justify-end px-3 py-3">
+            <dt className="mt-0.5 text-xs text-muted">
+              {label}
+              {note && <span className="block">{note}</span>}
+            </dt>
             <dd className="text-xl font-semibold tabular-nums">{value}</dd>
-            <dt className="mt-0.5 text-xs text-muted">{label}</dt>
           </Card>
         ))}
       </dl>

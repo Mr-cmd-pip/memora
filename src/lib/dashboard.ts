@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { PUBLIC_DECK, PUBLIC_NOTE, ownNote } from "./community";
+import { PUBLIC_DECK, SHARED_DECK, SHARED_NOTE, ownNote } from "./community";
 import { studyableDeck } from "./review";
 import {
   MASTERED_DAYS,
@@ -71,7 +71,7 @@ export async function getDashboard(userId: string, tz: string) {
         durationSec: true,
         mode: true,
         deckId: true,
-        deck: { select: { id: true, title: true, subject: true, userId: true, visibility: true } },
+        deck: { select: { id: true, title: true, subject: true, userId: true, visibility: true, removedAt: true } },
       },
       orderBy: { completedAt: "asc" },
     }),
@@ -96,7 +96,7 @@ export async function getDashboard(userId: string, tz: string) {
     db.note.count({ where: ownNote(userId) }),
     db.recentOpen.findMany({ where: { userId }, orderBy: { openedAt: "desc" }, take: 24, select: { kind: true, itemId: true, openedAt: true } }),
     db.deckSave.findMany({
-      where: { userId, deck: { ...PUBLIC_DECK, userId: { not: userId } } },
+      where: { userId, deck: { ...SHARED_DECK, userId: { not: userId } } },
       orderBy: { createdAt: "desc" },
       take: 10,
       select: { deck: { select: { id: true, title: true, subject: true, user: { select: { username: true } }, _count: { select: { cards: true } } } } },
@@ -223,10 +223,10 @@ export async function getDashboard(userId: string, tz: string) {
       : [],
     // Recently opened (falls back to recently edited notes and studied decks until there's history).
     openedNotes.length
-      ? db.note.findMany({ where: { id: { in: openedNotes.map((o) => o.itemId) }, OR: [ownNote(userId), PUBLIC_NOTE] }, select: noteSelect })
+      ? db.note.findMany({ where: { id: { in: openedNotes.map((o) => o.itemId) }, OR: [ownNote(userId), SHARED_NOTE] }, select: noteSelect })
       : db.note.findMany({ where: ownNote(userId), orderBy: { updatedAt: "desc" }, take: RECENT_LIMIT, select: noteSelect }),
     openedDecks.length
-      ? db.deck.findMany({ where: { id: { in: openedDecks.map((o) => o.itemId) }, OR: [{ userId }, PUBLIC_DECK] }, select: deckSelect })
+      ? db.deck.findMany({ where: { id: { in: openedDecks.map((o) => o.itemId) }, OR: [{ userId }, SHARED_DECK] }, select: deckSelect })
       : db.deck.findMany({ where: { userId }, orderBy: [{ lastStudiedAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }], take: RECENT_LIMIT, select: deckSelect }),
     // Nothing of your own to study yet: suggest turning your latest note into cards.
     ownCards === 0 && noteCount > 0

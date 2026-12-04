@@ -4,7 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser, requireUser } from "@/lib/auth";
-import { PUBLIC_DECK, PUBLIC_NOTE, ownNote } from "@/lib/community";
+import { SHARED_DECK, SHARED_NOTE, ownNote } from "@/lib/community";
 import { GOAL_MAX, GOAL_MIN, RECENT_KEEP } from "@/lib/dashboard-limits";
 import { limit, retryMessage } from "@/lib/rate-limit";
 import type { ActionResult } from "@/lib/validation";
@@ -26,8 +26,8 @@ export async function recordOpen(input: { kind: "note" | "deck"; id: string }): 
   try {
     const readable =
       kind === "note"
-        ? await db.note.findFirst({ where: { id, OR: [ownNote(user.id), PUBLIC_NOTE] }, select: { id: true } })
-        : await db.deck.findFirst({ where: { id, OR: [{ userId: user.id }, PUBLIC_DECK] }, select: { id: true } });
+        ? await db.note.findFirst({ where: { id, OR: [ownNote(user.id), SHARED_NOTE] }, select: { id: true } })
+        : await db.deck.findFirst({ where: { id, OR: [{ userId: user.id }, SHARED_DECK] }, select: { id: true } });
     if (!readable) return;
 
     const key = { userId_kind_itemId: { userId: user.id, kind, itemId: id } };

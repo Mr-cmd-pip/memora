@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { GitFork, Lock, Pencil, Play } from "lucide-react";
+import { GitFork, Pencil, Play } from "lucide-react";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { authorSelect, readableDeck, recordView, viewerState } from "@/lib/community";
+import { authorSelect, isListed, isShared, readableDeck, recordView, viewerState } from "@/lib/community";
+import { isAdmin } from "@/lib/admin";
+import { OwnerBanner } from "@/components/community/owner-banner";
+import { RatingControl } from "@/components/community/rating";
+import { ModerationActions } from "@/components/admin/moderation-actions";
 import { Badge, Card, MetaList } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { AuthorLink } from "@/components/community/author-link";
@@ -26,8 +30,8 @@ async function load(id: string, viewerId?: string) {
       cards: { orderBy: { position: "asc" } },
       tags: { include: { tag: true }, orderBy: { tag: { name: "asc" } } },
       sourceAuthor: { select: { username: true } },
-      sourceDeck: { select: { id: true, visibility: true } },
-      _count: { select: { likes: true, saves: true, views: true, copies: true } },
+      sourceDeck: { select: { id: true, visibility: true, removedAt: true } },
+      _count: { select: { likes: true, saves: true, views: true, copies: true, reports: { where: { status: "OPEN" } } } },
     },
   });
 }
@@ -36,7 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const user = await getCurrentUser();
   const deck = await load(id, user?.id);
-  return deck ? { title: deck.title, description: deck.description || undefined } : { title: "Not found" };
+  if (!deck) return { title: "Not found" };
+  // Unlisted, private and removed decks are never indexed by search engines.
+  return { title: deck.title, description: deck.description || undefined, ...(isListed(deck) ? {} : { robots: { index: false, follow: false } }) };
 }
 
 export default async function PublicDeckPage({ params }: { params: Promise<{ id: string }> }) {
@@ -46,19 +52,19 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
   if (!deck) notFound();
 
   const isOwner = deck.userId === user?.id;
-  const isPublic = deck.visibility === "PUBLIC";
+  const isPublic = isShared(deck);
+  const admin = isAdmin(user);
   await recordView("deck", deck.id, deck.userId, user?.id);
   const state = await viewerState("deck", deck.id, user?.id);
 
   return (
     <div className="animate-fade-up">
       {user && <TrackOpen kind="deck" id={deck.id} />}
-      {isOwner && !isPublic && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
-          <span className="inline-flex items-center gap-2">
-            <Lock className="h-4 w-4" aria-hidden /> Only you can see this deck. Publish it to share it.
-          </span>
-          <Link href={`/decks/${deck.id}`} className="font-medium underline">Manage visibility</Link>
+      {isOwner && <OwnerBanner kind="deck" id={deck.id} visibility={deck.visibility} removed={!!deck.removedAt} />}
+      {admin && !isOwner && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-sunken px-4 py-2.5 text-sm">
+          <span className="font-medium text-ink-soft">Moderation</span>
+          <ModerationActions kind="deck" id={deck.id} removed={!!deck.removedAt} featured={!!deck.featuredAt} listed={isListed(deck)} openReports={deck._count.reports} />
         </div>
       )}
 
@@ -85,7 +91,8 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
         <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted">
           <GitFork className="h-3.5 w-3.5" aria-hidden />
           Based on{" "}
-          {deck.sourceDeck?.visibility === "PUBLIC" ? (
+          {/* Link the original only while it's listed: a public copy mustn't reveal an unlisted deck's address. */}
+          {deck.sourceDeck && isListed(deck.sourceDeck) ? (
             <Link href={`/d/${deck.sourceDeck.id}`} className="font-medium text-ink hover:text-accent">“{deck.sourceTitle}”</Link>
           ) : (
             <span className="font-medium text-ink">“{deck.sourceTitle}”</span>
@@ -98,6 +105,18 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
           )}
         </p>
       )}
+
+      <div className="mt-4">
+        <RatingControl
+          kind="deck"
+          id={deck.id}
+          initialCount={deck.ratingCount}
+          initialAverage={deck.ratingCount ? deck.ratingSum / deck.ratingCount : 0}
+          initialRating={state.rating}
+          signedIn={!!user}
+          canRate={isPublic && !isOwner}
+        />
+      </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-2">
         {deck.cards.length > 0 && (

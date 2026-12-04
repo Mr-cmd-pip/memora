@@ -25,7 +25,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Who can see my notes and decks?",
-    a: "Only you. Everything is private when you create it. Publishing a note or deck is your choice, one item at a time, and you need to confirm your email address first. You can make it private again later.",
+    a: "Only you. Everything is private when you create it. Sharing a note or deck is your choice, one item at a time, and you need to confirm your email address first. Public items are listed in Explore; unlisted ones open only for people you give the link to. You can make anything private again later.",
   },
   {
     q: "How does Card.io decide when to show a card?",

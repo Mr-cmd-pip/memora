@@ -1,7 +1,8 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
-import { authorSelect, PUBLIC_DECK, PUBLIC_NOTE, type Author } from "./community";
+import { authorSelect, PUBLIC_DECK, PUBLIC_NOTE, SHARED_DECK, SHARED_NOTE, type Author } from "./community";
+import { MIN_RATINGS_FOR_RANKING } from "./ratings";
 
 export type FeedItem = {
   kind: "note" | "deck";
@@ -17,18 +18,46 @@ export type FeedItem = {
   likes: number;
   saves: number;
   views: number;
+  ratingCount: number;
+  /** Average rating, or 0 when unrated. */
+  rating: number;
+  ratingScore: number;
+  featured: boolean;
   cardCount?: number;
+  copies?: number;
   excerpt?: string;
+  /** Whether the viewer has bookmarked it (set by withSaved). */
+  saved?: boolean;
 };
+
+/** Mark which items the viewer has bookmarked: two queries for any number of items. */
+export async function withSaved<T extends FeedItem>(items: T[], viewerId?: string): Promise<T[]> {
+  if (!viewerId || !items.length) return items;
+  const noteIds = items.filter((i) => i.kind === "note").map((i) => i.id);
+  const deckIds = items.filter((i) => i.kind === "deck").map((i) => i.id);
+  const [ns, ds] = await Promise.all([
+    noteIds.length ? db.noteSave.findMany({ where: { userId: viewerId, noteId: { in: noteIds } }, select: { noteId: true } }) : [],
+    deckIds.length ? db.deckSave.findMany({ where: { userId: viewerId, deckId: { in: deckIds } }, select: { deckId: true } }) : [],
+  ]);
+  const saved = new Set([...ns.map((x) => `note:${x.noteId}`), ...ds.map((x) => `deck:${x.deckId}`)]);
+  return items.map((i) => ({ ...i, saved: saved.has(`${i.kind}:${i.id}`) }));
+}
 
 export const SORTS = {
   recent: "Recently published",
-  popular: "Most popular",
+  updated: "Recently updated",
+  rated: "Top rated",
+  popular: "Most viewed",
   liked: "Most liked",
   saved: "Most saved",
 } as const;
 export type Sort = keyof typeof SORTS;
 export type ItemType = "all" | "notes" | "decks";
+
+/** "Published within" filter. */
+export const PERIODS = { week: "Past week", month: "Past month", year: "Past year" } as const;
+export type Period = keyof typeof PERIODS;
+const PERIOD_DAYS: Record<Period, number> = { week: 7, month: 31, year: 366 };
 
 export const noteFeedInclude = {
   user: authorSelect,
@@ -39,7 +68,7 @@ export const noteFeedInclude = {
 export const deckFeedInclude = {
   user: authorSelect,
   tags: { include: { tag: true } },
-  _count: { select: { likes: true, saves: true, views: true, cards: true } },
+  _count: { select: { likes: true, saves: true, views: true, cards: true, copies: true } },
 } satisfies Prisma.DeckInclude;
 
 /** Feed queries never load full note bodies: the stored excerpt is enough for a card. */
@@ -57,6 +86,15 @@ function plain(md: string) {
     .slice(0, 180);
 }
 
+function ratingOf(i: { ratingCount: number; ratingAvg: number; ratingScore: number; featuredAt: Date | null }) {
+  return {
+    ratingCount: i.ratingCount,
+    rating: i.ratingAvg,
+    ratingScore: i.ratingScore,
+    featured: !!i.featuredAt,
+  };
+}
+
 export function noteToFeed(n: NoteRow): FeedItem {
   return {
     kind: "note",
@@ -72,6 +110,7 @@ export function noteToFeed(n: NoteRow): FeedItem {
     likes: n._count.likes,
     saves: n._count.saves,
     views: n._count.views,
+    ...ratingOf(n),
     excerpt: n.description ? undefined : plain(n.excerpt),
   };
 }
@@ -91,67 +130,93 @@ export function deckToFeed(d: DeckRow): FeedItem {
     likes: d._count.likes,
     saves: d._count.saves,
     views: d._count.views,
+    ...ratingOf(d),
     cardCount: d._count.cards,
+    copies: d._count.copies,
   };
 }
 
-function noteOrder(sort: Sort): Prisma.NoteOrderByWithRelationInput[] {
+/** Database order for a sort. Notes and decks are fetched separately, then merged with compareFeed. */
+function order(sort: Sort) {
   switch (sort) {
+    case "updated":
+      return [{ updatedAt: "desc" as const }];
+    case "rated":
+      return [{ ratingScore: "desc" as const }, { publishedAt: "desc" as const }];
     case "popular":
-      return [{ views: { _count: "desc" } }, { publishedAt: "desc" }];
+      return [{ views: { _count: "desc" as const } }, { publishedAt: "desc" as const }];
     case "liked":
-      return [{ likes: { _count: "desc" } }, { publishedAt: "desc" }];
+      return [{ likes: { _count: "desc" as const } }, { publishedAt: "desc" as const }];
     case "saved":
-      return [{ saves: { _count: "desc" } }, { publishedAt: "desc" }];
+      return [{ saves: { _count: "desc" as const } }, { publishedAt: "desc" as const }];
     default:
-      return [{ publishedAt: "desc" }];
-  }
-}
-function deckOrder(sort: Sort): Prisma.DeckOrderByWithRelationInput[] {
-  switch (sort) {
-    case "popular":
-      return [{ views: { _count: "desc" } }, { publishedAt: "desc" }];
-    case "liked":
-      return [{ likes: { _count: "desc" } }, { publishedAt: "desc" }];
-    case "saved":
-      return [{ saves: { _count: "desc" } }, { publishedAt: "desc" }];
-    default:
-      return [{ publishedAt: "desc" }];
+      return [{ publishedAt: "desc" as const }];
   }
 }
 
+/** The value each sort ranks by, so merged note and deck lists keep the database's order. */
 function metric(sort: Sort, i: FeedItem) {
-  return sort === "popular" ? i.views : sort === "liked" ? i.likes : sort === "saved" ? i.saves : 0;
+  switch (sort) {
+    case "updated":
+      return i.updatedAt.getTime();
+    case "rated":
+      return i.ratingScore;
+    case "popular":
+      return i.views;
+    case "liked":
+      return i.likes;
+    case "saved":
+      return i.saves;
+    default:
+      return i.publishedAt.getTime();
+  }
 }
 
 export function compareFeed(sort: Sort) {
-  return (a: FeedItem, b: FeedItem) =>
-    metric(sort, b) - metric(sort, a) || b.publishedAt.getTime() - a.publishedAt.getTime();
+  return (a: FeedItem, b: FeedItem) => metric(sort, b) - metric(sort, a) || b.publishedAt.getTime() - a.publishedAt.getTime();
 }
 
-export type ExploreQuery = {
+export type ExploreFilters = {
   q?: string;
   type: ItemType;
   subject?: string;
   category?: string;
   tag?: string;
+  /** Creator's username. */
+  author?: string;
+  period?: Period;
+  /** Minimum average rating (3 or 4). */
+  minRating?: number;
   sort: Sort;
-  page: number;
 };
+export type ExploreQuery = ExploreFilters & { page: number };
+
+/** Filters shared by notes and decks (everything except the text search). */
+function commonWhere({ subject, category, tag, author, period, minRating }: ExploreFilters) {
+  const since = period ? new Date(Date.now() - PERIOD_DAYS[period] * 86_400_000) : undefined;
+  return {
+    ...(subject ? { subject } : {}),
+    ...(category ? { category } : {}),
+    ...(tag ? { tags: { some: { tag: { name: tag } } } } : {}),
+    ...(author ? { user: { username: author.toLowerCase() } } : {}),
+    ...(since ? { publishedAt: { gte: since } } : {}),
+    ...(minRating ? { ratingAvg: { gte: minRating } } : {}),
+  };
+}
 
 export const PAGE_SIZE = 12;
 /** Deepest page "Load more" reaches (600 items); past that, people should narrow the search. */
 export const MAX_PAGE = 50;
 
-export async function searchExplore({ q, type, subject, category, tag, sort, page }: ExploreQuery) {
+export async function searchExplore(f: ExploreQuery) {
+  const { q, type, sort, page } = f;
   const limit = page * PAGE_SIZE;
   const query = q?.trim().slice(0, 100);
+  const common = commonWhere(f);
 
   const noteWhere: Prisma.NoteWhereInput = {
     ...PUBLIC_NOTE,
-    ...(subject ? { subject } : {}),
-    ...(category ? { category } : {}),
-    ...(tag ? { tags: { some: { tag: { name: tag } } } } : {}),
+    ...common,
     ...(query
       ? {
           OR: [
@@ -160,15 +225,15 @@ export async function searchExplore({ q, type, subject, category, tag, sort, pag
             { subject: { contains: query } },
             { content: { contains: query } },
             { tags: { some: { tag: { name: { contains: query.toLowerCase() } } } } },
+            { user: { username: { contains: query.toLowerCase() } } },
+            { user: { name: { contains: query } } },
           ],
         }
       : {}),
   };
   const deckWhere: Prisma.DeckWhereInput = {
     ...PUBLIC_DECK,
-    ...(subject ? { subject } : {}),
-    ...(category ? { category } : {}),
-    ...(tag ? { tags: { some: { tag: { name: tag } } } } : {}),
+    ...common,
     ...(query
       ? {
           OR: [
@@ -176,6 +241,8 @@ export async function searchExplore({ q, type, subject, category, tag, sort, pag
             { description: { contains: query } },
             { subject: { contains: query } },
             { tags: { some: { tag: { name: { contains: query.toLowerCase() } } } } },
+            { user: { username: { contains: query.toLowerCase() } } },
+            { user: { name: { contains: query } } },
             { cards: { some: { OR: [{ question: { contains: query } }, { answer: { contains: query } }] } } },
           ],
         }
@@ -185,10 +252,10 @@ export async function searchExplore({ q, type, subject, category, tag, sort, pag
   const [notes, decks, noteTotal, deckTotal] = await Promise.all([
     type === "decks"
       ? []
-      : db.note.findMany({ where: noteWhere, include: noteFeedInclude, omit: noteFeedOmit, orderBy: noteOrder(sort), take: limit + 1 }),
+      : db.note.findMany({ where: noteWhere, include: noteFeedInclude, omit: noteFeedOmit, orderBy: order(sort), take: limit + 1 }),
     type === "notes"
       ? []
-      : db.deck.findMany({ where: deckWhere, include: deckFeedInclude, orderBy: deckOrder(sort), take: limit + 1 }),
+      : db.deck.findMany({ where: deckWhere, include: deckFeedInclude, orderBy: order(sort), take: limit + 1 }),
     type === "decks" ? 0 : db.note.count({ where: noteWhere }),
     type === "notes" ? 0 : db.deck.count({ where: deckWhere }),
   ]);
@@ -216,17 +283,28 @@ export async function exploreFacets() {
   return { subjects, tags: tagNames };
 }
 
-/** Most engagement (likes, saves, views) in the last 7 days. */
+/**
+ * Most activity in the last 7 days: likes, saves, views, ratings, and (for decks) people other
+ * than the owner studying them. Only real activity counts, so this is empty until there is some.
+ */
 export async function trending(limit = 6) {
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const recent = { createdAt: { gte: since } };
-  const [nl, ns, nv, dl, ds, dv] = await Promise.all([
+  const [nl, ns, nv, dl, ds, dv, nr, dr, studies] = await Promise.all([
     db.noteLike.groupBy({ by: ["noteId"], where: { ...recent, note: PUBLIC_NOTE }, _count: { _all: true } }),
     db.noteSave.groupBy({ by: ["noteId"], where: { ...recent, note: PUBLIC_NOTE }, _count: { _all: true } }),
     db.noteView.groupBy({ by: ["noteId"], where: { ...recent, note: PUBLIC_NOTE }, _count: { _all: true } }),
     db.deckLike.groupBy({ by: ["deckId"], where: { ...recent, deck: PUBLIC_DECK }, _count: { _all: true } }),
     db.deckSave.groupBy({ by: ["deckId"], where: { ...recent, deck: PUBLIC_DECK }, _count: { _all: true } }),
     db.deckView.groupBy({ by: ["deckId"], where: { ...recent, deck: PUBLIC_DECK }, _count: { _all: true } }),
+    db.noteRating.groupBy({ by: ["noteId"], where: { updatedAt: { gte: since }, note: PUBLIC_NOTE }, _count: { _all: true } }),
+    db.deckRating.groupBy({ by: ["deckId"], where: { updatedAt: { gte: since }, deck: PUBLIC_DECK }, _count: { _all: true } }),
+    // Who studied which public deck this week (capped; enough to rank a handful).
+    db.studySession.findMany({
+      where: { completedAt: { gte: since }, deck: PUBLIC_DECK },
+      select: { userId: true, deckId: true, deck: { select: { userId: true } } },
+      take: 5000,
+    }),
   ]);
   // Saves and likes signal more intent than a view.
   const score = new Map<string, number>();
@@ -237,6 +315,11 @@ export async function trending(limit = 6) {
   dl.forEach((r) => add(`deck:${r.deckId}`, r._count._all, 3));
   ds.forEach((r) => add(`deck:${r.deckId}`, r._count._all, 4));
   dv.forEach((r) => add(`deck:${r.deckId}`, r._count._all, 1));
+  nr.forEach((r) => add(`note:${r.noteId}`, r._count._all, 3));
+  dr.forEach((r) => add(`deck:${r.deckId}`, r._count._all, 3));
+  // Each person studying a deck counts once, however many sessions; the owner doesn't count.
+  const learners = new Set(studies.filter((x) => x.deckId && x.userId !== x.deck?.userId).map((x) => `${x.deckId}|${x.userId}`));
+  learners.forEach((k) => add(`deck:${k.split("|")[0]}`, 1, 4));
 
   const top = [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
   const noteIds = top.filter(([k]) => k.startsWith("note:")).map(([k]) => k.slice(5));
@@ -305,4 +388,128 @@ export async function recommended(userId: string, limit = 6) {
     personalized: interests.length > 0,
     items: [...notes.map(noteToFeed), ...decks.map(deckToFeed)].sort(compareFeed("liked")).slice(0, limit),
   };
+}
+
+/** Items a moderator chose for the Featured section, newest pick first. Empty unless someone chose. */
+export async function featured(limit = 6) {
+  const [notes, decks] = await Promise.all([
+    db.note.findMany({ where: { ...PUBLIC_NOTE, featuredAt: { not: null } }, include: noteFeedInclude, omit: noteFeedOmit, orderBy: { featuredAt: "desc" }, take: limit }),
+    db.deck.findMany({ where: { ...PUBLIC_DECK, featuredAt: { not: null } }, include: deckFeedInclude, orderBy: { featuredAt: "desc" }, take: limit }),
+  ]);
+  const at = new Map<string, number>([
+    ...notes.map((n) => [`note:${n.id}`, n.featuredAt!.getTime()] as const),
+    ...decks.map((d) => [`deck:${d.id}`, d.featuredAt!.getTime()] as const),
+  ]);
+  return [...notes.map(noteToFeed), ...decks.map(deckToFeed)]
+    .sort((a, b) => at.get(`${b.kind}:${b.id}`)! - at.get(`${a.kind}:${a.id}`)!)
+    .slice(0, limit);
+}
+
+/** Highest-rated items with enough ratings to mean something. */
+export async function topRated(limit = 6) {
+  const enough = { ratingCount: { gte: MIN_RATINGS_FOR_RANKING } };
+  const [notes, decks] = await Promise.all([
+    db.note.findMany({ where: { ...PUBLIC_NOTE, ...enough }, include: noteFeedInclude, omit: noteFeedOmit, orderBy: [{ ratingScore: "desc" }, { publishedAt: "desc" }], take: limit }),
+    db.deck.findMany({ where: { ...PUBLIC_DECK, ...enough }, include: deckFeedInclude, orderBy: [{ ratingScore: "desc" }, { publishedAt: "desc" }], take: limit }),
+  ]);
+  return [...notes.map(noteToFeed), ...decks.map(deckToFeed)].sort(compareFeed("rated")).slice(0, limit);
+}
+
+export type SubjectCount = { subject: string; notes: number; decks: number; total: number };
+
+/** Subjects with the most public material, with real counts. */
+export async function popularSubjects(limit = 12): Promise<SubjectCount[]> {
+  const [notes, decks] = await Promise.all([
+    db.note.groupBy({ by: ["subject"], where: { ...PUBLIC_NOTE, subject: { not: "" } }, _count: { _all: true } }),
+    db.deck.groupBy({ by: ["subject"], where: { ...PUBLIC_DECK, subject: { not: "" } }, _count: { _all: true } }),
+  ]);
+  const map = new Map<string, SubjectCount>();
+  const get = (subject: string) => map.get(subject) ?? map.set(subject, { subject, notes: 0, decks: 0, total: 0 }).get(subject)!;
+  notes.forEach((n) => (get(n.subject).notes = n._count._all));
+  decks.forEach((d) => (get(d.subject).decks = d._count._all));
+  return [...map.values()]
+    .map((c) => ({ ...c, total: c.notes + c.decks }))
+    .sort((a, b) => b.total - a.total || a.subject.localeCompare(b.subject))
+    .slice(0, limit);
+}
+
+/** How much the community has published, for the empty state and headings. */
+export async function communityTotals() {
+  const [notes, decks] = await Promise.all([db.note.count({ where: PUBLIC_NOTE }), db.deck.count({ where: PUBLIC_DECK })]);
+  return { notes, decks, total: notes + decks };
+}
+
+export type Suggestion =
+  | { type: "item"; kind: "note" | "deck"; id: string; label: string; detail: string }
+  | { type: "subject"; label: string; detail: string }
+  | { type: "tag"; label: string; detail: string }
+  | { type: "creator"; label: string; detail: string; username: string };
+
+/**
+ * Search-as-you-type suggestions from listed material only: titles, subjects, tags, and creators
+ * who have published something. Never searches note bodies (too slow) or email addresses.
+ */
+export async function suggestions(raw: string, limit = 4): Promise<Suggestion[]> {
+  const q = raw.trim().replace(/\s+/g, " ").slice(0, 60);
+  if (q.length < 2) return [];
+  const lower = q.toLowerCase();
+  const [notes, decks, noteSubjects, deckSubjects, tags, creators] = await Promise.all([
+    db.note.findMany({ where: { ...PUBLIC_NOTE, title: { contains: q } }, select: { id: true, title: true, subject: true }, orderBy: { likes: { _count: "desc" } }, take: limit }),
+    db.deck.findMany({ where: { ...PUBLIC_DECK, title: { contains: q } }, select: { id: true, title: true, subject: true, _count: { select: { cards: true } } }, orderBy: { likes: { _count: "desc" } }, take: limit }),
+    db.note.groupBy({ by: ["subject"], where: { ...PUBLIC_NOTE, subject: { contains: q } }, _count: { _all: true } }),
+    db.deck.groupBy({ by: ["subject"], where: { ...PUBLIC_DECK, subject: { contains: q } }, _count: { _all: true } }),
+    db.tag.findMany({
+      where: { name: { contains: lower }, OR: [{ notes: { some: { note: PUBLIC_NOTE } } }, { decks: { some: { deck: PUBLIC_DECK } } }] },
+      select: { name: true, _count: { select: { notes: { where: { note: PUBLIC_NOTE } }, decks: { where: { deck: PUBLIC_DECK } } } } },
+      take: 20,
+    }),
+    db.user.findMany({
+      where: {
+        OR: [{ username: { contains: lower } }, { name: { contains: q } }],
+        AND: [{ OR: [{ notes: { some: PUBLIC_NOTE } }, { decks: { some: PUBLIC_DECK } }] }],
+      },
+      select: { username: true, name: true },
+      take: limit,
+    }),
+  ]);
+
+  const subjectCounts = new Map<string, number>();
+  [...noteSubjects, ...deckSubjects].forEach((x) => subjectCounts.set(x.subject, (subjectCounts.get(x.subject) ?? 0) + x._count._all));
+  const subjects = [...subjectCounts.entries()]
+    .sort((a, b) => Number(b[0].toLowerCase().startsWith(lower)) - Number(a[0].toLowerCase().startsWith(lower)) || b[1] - a[1])
+    .slice(0, 3);
+  const tagList = tags
+    .map((t) => ({ name: t.name, count: t._count.notes + t._count.decks }))
+    .filter((t) => t.count > 0)
+    .sort((a, b) => Number(b.name.startsWith(lower)) - Number(a.name.startsWith(lower)) || b.count - a.count)
+    .slice(0, 3);
+  const items = [
+    ...notes.map((n) => ({ type: "item" as const, kind: "note" as const, id: n.id, label: n.title || "Untitled", detail: n.subject ? `Note · ${n.subject}` : "Note" })),
+    ...decks.map((d) => ({ type: "item" as const, kind: "deck" as const, id: d.id, label: d.title, detail: `Deck · ${d._count.cards} card${d._count.cards === 1 ? "" : "s"}` })),
+  ];
+  return [
+    ...items
+      .sort((a, b) => Number(b.label.toLowerCase().startsWith(lower)) - Number(a.label.toLowerCase().startsWith(lower)))
+      .slice(0, 5),
+    ...subjects.map(([label, n]) => ({ type: "subject" as const, label, detail: `Subject · ${n} item${n === 1 ? "" : "s"}` })),
+    ...tagList.map((t) => ({ type: "tag" as const, label: t.name, detail: `Tag · ${t.count} item${t.count === 1 ? "" : "s"}` })),
+    ...creators.map((c) => ({ type: "creator" as const, label: c.name, username: c.username, detail: `Creator · @${c.username}` })),
+  ];
+}
+
+export type Preview =
+  | { kind: "deck"; id: string; title: string; description: string; cardCount: number; cards: { question: string; answer: string }[] }
+  | { kind: "note"; id: string; title: string; description: string; excerpt: string };
+
+/** A quick look at a shared item: its first cards, or the start of the note. */
+export async function preview(kind: "note" | "deck", id: string): Promise<Preview | null> {
+  if (kind === "deck") {
+    const d = await db.deck.findFirst({
+      where: { id, ...SHARED_DECK },
+      select: { id: true, title: true, description: true, _count: { select: { cards: true } }, cards: { orderBy: { position: "asc" }, take: 5, select: { question: true, answer: true } } },
+    });
+    return d && { kind: "deck", id: d.id, title: d.title, description: d.description, cardCount: d._count.cards, cards: d.cards };
+  }
+  const n = await db.note.findFirst({ where: { id, ...SHARED_NOTE }, select: { id: true, title: true, description: true, excerpt: true } });
+  return n && { kind: "note", id: n.id, title: n.title || "Untitled", description: n.description, excerpt: n.excerpt };
 }

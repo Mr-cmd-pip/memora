@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
+import { studyableDeck } from "@/lib/review";
 import { requireUser } from "@/lib/auth";
 import { pruneTags, tagConnections } from "@/lib/tags";
 import { deckSchema, fieldErrors, studyResultSchema, type ActionResult, type DeckInput } from "@/lib/validation";
@@ -101,8 +102,8 @@ export async function recordStudySession(input: {
   if (!parsed.success) return invalid(parsed.error);
   const { deckId, mode, durationSec, results } = parsed.data;
 
-  // You can study your own decks and any public deck.
-  const studyable = { OR: [{ userId: user.id }, { visibility: "PUBLIC" }] };
+  // You can study your own decks and any deck shared with you by link.
+  const studyable = studyableDeck(user.id);
   let deck: { id: string; userId: string; title: string } | null = null;
   let cardIds: Set<string>;
   if (deckId) {

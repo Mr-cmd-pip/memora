@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui/card";
 import { cn, pluralize, timeAgo } from "@/lib/utils";
+import { VisibilityBadge } from "@/components/community/visibility-badge";
 
 export const metadata: Metadata = { title: "Flashcards" };
 
@@ -79,7 +80,7 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
                     </Link>
                     {deck.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{deck.description}</p>}
                     <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs text-muted">
-                      {deck.visibility === "PUBLIC" && <Badge tone="success">Public</Badge>}
+                      <VisibilityBadge visibility={deck.visibility} removed={!!deck.removedAt} />
                       {deck.subject && <Badge tone="accent">{deck.subject}</Badge>}
                       <span>{pluralize(deck._count.cards, "card")}</span>
                       {score !== null && <span>Last score {score}%</span>}

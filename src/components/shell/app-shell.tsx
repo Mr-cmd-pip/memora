@@ -17,6 +17,7 @@ import {
   Plus,
   Settings,
   ShieldCheck,
+  Flag,
   UserRound,
   X,
 } from "lucide-react";
@@ -139,6 +140,7 @@ function SidebarContent({
       ? [
           ...account,
           { href: "/admin/ai", label: "AI Admin", icon: ShieldCheck },
+          { href: "/admin/reports", label: "Moderation", icon: Flag },
         ]
       : account,
   ];

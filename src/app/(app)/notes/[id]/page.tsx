@@ -15,6 +15,7 @@ import { Bookmark, Eye, Heart } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { NoteAiActions } from "@/components/ai/note-ai-actions";
 import { TrackOpen } from "@/components/track-open";
+import { isShared } from "@/lib/community";
 
 export const metadata: Metadata = { title: "Note" };
 
@@ -32,7 +33,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           <ArrowLeft className="h-4 w-4" aria-hidden /> All notes
         </Link>
         <div className="flex flex-wrap gap-2">
-          <ContentActions kind="note" id={note.id} title={note.title} sharePath={note.visibility === "PUBLIC" ? `/n/${note.id}` : undefined} />
+          <ContentActions kind="note" id={note.id} title={note.title} sharePath={isShared(note) ? `/n/${note.id}` : undefined} />
           <ButtonLink href={`/notes/${note.id}/edit`}>
             <Pencil className="h-4 w-4" aria-hidden /> Edit
           </ButtonLink>
@@ -43,7 +44,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
         {note.isDraft ? (
           <p className="text-sm text-muted">This is a draft. Save it from the editor before publishing.</p>
         ) : (
-          <VisibilityControl kind="note" id={note.id} initial={note.visibility as Visibility} />
+          <VisibilityControl kind="note" id={note.id} initial={note.visibility as Visibility} removed={!!note.removedAt} />
         )}
         <div className="flex items-center gap-3 text-sm text-muted tabular-nums">
           <span className="inline-flex items-center gap-1" aria-label={`${note._count.likes} likes`}><Heart className="h-3.5 w-3.5" aria-hidden />{note._count.likes}</span>

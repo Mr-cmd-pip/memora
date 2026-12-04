@@ -17,6 +17,7 @@ import { MODE_LABELS, parseMode } from "@/lib/srs";
 import { MasteryBar } from "@/components/study/mastery";
 import { StudyModeTabs } from "@/components/study/mode-tabs";
 import { TrackOpen } from "@/components/track-open";
+import { isShared } from "@/lib/community";
 
 export const metadata: Metadata = { title: "Deck" };
 
@@ -50,7 +51,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
       </Link>
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
-        <VisibilityControl kind="deck" id={deck.id} initial={deck.visibility as Visibility} />
+        <VisibilityControl kind="deck" id={deck.id} initial={deck.visibility as Visibility} removed={!!deck.removedAt} />
         <div className="flex items-center gap-3 text-sm text-muted tabular-nums">
           <span className="inline-flex items-center gap-1" aria-label={`${c.likes} likes`}><Heart className="h-3.5 w-3.5" aria-hidden />{c.likes}</span>
           <span className="inline-flex items-center gap-1" aria-label={`${c.saves} saves`}><Bookmark className="h-3.5 w-3.5" aria-hidden />{c.saves}</span>
@@ -86,7 +87,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
           )}
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          <ContentActions kind="deck" id={deck.id} title={deck.title} sharePath={deck.visibility === "PUBLIC" ? `/d/${deck.id}` : undefined} />
+          <ContentActions kind="deck" id={deck.id} title={deck.title} sharePath={isShared(deck) ? `/d/${deck.id}` : undefined} />
           <ButtonLink href={`/decks/${deck.id}/edit`} variant="secondary">
             <Pencil className="h-4 w-4" aria-hidden /> Edit
           </ButtonLink>
