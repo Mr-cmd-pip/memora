@@ -5,8 +5,7 @@ import { useRef, useState } from "react";
 import { CheckCircle2, FileUp, XCircle } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
-
-const MAX_BYTES = 10 * 1024 * 1024;
+import { MAX_PDF_PAGES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-limits";
 
 type Status =
   | { state: "idle" }
@@ -20,7 +19,9 @@ function precheck(file: File) {
   const ext = file.name.toLowerCase().split(".").pop();
   if (ext !== "pdf" && ext !== "txt") return "Only PDF and TXT files are supported.";
   if (file.size === 0) return "The file is empty.";
-  if (file.size > MAX_BYTES) return `Files can be up to 10 MB (this one is ${(file.size / 1024 / 1024).toFixed(1)} MB).`;
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return `Files can be up to ${MAX_UPLOAD_LABEL} (this one is ${(file.size / 1024 / 1024).toFixed(1)} MB). Try splitting the PDF or saving it as TXT.`;
+  }
   return null;
 }
 
@@ -52,7 +53,9 @@ export function DocumentUpload() {
         setStatus({ state: "done", name: file.name, pages: res.pageCount ?? 0, chars: res.charCount ?? 0 });
         router.push(`/ai/documents/${res.id}`);
       } else {
-        setStatus({ state: "error", message: res?.error ?? `Upload failed (${xhr.status}). Try again.` });
+        // A 413 from the hosting platform arrives before our route runs, so it has no JSON body.
+        const fallback = xhr.status === 413 ? `Files can be up to ${MAX_UPLOAD_LABEL}.` : `Upload failed (${xhr.status}). Try again.`;
+        setStatus({ state: "error", message: res?.error ?? fallback });
       }
     };
     xhr.onerror = () => setStatus({ state: "error", message: "Upload failed. Check your connection and try again." });
@@ -83,7 +86,12 @@ export function DocumentUpload() {
       >
         <FileUp className="mb-2 h-6 w-6 text-accent" aria-hidden />
         <p className="font-medium">Drop a PDF or TXT file here</p>
-        <p className="mt-0.5 text-xs text-muted">Up to 10 MB, and PDFs up to 300 pages. Scanned PDFs without a text layer won&apos;t work.</p>
+        <p id="upload-size-limit" className="mt-2 inline-flex items-center rounded-full border border-line bg-canvas px-2.5 py-0.5 text-xs font-medium text-ink-soft">
+          Maximum file size: {MAX_UPLOAD_LABEL}
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          PDFs up to {MAX_PDF_PAGES} pages. Scanned PDFs without a text layer won&apos;t work.
+        </p>
         <label
           className={cn(
             "mt-4 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover",
@@ -97,6 +105,7 @@ export function DocumentUpload() {
             type="file"
             accept=".pdf,.txt,application/pdf,text/plain"
             className="sr-only"
+            aria-describedby="upload-size-limit"
             disabled={busy}
             onChange={(e) => {
               const file = e.target.files?.[0];
