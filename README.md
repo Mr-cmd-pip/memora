@@ -1,4 +1,4 @@
-# Cardio (card.io)
+# Cardio (Card.io)
 
 A full-stack notes and flashcards app built with Next.js 16 (App Router), Prisma and SQLite.
 

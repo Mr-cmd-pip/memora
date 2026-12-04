@@ -20,7 +20,7 @@ export function Logo({ size = "md", className }: { size?: keyof typeof logoSizes
     <span className={cn("inline-flex items-center gap-2 font-display font-bold tracking-tight text-ink", logoSizes[size], className)}>
       <LogoMark />
       <span>
-        card<span className="text-accent">.io</span>
+        Card<span className="text-accent">.io</span>
       </span>
     </span>
   );
