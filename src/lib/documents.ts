@@ -1,7 +1,7 @@
 import "server-only";
+import { MAX_PDF_PAGES, MAX_UPLOAD_BYTES, TOO_LARGE_MESSAGE } from "./upload-limits";
 
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
-export const MAX_PDF_PAGES = 300;
+export { MAX_PDF_PAGES, MAX_UPLOAD_BYTES, TOO_LARGE_MESSAGE };
 export const MAX_STORED_CHARS = 1_000_000;
 export const MAX_DOCUMENTS = 50;
 export const UPLOADS_PER_HOUR = 20;
@@ -46,7 +46,7 @@ function sections(text: string) {
 /** Validate a file by its content (not just its name) and extract readable text. */
 export async function extractDocument(filename: string, bytes: Uint8Array): Promise<Extracted> {
   if (bytes.length === 0) throw new ExtractError("The file is empty.");
-  if (bytes.length > MAX_UPLOAD_BYTES) throw new ExtractError("Files can be up to 10 MB.");
+  if (bytes.length > MAX_UPLOAD_BYTES) throw new ExtractError(TOO_LARGE_MESSAGE);
   const ext = filename.toLowerCase().split(".").pop();
 
   if (ext === "pdf") {

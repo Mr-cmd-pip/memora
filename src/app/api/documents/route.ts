@@ -5,6 +5,7 @@ import {
   ExtractError,
   MAX_DOCUMENTS,
   MAX_UPLOAD_BYTES,
+  TOO_LARGE_MESSAGE,
   UPLOADS_PER_HOUR,
   extractDocument,
 } from "@/lib/documents";
@@ -16,7 +17,7 @@ const err = (error: string, status: number) => NextResponse.json({ ok: false, er
 
 /**
  * Upload a PDF or TXT file. Only the extracted text is stored, privately for the uploader.
- * A route handler (rather than a server action) so files up to 10 MB are accepted.
+ * A route handler (rather than a server action) so files up to the upload limit (see lib/upload-limits.ts) are accepted.
  */
 export async function POST(request: NextRequest) {
   const user = await getCurrentUser();
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
   }
 
   const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > MAX_UPLOAD_BYTES + 64 * 1024) return err("Files can be up to 10 MB.", 413);
+  if (length > MAX_UPLOAD_BYTES + 64 * 1024) return err(TOO_LARGE_MESSAGE, 413);
 
   const [recent, total] = await Promise.all([
     db.document.count({ where: { userId: user.id, createdAt: { gte: new Date(Date.now() - 3600_000) } } }),
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
     return err("The upload couldn't be read. Try again.", 400);
   }
   if (!file) return err("Choose a file to upload.", 400);
-  if (file.size > MAX_UPLOAD_BYTES) return err("Files can be up to 10 MB.", 413);
+  if (file.size > MAX_UPLOAD_BYTES) return err(TOO_LARGE_MESSAGE, 413);
 
   const filename = file.name.replace(/[\u0000-\u001f\\/]/g, "").trim().slice(0, 200) || "document";
   try {
