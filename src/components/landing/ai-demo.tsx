@@ -62,7 +62,7 @@ export function AiDemo() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div data-reveal-group className="grid gap-6 lg:grid-cols-2">
       <Card className="flex flex-col p-5">
         <p className="text-xs font-medium text-muted">Your note</p>
         <p className="mt-1 font-display text-lg font-semibold">Cellular respiration</p>

@@ -22,10 +22,10 @@ import { Badge, Card } from "@/components/ui/card";
 export function SectionHeading({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   return (
     <div className="max-w-2xl">
-      <h2 id={id} className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+      <h2 id={id} data-reveal className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
         {title}
       </h2>
-      {children && <p className="mt-3 text-lg leading-relaxed text-ink-soft">{children}</p>}
+      {children && <p data-reveal className="mt-3 text-lg leading-relaxed text-ink-soft">{children}</p>}
     </div>
   );
 }
@@ -40,7 +40,7 @@ const STEPS = [
 
 export function Workflow() {
   return (
-    <ol className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+    <ol data-reveal-group className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
       {STEPS.map((s, n) => (
         <li key={s.title} className="relative border-t-2 border-line pt-5">
           {/* The ruled line fills in along the loop: first step accent, the rest card lines. */}
@@ -69,7 +69,7 @@ const FEATURES = [
 /** A ruled list, not a grid of feature tiles: it reads like the notes it describes. */
 export function Features() {
   return (
-    <dl className="mt-10 grid gap-x-12 sm:grid-cols-2">
+    <dl data-reveal-group className="mt-10 grid gap-x-12 sm:grid-cols-2">
       {FEATURES.map((f) => (
         <div key={f.title} className="flex gap-4 border-t border-line py-5">
           <f.icon className="mt-1 h-5 w-5 shrink-0 text-accent" aria-hidden />
@@ -97,7 +97,7 @@ const SHARING = [
 export function Community() {
   return (
     <div className="mt-10 grid items-start gap-10 lg:grid-cols-[1fr_24rem]">
-      <ul className="space-y-4">
+      <ul data-reveal-group className="space-y-4">
         {SHARING.map((s) => (
           <li key={s.text} className="flex gap-3 text-ink-soft">
             <s.icon className="mt-1 h-4 w-4 shrink-0 text-accent" aria-hidden />
@@ -105,7 +105,7 @@ export function Community() {
           </li>
         ))}
       </ul>
-      <figure>
+      <figure data-reveal>
         <Card className="p-5" aria-hidden>
           <div className="flex items-center gap-2 text-xs text-muted">
             <Layers className="h-3.5 w-3.5" /> <span className="font-medium text-ink-soft">Deck</span>

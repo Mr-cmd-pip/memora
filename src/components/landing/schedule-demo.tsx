@@ -34,7 +34,7 @@ export function ScheduleDemo() {
   const last = steps.at(-1);
 
   return (
-    <div className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+    <div data-reveal className="rounded-xl border border-line bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 text-sm text-muted">Try:</span>
         {PRESETS.map((p) => (
