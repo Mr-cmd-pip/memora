@@ -38,7 +38,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const clampEase = (e: number) => Math.min(MAX_EASE, Math.max(MIN_EASE, Math.round(e * 100) / 100));
 
-export function nextSchedule(prev: ScheduleState, rating: Rating, now = new Date()) {
+/** The stored schedule, when there is one: lets nextSchedule tell an on-time review from an early one. */
+export type ScheduleTiming = { dueAt?: Date | null; lastReviewedAt?: Date | null; lastRating?: number | null };
+
+/** The interval an on-time review would give: the original SM-2 variant, unchanged. */
+function onTime(prev: ScheduleState, rating: Rating) {
   let { easeFactor, intervalDays, repetitions, lapses } = prev;
 
   switch (rating) {
@@ -62,15 +66,81 @@ export function nextSchedule(prev: ScheduleState, rating: Rating, now = new Date
       repetitions += 1;
       break;
   }
+  return { easeFactor, intervalDays, repetitions, lapses };
+}
 
-  intervalDays = Math.min(MAX_INTERVAL_DAYS, intervalDays);
+/**
+ * A card studied before it was due (in Flashcard or Shuffle mode, or a second pass in one sitting).
+ * Without this, studying a deck three times in an afternoon would push its cards a week out.
+ *
+ * - Correct: the interval only grows by the share of the wait that actually passed, and ease is unchanged.
+ * - Shaky: ease drops, but the interval doesn't grow.
+ * - Missed: a lapse as usual, unless the card was already missed and is still waiting to be relearned,
+ *   so practising a missed card again in the same sitting doesn't count against it twice.
+ */
+function early(prev: ScheduleState, rating: Rating, timing: Required<Pick<ScheduleTiming, "lastReviewedAt">> & ScheduleTiming, now: Date) {
+  const lastRating = timing.lastRating ?? null;
+  const alreadyMissed = lastRating !== null && lastRating <= 2;
+  if (rating === 1) {
+    if (lastRating === 1) return { ...prev, repetitions: 0, intervalDays: RELEARN_DAYS };
+    return onTime(prev, 1);
+  }
+  if (rating === 2) {
+    return { ...prev, easeFactor: alreadyMissed ? prev.easeFactor : clampEase(prev.easeFactor - 0.15) };
+  }
+  const elapsed = Math.max(0, (now.getTime() - timing.lastReviewedAt!.getTime()) / DAY_MS);
+  const share = Math.min(1, elapsed / Math.max(prev.intervalDays, RELEARN_DAYS));
+  const full = onTime(prev, rating);
   return {
-    easeFactor,
+    easeFactor: prev.easeFactor,
+    intervalDays: prev.intervalDays + (full.intervalDays - prev.intervalDays) * share,
+    repetitions: share >= 0.5 ? full.repetitions : prev.repetitions,
+    lapses: prev.lapses,
+  };
+}
+
+/**
+ * The next schedule after a rating. Pass the stored schedule's dates (`timing`) so a card reviewed
+ * before it was due isn't rescheduled as if the full wait had passed; on-time reviews are unaffected.
+ */
+export function nextSchedule(prev: ScheduleState, rating: Rating, now = new Date(), timing?: ScheduleTiming) {
+  const isEarly = !!(timing?.dueAt && timing.lastReviewedAt && now.getTime() < timing.dueAt.getTime());
+  const next = isEarly ? early(prev, rating, { ...timing, lastReviewedAt: timing!.lastReviewedAt! }, now) : onTime(prev, rating);
+  const intervalDays = Math.min(MAX_INTERVAL_DAYS, next.intervalDays);
+  return {
+    easeFactor: next.easeFactor,
     intervalDays,
-    repetitions,
-    lapses,
+    repetitions: next.repetitions,
+    lapses: next.lapses,
     dueAt: new Date(now.getTime() + intervalDays * DAY_MS),
   };
+}
+
+/** How well a card is learned, from its review schedule. */
+export const MASTERY_LEVELS = ["new", "learning", "familiar", "proficient", "mastered"] as const;
+export type Mastery = (typeof MASTERY_LEVELS)[number];
+export const MASTERY_LABELS: Record<Mastery, string> = {
+  new: "New",
+  learning: "Learning",
+  familiar: "Familiar",
+  proficient: "Proficient",
+  mastered: "Mastered",
+};
+export const MASTERY_HINTS: Record<Mastery, string> = {
+  new: "Not reviewed yet",
+  learning: "Comes back within a day",
+  familiar: "Remembered for a few days",
+  proficient: "Remembered for a week or more",
+  mastered: "Remembered for three weeks or more",
+};
+export type MasteryInput = { intervalDays: number; repetitions: number; reviewCount: number; lastRating: number | null };
+
+export function masteryLevel(s: MasteryInput | null | undefined): Mastery {
+  if (!s || s.reviewCount === 0) return "new";
+  if (s.repetitions === 0 || s.intervalDays < 1 || (s.lastRating !== null && s.lastRating <= 1)) return "learning";
+  if (s.intervalDays < 7) return "familiar";
+  if (s.intervalDays < 21) return "proficient";
+  return "mastered";
 }
 
 /**
@@ -106,14 +176,26 @@ export function formatInterval(days: number) {
   return `${Math.round(days / 365)} y`;
 }
 
-export const STUDY_MODES = ["flashcard", "random", "review", "difficult"] as const;
+/** Flashcard modes rate each card and update its review schedule. */
+export const FLASHCARD_MODES = ["flashcard", "random", "review", "difficult"] as const;
+/** Quiz modes test recognition and recall; they record results (and misses) but never change the schedule. */
+export const QUIZ_MODES = ["choice", "written", "truefalse", "match", "exam"] as const;
+export const STUDY_MODES = [...FLASHCARD_MODES, ...QUIZ_MODES] as const;
+export type FlashcardMode = (typeof FLASHCARD_MODES)[number];
+export type QuizMode = (typeof QUIZ_MODES)[number];
 export type StudyMode = (typeof STUDY_MODES)[number];
 export const MODE_LABELS: Record<StudyMode, string> = {
-  flashcard: "Flashcard",
-  random: "Randomized",
-  review: "Review",
+  flashcard: "Flashcards",
+  random: "Shuffle",
+  review: "Spaced review",
   difficult: "Difficult cards",
+  choice: "Multiple choice",
+  written: "Written answer",
+  truefalse: "True or false",
+  match: "Matching",
+  exam: "Practice exam",
 };
+export const isQuizMode = (m: StudyMode): m is QuizMode => (QUIZ_MODES as readonly string[]).includes(m);
 export const parseMode = (v: unknown): StudyMode =>
   STUDY_MODES.includes(v as StudyMode) ? (v as StudyMode) : "flashcard";
 

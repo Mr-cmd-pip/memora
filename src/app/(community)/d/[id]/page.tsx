@@ -13,7 +13,8 @@ import { ShareButton } from "@/components/community/share-button";
 import { ReportButton } from "@/components/community/report-button";
 import { DuplicateDeckButton } from "@/components/community/duplicate-deck-button";
 import { formatDate, pluralize } from "@/lib/utils";
-import { deckModeCounts } from "@/lib/review";
+import { deckModeCounts, masteryBreakdown, scheduleStates } from "@/lib/review";
+import { MasteryBar } from "@/components/study/mastery";
 import { StudyModeTabs } from "@/components/study/mode-tabs";
 import { TrackOpen } from "@/components/track-open";
 
@@ -120,7 +121,11 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
 
       {user && deck.cards.length > 0 && (
         <section className="mt-6" aria-label="Study modes">
-          <StudyModeTabs base={`/d/${deck.id}/study`} counts={await deckModeCounts(user.id, deck.id, deck.cards.length)} />
+          <div className="mb-4 rounded-xl border border-line bg-surface px-4 py-3">
+            <h2 className="mb-2 text-sm font-semibold text-ink">Your mastery</h2>
+            <MasteryBar counts={masteryBreakdown(deck.cards.map((c) => c.id), await scheduleStates(user.id, deck.cards.map((c) => c.id)))} />
+          </div>
+          <StudyModeTabs base={`/d/${deck.id}/study`} counts={await deckModeCounts(user.id, deck.id, deck.cards)} />
           <p className="mt-2 text-xs text-muted">Your progress and review schedule are saved to your account only.</p>
         </section>
       )}

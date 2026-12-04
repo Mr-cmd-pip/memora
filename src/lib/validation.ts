@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { STUDY_MODES } from "./srs";
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
 const password = z
@@ -125,7 +126,7 @@ export type DeckInput = z.input<typeof deckSchema>;
 export const studyResultSchema = z.object({
   /** null for a spaced-review session that spans several decks. */
   deckId: z.string().min(1).max(64).nullable(),
-  mode: z.enum(["flashcard", "random", "review", "difficult"]).default("flashcard"),
+  mode: z.enum(STUDY_MODES).default("flashcard"),
   durationSec: z.number().int().min(0).max(60 * 60 * 24),
   results: z
     .array(z.object({ cardId: z.string().min(1).max(64), known: z.boolean() }))

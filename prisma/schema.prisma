@@ -373,6 +373,8 @@ model ReviewLog {
   mode         String
   intervalDays Float
   reviewedAt   DateTime @default(now())
+  /// JSON snapshot of the CardSchedule before this rating ("null" if the card was new), so the rating can be undone.
+  previous     String?
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Kept (with cardId null) if the card's owner later deletes the card.
   card         Card?    @relation(fields: [cardId], references: [id], onDelete: SetNull)

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
-import { reviewQueue } from "@/lib/review";
+import { reviewQueue, scheduleStates } from "@/lib/review";
 import { StudySession } from "@/components/study/study-session";
 
 export const metadata: Metadata = { title: "Review session" };
@@ -12,6 +12,7 @@ export default async function ReviewSessionPage() {
   const q = await reviewQueue(user.id);
   const cards = [...q.due, ...q.fresh];
   if (!cards.length) redirect("/review");
+  const states = await scheduleStates(user.id, cards.map((c) => c.id));
 
   return (
     <StudySession
@@ -20,6 +21,7 @@ export default async function ReviewSessionPage() {
       deck={{ id: null, title: "Spaced review" }}
       backHref="/review"
       mode="review"
+      states={states}
       cards={cards.map((c) => ({ id: c.id, question: c.question, answer: c.answer, deckTitle: c.deckTitle }))}
     />
   );

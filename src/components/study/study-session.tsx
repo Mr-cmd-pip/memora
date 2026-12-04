@@ -13,40 +13,62 @@ import {
   Shuffle,
   Target,
   Trophy,
+  Undo2,
   X,
 } from "lucide-react";
 import { recordStudySession } from "@/actions/decks";
-import { rateCard } from "@/actions/review";
-import { MODE_LABELS, RATING_LABELS, isCorrect, type Rating, type StudyMode } from "@/lib/srs";
+import { rateCard, undoRating } from "@/actions/review";
+import {
+  MASTERY_LEVELS,
+  MODE_LABELS,
+  RATING_LABELS,
+  isCorrect,
+  masteryLevel,
+  type FlashcardMode,
+  type MasteryInput,
+  type Rating,
+} from "@/lib/srs";
+import { shuffle } from "@/lib/quiz";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { cn, pluralize } from "@/lib/utils";
 import { Kbd } from "@/components/ui/kbd";
+import { MasteryBadge, MasteryBar } from "./mastery";
 
 type StudyCard = { id: string; question: string; answer: string; deckTitle?: string };
 type SaveState = "idle" | "saving" | "saved" | "error";
 
-function shuffled<T>(items: T[]) {
-  const a = [...items];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-  return a;
-}
+/** One answer, kept so it can be undone. */
+type Step = {
+  cardId: string;
+  index: number;
+  /** The card's rating before this answer, if it had already been rated this round. */
+  before: Rating | undefined;
+  /** Set when this answer was sent to the review schedule (the first rating of the card this round). */
+  logId: Promise<string | null> | null;
+  stateBefore: MasteryInput | undefined;
+};
+
+/** Pixels a swipe must travel to change card. */
+const SWIPE_DISTANCE = 70;
+/** Answers that can be undone, newest first. */
+const UNDO_DEPTH = 20;
 
 export function StudySession({
   deck,
   cards: initialCards,
   backHref = deck.id ? `/decks/${deck.id}` : "/review",
   mode = "flashcard",
+  states: initialStates = {},
 }: {
   /** id is null for a spaced-review session across several decks. */
   deck: { id: string | null; title: string };
   cards: StudyCard[];
   backHref?: string;
-  mode?: StudyMode;
+  mode?: FlashcardMode;
+  /** Each card's review state before the session, for mastery levels. */
+  states?: Record<string, MasteryInput>;
 }) {
   // Freeze the cards for this session: the page may re-render (e.g. after results are
   // saved) with a different due list, which must not change the session in progress.
@@ -56,12 +78,16 @@ export function StudySession({
 
   const [order, setOrder] = useState<string[]>(allIds);
   const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState<"next" | "prev" | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [marks, setMarks] = useState<Record<string, Rating>>({});
+  const [states, setStates] = useState(initialStates);
+  const [steps, setSteps] = useState<Step[]>([]);
+  const [undoError, setUndoError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [isShuffled, setIsShuffled] = useState(mode === "random");
-  // Spaced-repetition updates: sent once per card per round, one at a time.
+  // Spaced-repetition updates: sent once per card per round, one at a time, in order.
   const rated = useRef(new Set<string>());
   const rateQueue = useRef<Promise<void>>(Promise.resolve());
   const [rateFailures, setRateFailures] = useState(0);
@@ -76,7 +102,6 @@ export function StudySession({
   const currentId = order[index]!;
   const current = byId.get(currentId)!;
   const markedCount = order.filter((id) => id in marks).length;
-  const progress = order.length ? (markedCount / order.length) * 100 : 0;
 
   const [duration, setDuration] = useState(0);
   const lastPayload = useRef<Parameters<typeof recordStudySession>[0] | null>(null);
@@ -104,6 +129,7 @@ export function StudySession({
         .map((id) => ({ cardId: id, known: isCorrect(finalMarks[id]!) }));
       setDuration(durationSec);
       setFinished(true);
+      setSteps([]);
       if (results.length) {
         lastPayload.current = { deckId: deck.id, mode, durationSec, results };
         // Save the session after the per-card ratings have gone through.
@@ -113,43 +139,57 @@ export function StudySession({
     [order, deck.id, mode, persist],
   );
 
+  /** Queue a rating for the review schedule; resolves to its log id (for undo), or null if it failed. */
   const sendRating = useCallback(
-    (cardId: string, rating: Rating) => {
-      if (rated.current.has(cardId)) return;
+    (cardId: string, rating: Rating): Promise<string | null> | null => {
+      if (rated.current.has(cardId)) return null;
       rated.current.add(cardId);
+      let resolve!: (id: string | null) => void;
+      const logId = new Promise<string | null>((r) => (resolve = r));
       rateQueue.current = rateQueue.current.then(async () => {
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
             const res = await rateCard({ cardId, rating, mode });
-            if (res.ok) return;
+            if (res.ok) {
+              const { intervalDays, repetitions, reviewCount, lastRating } = res.data;
+              setStates((s) => ({ ...s, [cardId]: { intervalDays, repetitions, reviewCount, lastRating } }));
+              resolve(res.data.logId);
+              return;
+            }
           } catch {
             // network error: retry once
           }
         }
         setRateFailures((n) => n + 1);
+        resolve(null);
       });
+      return logId;
     },
     [mode],
   );
 
   const go = useCallback(
     (to: number) => {
-      if (to < 0 || to >= order.length) return;
+      if (to < 0 || to >= order.length || to === index) return;
+      setDir(to > index ? "next" : "prev");
       setIndex(to);
       setFlipped(false);
     },
-    [order.length],
+    [order.length, index],
   );
 
   const mark = useCallback(
     (rating: Rating) => {
       const next = { ...marks, [currentId]: rating };
       setMarks(next);
-      sendRating(currentId, rating);
+      setUndoError(null);
+      const logId = sendRating(currentId, rating);
+      setSteps((s) => [{ cardId: currentId, index, before: marks[currentId], logId, stateBefore: states[currentId] }, ...s].slice(0, UNDO_DEPTH));
       // Move to the next unmarked card after this one (wrapping); finish when none are left.
       for (let step = 1; step <= order.length; step++) {
         const i = (index + step) % order.length;
         if (!(order[i]! in next)) {
+          setDir("next");
           setIndex(i);
           setFlipped(false);
           return;
@@ -158,15 +198,58 @@ export function StudySession({
       // Every card is rated: show the summary.
       complete(next);
     },
-    [marks, currentId, order, index, complete, sendRating],
+    [marks, currentId, order, index, complete, sendRating, states],
   );
 
-  function startRound(ids: string[], shuffle: boolean) {
-    setOrder(shuffle ? shuffled(ids) : ids);
-    setIsShuffled(shuffle);
+  /** Take back the last answer: the card comes back, answer showing, and its schedule is restored. */
+  const undo = useCallback(() => {
+    const [last, ...rest] = steps;
+    if (!last) return;
+    setSteps(rest);
+    setUndoError(null);
+    setMarks((m) => {
+      const n = { ...m };
+      if (last.before === undefined) delete n[last.cardId];
+      else n[last.cardId] = last.before;
+      return n;
+    });
+    setDir("prev");
+    setIndex(last.index);
+    setFlipped(true);
+    if (!last.logId) return;
+    rated.current.delete(last.cardId);
+    setStates((s) => {
+      const n = { ...s };
+      if (last.stateBefore) n[last.cardId] = last.stateBefore;
+      else delete n[last.cardId];
+      return n;
+    });
+    const logId = last.logId;
+    // Chained after the rating itself, so the undo can never overtake it.
+    rateQueue.current = rateQueue.current.then(async () => {
+      const id = await logId;
+      if (!id) {
+        setRateFailures((n) => Math.max(0, n - 1));
+        return;
+      }
+      try {
+        const res = await undoRating(id);
+        if (!res.ok) setUndoError(res.error);
+      } catch {
+        setUndoError("Couldn't undo that answer. Check your connection.");
+      }
+    });
+  }, [steps]);
+
+  function startRound(ids: string[], shuffled: boolean) {
+    setOrder(shuffled ? shuffle(ids) : ids);
+    setIsShuffled(shuffled);
     setIndex(0);
+    setDir(null);
     setFlipped(false);
     setMarks({});
+    setSteps([]);
+    setUndoError(null);
     setFinished(false);
     setSaveState("idle");
     recorded.current = false;
@@ -175,9 +258,10 @@ export function StudySession({
   }
 
   function shuffleNow() {
-    setOrder((o) => shuffled(o));
+    setOrder((o) => shuffle(o));
     setIsShuffled(true);
     setIndex(0);
+    setDir("next");
     setFlipped(false);
   }
 
@@ -221,11 +305,56 @@ export function StudySession({
         case "p":
           if (flipped) mark(1);
           break;
+        case "z":
+        case "u":
+          e.preventDefault();
+          undo();
+          break;
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finished, flipped, go, index, mark]);
+  }, [finished, flipped, go, index, mark, undo]);
+
+  // Swipe left for the next card, right for the previous one (touch and pen; the mouse clicks).
+  const surface = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; y: number; dx: number; axis: "x" | "y" | null } | null>(null);
+  /** When a swipe ended: the click some browsers fire right after it mustn't flip the card. */
+  const swipedAt = useRef(0);
+
+  function onPointerDown(e: React.PointerEvent) {
+    if (e.pointerType === "mouse" || !e.isPrimary) return;
+    drag.current = { x: e.clientX, y: e.clientY, dx: 0, axis: null };
+    surface.current?.classList.remove("is-settling");
+  }
+  function onPointerMove(e: React.PointerEvent) {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    if (!d.axis && Math.hypot(dx, dy) > 8) {
+      d.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (d.axis === "x") (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    }
+    if (d.axis !== "x") return;
+    // Resist past the first and last card.
+    const atEdge = (dx > 0 && index === 0) || (dx < 0 && index === order.length - 1);
+    d.dx = atEdge ? dx / 4 : dx;
+    if (surface.current) surface.current.style.translate = `${d.dx}px 0`;
+  }
+  function onPointerEnd() {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || d.axis !== "x") return;
+    swipedAt.current = performance.now();
+    const el = surface.current;
+    if (el) {
+      el.classList.add("is-settling");
+      el.style.translate = "";
+    }
+    if (d.dx <= -SWIPE_DISTANCE) go(index + 1);
+    else if (d.dx >= SWIPE_DISTANCE) go(index - 1);
+  }
 
   if (finished) {
     return (
@@ -235,6 +364,7 @@ export function StudySession({
         order={order}
         marks={marks}
         byId={byId}
+        states={states}
         saveState={saveState}
         onRetrySave={() => void persist()}
         onRestart={() => startRound(allIds, mode === "random")}
@@ -247,6 +377,7 @@ export function StudySession({
   }
 
   const mark_ = marks[currentId];
+  const level = masteryLevel(states[currentId]);
 
   return (
     <div className="animate-fade-up">
@@ -255,8 +386,18 @@ export function StudySession({
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
           <span className="truncate">{deck.title}</span>
         </Link>
-        {mode !== "flashcard" && <span className="hidden text-xs font-medium text-accent sm:inline">{MODE_LABELS[mode]} mode</span>}
+        {mode !== "flashcard" && <span className="hidden text-xs font-medium text-accent sm:inline">{MODE_LABELS[mode]}</span>}
         <div className="flex shrink-0 gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={undo}
+            disabled={steps.length === 0}
+            aria-label="Undo last answer"
+            title="Undo last answer (Z)"
+          >
+            <Undo2 className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Undo</span>
+          </Button>
           <Button variant="ghost" size="sm" onClick={shuffleNow} aria-label="Shuffle cards" title="Shuffle">
             <Shuffle className="h-4 w-4" aria-hidden /> <span className="hidden sm:inline">Shuffle</span>
           </Button>
@@ -273,37 +414,38 @@ export function StudySession({
           </span>
           <span className="flex items-center gap-2 text-muted tabular-nums">
             {isShuffled && <span className="rounded-md bg-sunken px-1.5 text-xs font-medium text-ink-soft">Shuffled</span>}
-            {markedCount}/{order.length} reviewed
+            <span id="study-progress-label">{markedCount}/{order.length} answered</span>
           </span>
         </div>
-        <div
-          className="h-2 overflow-hidden rounded-full bg-line"
-          role="progressbar"
-          aria-label="Study progress"
-          aria-valuemin={0}
-          aria-valuemax={order.length}
-          aria-valuenow={markedCount}
-        >
-          <div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${progress}%` }} />
-        </div>
+        <progress className="meter" value={markedCount} max={order.length} aria-labelledby="study-progress-label" />
       </div>
 
       {/* The card. key forces a fresh, unflipped card so the next answer never shows mid-animation. */}
-      <div className="flip-scene">
-        {/* The fade-in lives on this wrapper: opacity on the 3D element itself would flatten preserve-3d. */}
-        <div key={currentId} className="card-enter">
+      <div
+        ref={surface}
+        className="flip-scene swipe-surface"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      >
+        {/* The entry motion lives on this wrapper: opacity on the 3D element itself would flatten preserve-3d. */}
+        <div key={`${currentId}:${round}`} className="card-enter" data-dir={dir ?? undefined}>
           <div
             role="button"
             tabIndex={0}
-            onClick={() => setFlipped((f) => !f)}
+            onClick={() => {
+              if (performance.now() - swipedAt.current < 400) return;
+              setFlipped((f) => !f);
+            }}
             data-flipped={flipped}
             aria-label={flipped ? "Showing answer. Click to show question." : "Showing question. Click to reveal answer."}
-            className="flip-card block h-[min(24rem,56vh)] min-h-72 w-full cursor-pointer rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+            className="flip-card block h-[min(24rem,56vh)] min-h-72 w-full cursor-pointer rounded-xl text-left select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
-            <CardFace label="Question" side="front" status={mark_ === undefined ? undefined : isCorrect(mark_)} hidden={flipped} sub={deck.id ? undefined : current.deckTitle}>
+            <CardFace label="Question" side="front" status={mark_ === undefined ? undefined : isCorrect(mark_)} hidden={flipped} sub={deck.id ? undefined : current.deckTitle} level={level}>
               {current.question}
             </CardFace>
-            <CardFace label="Answer" side="back" status={mark_ === undefined ? undefined : isCorrect(mark_)} hidden={!flipped} sub={deck.id ? undefined : current.deckTitle}>
+            <CardFace label="Answer" side="back" status={mark_ === undefined ? undefined : isCorrect(mark_)} hidden={!flipped} sub={deck.id ? undefined : current.deckTitle} level={level}>
               {current.answer}
             </CardFace>
           </div>
@@ -331,6 +473,11 @@ export function StudySession({
         />
       </div>
       {!flipped && <p className="mt-2 text-center text-xs text-muted">Flip the card, then rate how confident you were.</p>}
+      {undoError && (
+        <p className="mt-2 text-center text-xs text-danger" role="alert">
+          {undoError}
+        </p>
+      )}
 
       <div className="mt-6 flex items-center justify-between gap-3">
         <Button variant="secondary" onClick={() => go(index - 1)} disabled={index === 0}>
@@ -347,7 +494,10 @@ export function StudySession({
         )}
       </div>
 
-      <div className="mt-8 hidden items-start justify-center gap-3 text-xs text-muted sm:flex">
+      <p className="mt-6 text-center text-xs text-muted [@media(hover:hover)]:hidden">
+        Tap the card to flip it. Swipe left or right to move between cards.
+      </p>
+      <div className="mt-8 hidden items-start justify-center gap-3 text-xs text-muted [@media(hover:hover)]:sm:flex">
         <Keyboard className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <ul className="flex flex-wrap gap-x-5 gap-y-2" aria-label="Keyboard shortcuts">
           <li><Kbd>Space</Kbd> flip</li>
@@ -355,6 +505,7 @@ export function StudySession({
           <li><Kbd>1</Kbd>–<Kbd>4</Kbd> how sure you were</li>
           <li><Kbd>P</Kbd> need practice</li>
           <li><Kbd>K</Kbd> know it</li>
+          <li><Kbd>Z</Kbd> undo</li>
         </ul>
       </div>
     </div>
@@ -402,7 +553,7 @@ function RatingGroup({
             aria-pressed={selected === r}
             aria-label={`${label}: ${RATING_LABELS[r]} (${r})`}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed",
               tones.btn,
               selected === r && tones.on,
             )}
@@ -425,6 +576,7 @@ function CardFace({
   hidden,
   children,
   sub,
+  level,
 }: {
   label: string;
   side: "front" | "back";
@@ -432,6 +584,7 @@ function CardFace({
   hidden: boolean;
   children: string;
   sub?: string;
+  level: (typeof MASTERY_LEVELS)[number];
 }) {
   return (
     <div
@@ -446,17 +599,20 @@ function CardFace({
           {label}
           {sub && <span className="font-normal text-muted"> from {sub}</span>}
         </span>
-        {status !== undefined && (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
-              status ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning-ink",
-            )}
-          >
-            {status ? <Check className="h-3 w-3" aria-hidden /> : <Target className="h-3 w-3" aria-hidden />}
-            {status ? "Known" : "Practice"}
-          </span>
-        )}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {status !== undefined && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+                status ? "bg-success-soft text-success-ink" : "bg-warning-soft text-warning-ink",
+              )}
+            >
+              {status ? <Check className="h-3 w-3" aria-hidden /> : <Target className="h-3 w-3" aria-hidden />}
+              {status ? "Known" : "Practice"}
+            </span>
+          )}
+          <MasteryBadge level={level} />
+        </span>
       </div>
       <div className={cn("flex flex-1 overflow-y-auto px-6 pb-3 sm:px-8", side === "back" ? "items-center pt-2" : "")}>
         <p
@@ -481,6 +637,7 @@ function Summary({
   order,
   marks,
   byId,
+  states,
   saveState,
   onRetrySave,
   onRestart,
@@ -494,12 +651,13 @@ function Summary({
   order: string[];
   marks: Record<string, Rating>;
   byId: Map<string, StudyCard>;
+  states: Record<string, MasteryInput>;
   saveState: SaveState;
   onRetrySave: () => void;
   onRestart: () => void;
   onPracticeMissed: (ids: string[]) => void;
   durationSec: number;
-  mode: StudyMode;
+  mode: FlashcardMode;
   rateFailures: number;
 }) {
   const known = order.filter((id) => id in marks && isCorrect(marks[id]!));
@@ -508,8 +666,7 @@ function Summary({
   const skipped = order.filter((id) => !(id in marks));
   const rated = known.length + practice.length;
   const pct = rated ? Math.round((known.length / rated) * 100) : 0;
-  const minutes = Math.floor(durationSec / 60);
-  const seconds = durationSec % 60;
+  const levels = MASTERY_LEVELS.map((m) => ({ m, n: order.filter((id) => masteryLevel(states[id]) === m).length }));
 
   const message =
     pct === 100 ? "Perfect round!" : pct >= 80 ? "Great work!" : pct >= 50 ? "Solid progress." : "Keep at it. Practice makes permanent.";
@@ -528,7 +685,7 @@ function Summary({
           {mode === "review" ? "Review complete" : mode === "difficult" ? "Difficult cards done" : "Deck complete"}
         </h1>
         <p className="mt-1 text-muted">{message}</p>
-        <p className="mt-1 text-xs text-muted">{MODE_LABELS[mode]} mode</p>
+        <p className="mt-1 text-xs text-muted">{MODE_LABELS[mode]}</p>
 
         <div className="mx-auto mt-8 grid max-w-md grid-cols-3 gap-3">
           <Stat value={`${pct}%`} label="Score" />
@@ -550,15 +707,17 @@ function Summary({
           <div className="bg-warning" style={{ width: `${(practice.length / order.length) * 100}%` }} />
         </div>
         <ul className="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-muted">
-          <li>{pluralize(rated, "card")} reviewed</li>
+          <li>{pluralize(rated, "card")} answered</li>
           {skipped.length > 0 && <li>{skipped.length} skipped</li>}
-          <li>
-            {minutes > 0 ? `${minutes}m ` : ""}
-            {seconds}s
-          </li>
+          <li>{formatDuration(durationSec)}</li>
         </ul>
 
-        <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted" role="status">
+        <div className="mx-auto mt-6 max-w-md text-left">
+          <h2 className="mb-2 text-sm font-semibold text-ink">Mastery after this session</h2>
+          <MasteryBar counts={Object.fromEntries(levels.map(({ m, n }) => [m, n])) as Record<(typeof MASTERY_LEVELS)[number], number>} />
+        </div>
+
+        <p className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted" role="status">
           {saveState === "saving" && (
             <>
               <Spinner className="h-3 w-3" /> Saving your results…
@@ -622,7 +781,12 @@ function Summary({
   );
 }
 
-function Stat({ value, label, tone }: { value: string | number; label: string; tone?: string }) {
+export function formatDuration(sec: number) {
+  const m = Math.floor(sec / 60);
+  return `${m > 0 ? `${m}m ` : ""}${sec % 60}s`;
+}
+
+export function Stat({ value, label, tone }: { value: string | number; label: string; tone?: string }) {
   return (
     <div className="rounded-xl bg-canvas px-3 py-4">
       <div className={cn("text-2xl font-semibold tabular-nums", tone)}>{value}</div>

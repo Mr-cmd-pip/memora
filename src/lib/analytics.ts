@@ -262,7 +262,7 @@ export async function getAnalytics(userId: string, tz: string) {
   }
   const stale = staleDeck(deckList, now);
   if (stale) {
-    recs.push({ title: `Revisit “${stale.title}”`, body: "You haven't studied it in over two weeks. A quick pass keeps it fresh.", href: `${stale.href}/study?mode=random`, cta: "Randomized review" });
+    recs.push({ title: `Revisit “${stale.title}”`, body: "You haven't studied it in over two weeks. A quick pass keeps it fresh.", href: `${stale.href}/study?mode=random`, cta: "Study shuffled" });
   }
   const overall = accuracyOf(totals);
   if (overall !== null && overall >= 90 && totals.reviewed >= 30) {
