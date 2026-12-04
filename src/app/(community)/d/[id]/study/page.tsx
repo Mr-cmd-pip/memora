@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { readableDeck } from "@/lib/community";
 import { parseMode } from "@/lib/srs";
 import { DeckStudy } from "@/components/study/deck-study";
+import { TrackOpen } from "@/components/track-open";
 
 export const metadata: Metadata = { title: "Study" };
 
@@ -25,6 +26,9 @@ export default async function PublicStudyPage({
   if (!deck || deck.cards.length === 0) notFound();
 
   return (
-    <DeckStudy userId={user.id} deck={deck} mode={parseMode(mode)} base={`/d/${deck.id}/study`} backHref={`/d/${deck.id}`} />
+    <>
+      <TrackOpen kind="deck" id={deck.id} />
+      <DeckStudy userId={user.id} deck={deck} mode={parseMode(mode)} base={`/d/${deck.id}/study`} backHref={`/d/${deck.id}`} />
+    </>
   );
 }

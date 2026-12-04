@@ -20,6 +20,8 @@ model User {
   avatar          Bytes?
   avatarType      String?
   avatarVersion   Int            @default(0)
+  /// Cards to rate per day, shown as the dashboard's daily goal.
+  dailyGoal       Int            @default(20)
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
   sessions        Session[]
@@ -41,6 +43,7 @@ model User {
   emailTokens     EmailToken[]
   summaries       NoteSummary[]
   aiUsage         AiUsage[]
+  recentOpens     RecentOpen[]
 }
 
 /// Single-use links sent by email: confirm the current address, or confirm a new one.
@@ -529,4 +532,19 @@ model Job {
   @@index([userId, createdAt])
   @@index([userId, dedupeKey])
   @@index([collectionId])
+}
+
+/// The notes and decks a user last opened, for "Recently opened" on the dashboard.
+/// Kept apart from Note/Deck so opening an item never touches its updatedAt.
+/// itemId is not a foreign key (it points at a note or a deck); readers re-check access.
+model RecentOpen {
+  userId   String
+  /// "note" | "deck"
+  kind     String
+  itemId   String
+  openedAt DateTime @default(now())
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind, itemId])
+  @@index([userId, kind, openedAt])
 }

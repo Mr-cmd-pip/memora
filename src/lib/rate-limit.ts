@@ -63,6 +63,7 @@ export const LIMITS = {
   duplicate: [30, 60 * 60_000],
   visibility: [60, 60_000],
   study: [600, 60_000], // per-card ratings and session results
+  open: [120, 60_000], // "recently opened" bookkeeping
   explore: [60, 60_000], // "Load more" on Explore, per IP
   emailSend: [5, 60 * 60_000], // confirmation emails, per account
   emailConfirm: [30, 15 * 60_000], // using confirmation links, per IP

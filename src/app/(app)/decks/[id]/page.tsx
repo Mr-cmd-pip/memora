@@ -14,6 +14,7 @@ import { Bookmark, Eye, GitFork, Heart } from "lucide-react";
 import { formatDate, pluralize, timeAgo } from "@/lib/utils";
 import { deckModeCounts } from "@/lib/review";
 import { StudyModeTabs } from "@/components/study/mode-tabs";
+import { TrackOpen } from "@/components/track-open";
 
 export const metadata: Metadata = { title: "Deck" };
 
@@ -39,6 +40,7 @@ export default async function DeckPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="animate-fade-up">
+      <TrackOpen kind="deck" id={deck.id} />
       <Link href="/decks" className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
         <ArrowLeft className="h-4 w-4" aria-hidden /> All decks
       </Link>

@@ -13,6 +13,7 @@ import type { Visibility } from "@/lib/validation";
 import { Bookmark, Eye, Heart } from "lucide-react";
 import { formatDate } from "@/lib/utils";
 import { NoteAiActions } from "@/components/ai/note-ai-actions";
+import { TrackOpen } from "@/components/track-open";
 
 export const metadata: Metadata = { title: "Note" };
 
@@ -24,6 +25,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
 
   return (
     <article className="animate-fade-up mx-auto max-w-3xl">
+      <TrackOpen kind="note" id={note.id} />
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <Link href="/notes" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
           <ArrowLeft className="h-4 w-4" aria-hidden /> All notes

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/google";
 import { cookies } from "next/headers";
 import { THEME_COLOR, THEME_COOKIE, colorSchemeFor, parseTheme } from "@/lib/theme";
+import { TimeZoneSync } from "@/components/time-zone-sync";
 import "./globals.css";
 
 // Text face built for legibility; display face (with its optical-size axis) for headings and card faces.
@@ -47,6 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         {children}
+        <TimeZoneSync />
       </body>
     </html>
   );
