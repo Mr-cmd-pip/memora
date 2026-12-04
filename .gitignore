@@ -47,3 +47,6 @@ next-env.d.ts
 /prisma/*.db-shm
 /backups
 /.playwright-mcp
+
+# graphify knowledge graph output
+/graphify-out/
