@@ -14,6 +14,7 @@ import { LikeButton, SaveButton, ViewCount } from "@/components/community/engage
 import { ShareButton } from "@/components/community/share-button";
 import { ReportButton } from "@/components/community/report-button";
 import { formatDate } from "@/lib/utils";
+import { TrackOpen } from "@/components/track-open";
 
 async function load(id: string, viewerId?: string) {
   return db.note.findFirst({
@@ -47,6 +48,7 @@ export default async function PublicNotePage({ params }: { params: Promise<{ id:
 
   return (
     <article className="animate-fade-up mx-auto max-w-3xl">
+      {user && <TrackOpen kind="note" id={note.id} />}
       {isOwner && !isPublic && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
           <span className="inline-flex items-center gap-2">

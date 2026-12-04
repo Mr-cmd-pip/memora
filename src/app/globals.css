@@ -461,3 +461,33 @@ body {
     }
   }
 }
+
+/* Determinate progress (daily goal). A native <progress>, fully restyled: the radius and track
+   colour switch off the UA bar, so both fill pseudo-elements are styled, each in its own rule. */
+@layer components {
+  .meter {
+    --meter-radius: 1e5px;
+    --meter-fill: var(--color-accent);
+    appearance: none;
+    border: 0 solid;
+    overflow: clip;
+    display: block;
+    inline-size: 100%;
+    block-size: 0.5rem;
+    border-radius: var(--meter-radius);
+    background: var(--color-sunken);
+    &.is-done { --meter-fill: var(--color-success); }
+  }
+  .meter::-webkit-progress-bar { background: transparent; }
+  .meter::-webkit-progress-value {
+    background: var(--meter-fill);
+    border-radius: var(--meter-radius);
+  }
+  .meter::-moz-progress-bar {
+    background: var(--meter-fill);
+    border-radius: var(--meter-radius);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .meter::-webkit-progress-value { transition: inline-size var(--motion-slow) var(--ease-out-soft); }
+  }
+}

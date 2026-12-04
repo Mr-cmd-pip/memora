@@ -15,6 +15,7 @@ import { DuplicateDeckButton } from "@/components/community/duplicate-deck-butto
 import { formatDate, pluralize } from "@/lib/utils";
 import { deckModeCounts } from "@/lib/review";
 import { StudyModeTabs } from "@/components/study/mode-tabs";
+import { TrackOpen } from "@/components/track-open";
 
 async function load(id: string, viewerId?: string) {
   return db.deck.findFirst({
@@ -50,6 +51,7 @@ export default async function PublicDeckPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="animate-fade-up">
+      {user && <TrackOpen kind="deck" id={deck.id} />}
       {isOwner && !isPublic && (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-sm text-warning-ink">
           <span className="inline-flex items-center gap-2">

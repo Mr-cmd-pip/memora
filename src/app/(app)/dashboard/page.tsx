@@ -1,275 +1,578 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenText, Flame, Layers, Plus, Target, Timer, TrendingUp } from "lucide-react";
-import { db } from "@/lib/db";
+import type { ReactNode } from "react";
+import {
+  ArrowRight,
+  BookOpenText,
+  Bookmark,
+  CalendarClock,
+  CheckCircle2,
+  Compass,
+  Flame,
+  History,
+  Layers,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Target,
+} from "lucide-react";
 import { requireUser } from "@/lib/auth";
-import { Badge, Card, EmptyState, Stat, StatStrip } from "@/components/ui/card";
+import { getDashboard, type Dashboard, type Recommendation } from "@/lib/dashboard";
+import { userTimeZone } from "@/lib/user-time";
+import { dateKey, daysBetween, greetingFor, hourIn } from "@/lib/time";
+import { Badge, Card } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
-import { NoteCard } from "@/components/notes/note-card";
+import { CORRECT, ColumnChart, INCORRECT } from "@/components/charts/column-chart";
+import { GoalControl } from "@/components/dashboard/goal-control";
 import { cn, pluralize, timeAgo } from "@/lib/utils";
-import { Brain } from "lucide-react";
-import { dueCount } from "@/lib/review";
-import { studyStreak } from "@/lib/analytics";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-function dayKey(d: Date) {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
 export default async function DashboardPage() {
   const user = await requireUser();
-  const since = new Date();
-  since.setDate(since.getDate() - 6);
-  since.setHours(0, 0, 0, 0);
-
-  const [noteCount, deckCount, cardCount, recentNotes, recentSessions, totals, sessionDates, weekSessions, due] =
-    await Promise.all([
-      db.note.count({ where: { userId: user.id } }),
-      db.deck.count({ where: { userId: user.id } }),
-      db.card.count({ where: { deck: { userId: user.id } } }),
-      db.note.findMany({
-        where: { userId: user.id },
-        orderBy: { updatedAt: "desc" },
-        take: 4,
-        include: { tags: { include: { tag: true } } },
-        omit: { content: true },
-      }),
-      // Recently studied = this user's own sessions, including public decks by others.
-      db.studySession.findMany({
-        where: { userId: user.id, deck: { OR: [{ userId: user.id }, { visibility: "PUBLIC" }] } },
-        orderBy: { completedAt: "desc" },
-        take: 40,
-        include: {
-          deck: {
-            select: {
-              id: true,
-              title: true,
-              subject: true,
-              userId: true,
-              user: { select: { username: true } },
-              _count: { select: { cards: true } },
-            },
-          },
-        },
-      }),
-      db.studySession.aggregate({
-        where: { userId: user.id },
-        _count: { _all: true },
-        _sum: { totalCards: true, knownCount: true, durationSec: true },
-      }),
-      db.studySession.findMany({
-        where: { userId: user.id },
-        select: { completedAt: true },
-        orderBy: { completedAt: "desc" },
-        take: 400,
-      }),
-      db.studySession.findMany({
-        where: { userId: user.id, completedAt: { gte: since } },
-        select: { completedAt: true, totalCards: true },
-      }),
-      dueCount(user.id),
-    ]);
-
-  type Recent = (typeof recentSessions)[number] & { deck: NonNullable<(typeof recentSessions)[number]["deck"]> };
-  const recentDecks: Recent[] = [];
-  for (const sess of recentSessions) {
-    if (recentDecks.length === 4) break;
-    if (sess.deck && !recentDecks.some((r) => r.deckId === sess.deckId)) recentDecks.push(sess as Recent);
-  }
-
-  const sessions = totals._count._all;
-  const reviewed = totals._sum.totalCards ?? 0;
-  const known = totals._sum.knownCount ?? 0;
-  const accuracy = reviewed ? Math.round((known / reviewed) * 100) : null;
-  const minutes = Math.round((totals._sum.durationSec ?? 0) / 60);
-  const streak = studyStreak(sessionDates.map((s) => s.completedAt));
-
-  // Cards reviewed per day, last 7 days.
-  const week = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(since);
-    d.setDate(since.getDate() + i);
-    return { key: dayKey(d), label: d.toLocaleDateString("en", { weekday: "short" }), count: 0 };
-  });
-  for (const s of weekSessions) {
-    const day = week.find((w) => w.key === dayKey(s.completedAt));
-    if (day) day.count += s.totalCards;
-  }
-  const weekMax = Math.max(...week.map((w) => w.count), 1);
-  const weekTotal = week.reduce((n, w) => n + w.count, 0);
-
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  const tz = await userTimeZone();
+  const d = await getDashboard(user.id, tz);
+  const now = new Date();
   const firstName = user.name.split(" ")[0];
+  const isNew = d.counts.notes === 0 && d.counts.decks === 0 && d.counts.sessions === 0 && d.mastery.tracked === 0;
 
   return (
-    <div className="space-y-10">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-8">
+      {/* Welcome, with the one-line answer to "what now?" and quick-create actions. */}
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl leading-tight font-semibold sm:text-3xl">
-            {greeting}, {firstName}
+            {greetingFor(hourIn(now, tz))}, {firstName}
           </h1>
-          <p className="mt-1.5 text-muted">
-            {streak > 0
-              ? `You're on a ${pluralize(streak, "day")} study streak. Keep it going.`
-              : "Pick up where you left off, or start something new."}
-          </p>
+          <p className="mt-1.5 max-w-2xl text-ink-soft">{summaryLine(d, tz, now, isNew)}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <ButtonLink href="/notes/new" variant="secondary">
+        <nav aria-label="Create" className="flex flex-wrap gap-2 lg:shrink-0">
+          <ButtonLink href="/notes/new" variant="secondary" size="sm">
             <Plus className="h-4 w-4" aria-hidden /> New note
           </ButtonLink>
-          <ButtonLink href="/decks/new">
+          <ButtonLink href="/decks/new" variant="secondary" size="sm">
             <Plus className="h-4 w-4" aria-hidden /> New deck
           </ButtonLink>
-        </div>
-      </div>
-
-      {due > 0 && (
-        <section
-          aria-label="Due for review"
-          className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6"
-        >
-          <div className="flex items-start gap-4">
-            <Brain className="mt-0.5 h-6 w-6 shrink-0 text-accent" aria-hidden />
-            <div>
-              <p className="text-lg font-semibold text-ink">
-                <mark className="rounded-sm bg-highlight px-1 text-on-highlight">{pluralize(due, "card")}</mark> due for review
-              </p>
-              <p className="mt-0.5 text-sm text-muted">These are the cards you&apos;re most likely to forget next.</p>
-            </div>
-          </div>
-          <ButtonLink href="/review/session" size="lg" className="shrink-0">
-            Start review
+          <ButtonLink href="/ai" variant="secondary" size="sm">
+            <Sparkles className="h-4 w-4" aria-hidden /> Generate with AI
           </ButtonLink>
-        </section>
+        </nav>
+      </header>
+
+      <TodayPanel d={d} tz={tz} now={now} />
+
+      {isNew ? (
+        <GettingStarted />
+      ) : (
+        <>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <ContinueStudying d={d} />
+            <UpcomingReviews d={d} />
+          </div>
+
+          <div className="grid gap-8 lg:grid-cols-2">
+            <WeeklyActivity d={d} />
+            <Mastery d={d} />
+          </div>
+
+          {d.recommendations.length > 0 && <Recommended items={d.recommendations} />}
+
+          <RecentlyOpened d={d} />
+        </>
       )}
-
-      <StatStrip label="Overview">
-        <Stat icon={BookOpenText} label="Notes" value={noteCount} href="/notes" />
-        <Stat icon={Layers} label="Flashcard decks" value={deckCount} sub={pluralize(cardCount, "card")} href="/decks" />
-        <Stat icon={Target} label="Cards reviewed" value={reviewed} sub={pluralize(sessions, "session")} />
-        <Stat
-          icon={TrendingUp}
-          label="Accuracy"
-          value={accuracy === null ? "None yet" : `${accuracy}%`}
-          sub={accuracy === null ? "Study a deck to see it" : `${known} known`}
-        />
-      </StatStrip>
-
-      {/* Study activity */}
-      <section aria-labelledby="activity-heading">
-        <Card className="grid gap-6 p-5 sm:grid-cols-[1fr_auto] sm:p-6">
-          <div>
-            <h2 id="activity-heading" className="text-lg font-semibold">This week</h2>
-            <p className="text-sm text-muted">{pluralize(weekTotal, "card")} reviewed in the last 7 days</p>
-            <div className="mt-5 flex h-28 items-end gap-2" role="img" aria-label={`Cards reviewed per day: ${week.map((w) => `${w.label} ${w.count}`).join(", ")}`}>
-              {week.map((w, i) => (
-                <div key={w.key} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="text-2xs text-muted tabular-nums">{w.count || ""}</span>
-                  <div
-                    className={cn("w-full max-w-10 rounded-t-[4px]", w.count ? (i === 6 ? "bg-accent" : "bg-accent/75") : "bg-line")}
-                    style={{ height: `${Math.max((w.count / weekMax) * 72, 2)}px` }}
-                  />
-                  <span className={cn("text-xs", i === 6 ? "font-semibold text-ink" : "text-muted")}>{i === 6 ? "Today" : w.label}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="flex gap-8 border-t border-line pt-5 sm:flex-col sm:justify-center sm:gap-6 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8">
-            <MiniStat icon={Flame} label="Day streak" value={streak} />
-            <MiniStat icon={Timer} label="Minutes studied" value={minutes} />
-          </div>
-        </Card>
-      </section>
-
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-8">
-        {/* Recently studied decks */}
-        <section aria-labelledby="recent-decks-heading">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="recent-decks-heading" className="text-lg font-semibold">Recently studied</h2>
-            <Link href="/decks" className="text-sm font-medium text-accent hover:underline">All decks</Link>
-          </div>
-          {recentDecks.length === 0 ? (
-            <EmptyState
-              icon={<Layers className="h-5 w-5" />}
-              title={deckCount ? "No study sessions yet" : "No decks yet"}
-              description={deckCount ? "Open a deck and choose Study to start tracking progress." : "Create a deck of flashcards to start studying."}
-              action={
-                <ButtonLink href={deckCount ? "/decks" : "/decks/new"} variant="secondary" size="sm">
-                  {deckCount ? "Browse decks" : "Create a deck"}
-                </ButtonLink>
-              }
-            />
-          ) : (
-            <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-              {recentDecks.map((sess) => {
-                const deck = sess.deck;
-                const own = deck.userId === user.id;
-                const pct = Math.round((sess.knownCount / sess.totalCards) * 100);
-                return (
-                  <li key={deck.id} className="flex items-center gap-4 p-4">
-                    <div className="min-w-0 flex-1">
-                      <Link href={own ? `/decks/${deck.id}` : `/d/${deck.id}`} className="font-semibold hover:text-accent">
-                        <span className="line-clamp-1">{deck.title}</span>
-                      </Link>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                        {deck.subject && <Badge tone="accent">{deck.subject}</Badge>}
-                        {!own && <span>by @{deck.user.username}</span>}
-                        <span>{pluralize(deck._count.cards, "card")}</span>
-                        <span>{timeAgo(sess.completedAt)}</span>
-                      </div>
-                      <div className="mt-2.5 flex items-center gap-3">
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunken">
-                          <div className="h-full rounded-full bg-success" style={{ width: `${pct}%` }} />
-                        </div>
-                        <span className="text-xs font-medium text-ink-soft tabular-nums">{pct}% known</span>
-                      </div>
-                    </div>
-                    <ButtonLink href={own ? `/decks/${deck.id}/study` : `/d/${deck.id}/study`} size="sm" variant="secondary">
-                      Study
-                    </ButtonLink>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        {/* Recent notes */}
-        <section aria-labelledby="recent-notes-heading">
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 id="recent-notes-heading" className="text-lg font-semibold">Recent notes</h2>
-            <Link href="/notes" className="text-sm font-medium text-accent hover:underline">All notes</Link>
-          </div>
-          {recentNotes.length === 0 ? (
-            <EmptyState
-              icon={<BookOpenText className="h-5 w-5" />}
-              title="No notes yet"
-              description="Capture what you're learning in a Markdown note."
-              action={<ButtonLink href="/notes/new" variant="secondary" size="sm">Write a note</ButtonLink>}
-            />
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2">
-              {recentNotes.map((n) => (
-                <NoteCard key={n.id} note={{ ...n, tags: n.tags.map((t) => t.tag.name) }} />
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
     </div>
   );
 }
 
-function MiniStat({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: number }) {
+function summaryLine(d: Dashboard, tz: string, now: Date, isNew: boolean) {
+  const t = d.today;
+  const left = Math.max(0, t.goal - t.ratedToday);
+  if (isNew) return "Welcome to Card.io. Start with a note or a deck, and this page will fill in as you study.";
+  if (t.due > 0) {
+    return `${pluralize(t.due, "card")} due for review${left > 0 ? `, and ${left} more to reach today's goal` : ". You've already reached today's goal"}.`;
+  }
+  if (t.fresh > 0) return `You're caught up on reviews. ${pluralize(t.fresh, "new card")} ${t.fresh === 1 ? "is" : "are"} ready to learn.`;
+  if (t.nextDue) return `You're all caught up. The next card is due ${whenDue(t.nextDue, tz, now)}.`;
+  return "You're all caught up. Add cards to a deck to keep learning.";
+}
+
+/** "later today at 4:30 PM", "tomorrow", "on Friday", "on Dec 18". */
+function whenDue(at: Date, tz: string, now: Date) {
+  const days = daysBetween(dateKey(now, tz), dateKey(at, tz));
+  if (days <= 0) return `later today at ${at.toLocaleTimeString("en", { timeZone: tz, hour: "numeric", minute: "2-digit" })}`;
+  if (days === 1) return "tomorrow";
+  if (days < 7) return `on ${at.toLocaleDateString("en", { timeZone: tz, weekday: "long" })}`;
+  return `on ${at.toLocaleDateString("en", { timeZone: tz, month: "short", day: "numeric" })}`;
+}
+
+function SectionTitle({ id, icon, children, action }: { id: string; icon: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      <Icon className="h-5 w-5 text-muted" aria-hidden />
-      <div>
-        <div className="font-display text-xl font-semibold tabular-nums">{value}</div>
-        <div className="text-xs text-muted">{label}</div>
-      </div>
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 id={id} className="flex items-center gap-2 text-lg font-semibold">
+        <span className="text-muted [&>svg]:h-4 [&>svg]:w-4" aria-hidden>
+          {icon}
+        </span>
+        {children}
+      </h2>
+      {action}
     </div>
+  );
+}
+
+const linkClass = "text-sm font-medium text-accent hover:underline";
+
+/* ---------------------------------------------------------------- Today */
+
+function TodayPanel({ d, tz, now }: { d: Dashboard; tz: string; now: Date }) {
+  const t = d.today;
+  const done = t.ratedToday >= t.goal;
+  const pct = Math.min(100, Math.round((t.ratedToday / t.goal) * 100));
+  return (
+    <section aria-labelledby="today-heading">
+      <h2 id="today-heading" className="sr-only">
+        Today
+      </h2>
+      <Card className="grid divide-y divide-line md:grid-cols-[1.3fr_1fr_1fr] md:divide-x md:divide-y-0">
+        {/* Due now: the main thing to do. */}
+        <div className="flex flex-col p-5 sm:p-6">
+          <p className="text-sm font-medium text-muted">Due for review</p>
+          {t.due > 0 ? (
+            <>
+              <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+                {t.due.toLocaleString("en-US")} <span className="text-lg font-medium text-ink-soft">{t.due === 1 ? "card" : "cards"}</span>
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                From {pluralize(t.dueDecks, "deck")}. The ones you&apos;re most likely to forget come first.
+              </p>
+              <div className="mt-auto pt-4">
+                <ButtonLink href="/review/session">Start review</ButtonLink>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold">
+                <CheckCircle2 className="h-6 w-6 text-success" aria-hidden /> All caught up
+              </p>
+              <p className="mt-1 text-sm text-muted">
+                {t.nextDue ? `Next card due ${whenDue(t.nextDue, tz, now)}.` : "Nothing is scheduled yet."}
+                {t.fresh > 0 && ` ${pluralize(t.fresh, "new card")} ready to learn.`}
+              </p>
+              {t.fresh > 0 && (
+                <div className="mt-auto pt-4">
+                  <ButtonLink href="/review/session">Learn new cards</ButtonLink>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Daily goal. */}
+        <div className="flex flex-col p-5 sm:p-6">
+          <p id="goal-label" className="text-sm font-medium text-muted">
+            Daily goal
+          </p>
+          <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+            {t.ratedToday.toLocaleString("en-US")}
+            <span className="text-lg font-medium text-ink-soft"> / {t.goal} cards</span>
+          </p>
+          <progress
+            className={cn("meter mt-3", done && "is-done")}
+            max={t.goal}
+            value={Math.min(t.ratedToday, t.goal)}
+            aria-labelledby="goal-label"
+            aria-valuetext={`${t.ratedToday} of ${t.goal} cards rated today`}
+          />
+          <p className="mt-2 text-sm text-muted">
+            {done ? "Goal reached for today." : `${t.goal - t.ratedToday} to go · ${pct}%`}
+          </p>
+          <div className="mt-auto -ml-2.5 pt-2">
+            <GoalControl goal={t.goal} />
+          </div>
+        </div>
+
+        {/* Streak. */}
+        <div className="flex flex-col p-5 sm:p-6">
+          <p className="text-sm font-medium text-muted">Study streak</p>
+          <p className="mt-1 flex items-center gap-2 font-display text-3xl font-semibold tabular-nums">
+            <Flame className={cn("h-6 w-6", t.streak > 0 ? "text-warning" : "text-faint")} aria-hidden />
+            {t.streak} <span className="text-lg font-medium text-ink-soft">{t.streak === 1 ? "day" : "days"}</span>
+          </p>
+          <p className="mt-1 text-sm text-muted">
+            {t.studiedToday
+              ? "You've studied today."
+              : t.streak > 0
+                ? "Study today to keep it going."
+                : "Study today to start a streak."}
+          </p>
+          {t.longest > 0 && <p className="mt-auto pt-3 text-sm text-muted">Longest: {pluralize(t.longest, "day")}</p>}
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Continue studying */
+
+function ContinueStudying({ d }: { d: Dashboard }) {
+  return (
+    <section aria-labelledby="continue-heading">
+      <SectionTitle id="continue-heading" icon={<Layers />} action={<Link href="/decks" className={linkClass}>All decks</Link>}>
+        Continue studying
+      </SectionTitle>
+      {d.continueDecks.length === 0 ? (
+        <Card className="p-5 text-sm text-ink-soft">
+          {d.counts.decks === 0 ? (
+            <>
+              No decks yet. <Link href="/decks/new" className={linkClass}>Create a deck</Link> or{" "}
+              <Link href="/ai" className={linkClass}>generate cards from a note</Link>.
+            </>
+          ) : (
+            "No deck has cards due or new cards waiting. Add cards to a deck, or study one from start to finish."
+          )}
+        </Card>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+          {d.continueDecks.map((deck) => {
+            const masteredPct = deck.cards ? Math.round((deck.mastered / deck.cards) * 100) : 0;
+            return (
+              <li key={deck.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1">
+                  <Link href={deck.href} className="font-semibold hover:text-accent">
+                    <span className="line-clamp-1">{deck.title}</span>
+                  </Link>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                    {deck.subject && <Badge tone="accent">{deck.subject}</Badge>}
+                    {deck.author && <span>by @{deck.author}</span>}
+                    <span>{deck.lastStudied ? `Studied ${timeAgo(deck.lastStudied)}` : "Not studied yet"}</span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    {deck.due > 0 && (
+                      <span className="font-medium text-ink">
+                        <mark className="rounded-sm bg-highlight px-1 text-on-highlight">{deck.due} due</mark>
+                      </span>
+                    )}
+                    {deck.fresh > 0 && <span className="text-ink-soft">{deck.fresh} new</span>}
+                    {deck.cards > 0 && (
+                      <span className="text-muted">
+                        {deck.mastered}/{deck.cards} mastered ({masteredPct}%)
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <ButtonLink href={deck.studyHref} size="sm" variant="secondary" className="self-start sm:self-center">
+                  {deck.due > 0 ? "Review" : "Learn"} <ArrowRight className="h-4 w-4" aria-hidden />
+                </ButtonLink>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Upcoming reviews */
+
+function UpcomingReviews({ d }: { d: Dashboard }) {
+  const total = d.forecast.reduce((n, f) => n + f.count, 0);
+  const peak = Math.max(...d.forecast.map((f) => f.count), 1);
+  return (
+    <section aria-labelledby="upcoming-heading">
+      <SectionTitle id="upcoming-heading" icon={<CalendarClock />}>
+        Upcoming reviews
+      </SectionTitle>
+      <Card className="p-5">
+        {d.mastery.tracked === 0 ? (
+          <p className="text-sm text-ink-soft">Cards get a review date after you rate them for the first time.</p>
+        ) : (
+          <>
+            <p className="text-sm text-muted">{pluralize(total, "card")} due in the next 7 days</p>
+            <ol className="mt-3 space-y-1.5" aria-label="Cards due per day">
+              {d.forecast.map((f, i) => (
+                <li key={f.key} className="grid grid-cols-[5.5rem_1fr_2.5rem] items-center gap-3 text-sm">
+                  <span className={i === 0 ? "font-medium text-ink" : "text-ink-soft"}>{f.label}</span>
+                  <span className="h-2 rounded-full bg-sunken" aria-hidden>
+                    {f.count > 0 && (
+                      <span className="block h-full rounded-full bg-accent" style={{ width: `${Math.max(4, (f.count / peak) * 100)}%` }} />
+                    )}
+                  </span>
+                  <span className="text-right font-medium tabular-nums">{f.count}</span>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Weekly activity */
+
+function WeeklyActivity({ d }: { d: Dashboard }) {
+  const w = d.week;
+  return (
+    <section aria-labelledby="week-heading">
+      <SectionTitle id="week-heading" icon={<History />} action={<Link href="/analytics" className={linkClass}>Analytics</Link>}>
+        This week
+      </SectionTitle>
+      <Card className="p-5">
+        <dl className="mb-4 grid grid-cols-3 gap-3 text-sm">
+          <WeekStat label="Cards rated" value={w.rated.toLocaleString("en-US")} />
+          <WeekStat label="Right first time" value={w.accuracy === null ? "None yet" : `${w.accuracy}%`} />
+          <WeekStat label="Goal met" value={`${w.goalDays} of 7 days`} />
+        </dl>
+        <ColumnChart
+          title="Cards rated per day, last 7 days"
+          height={120}
+          series={[
+            { key: "correct", label: "Knew it", color: CORRECT },
+            { key: "incorrect", label: "Needed practice", color: INCORRECT },
+          ]}
+          columns={w.days.map((day) => ({
+            label: day.label,
+            sublabel: day.full,
+            values: { correct: day.correct, incorrect: day.rated - day.correct },
+          }))}
+        />
+        {w.minutes > 0 && <p className="mt-3 text-xs text-muted">{pluralize(w.minutes, "minute")} in finished sessions this week.</p>}
+      </Card>
+    </section>
+  );
+}
+
+function WeekStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className="mt-0.5 font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Mastery */
+
+function Mastery({ d }: { d: Dashboard }) {
+  const m = d.mastery;
+  const total = m.tracked + m.fresh;
+  const parts = [
+    { key: "mastered", label: "Mastered", value: m.mastered, className: "bg-success", hint: `Next review ${m.masteredDays}+ days away` },
+    { key: "learning", label: "Learning", value: m.learning, className: "bg-accent", hint: "Seen, still on short gaps" },
+    { key: "new", label: "New", value: m.fresh, className: "bg-line-strong", hint: "In your decks, not rated yet" },
+  ];
+  return (
+    <section aria-labelledby="mastery-heading">
+      <SectionTitle id="mastery-heading" icon={<Target />}>
+        Flashcard mastery
+      </SectionTitle>
+      <Card className="p-5">
+        {total === 0 ? (
+          <p className="text-sm text-ink-soft">Add cards to a deck and study them to see your progress here.</p>
+        ) : (
+          <>
+            <p className="text-sm text-muted">
+              <span className="font-display text-2xl font-semibold text-ink tabular-nums">{Math.round((m.mastered / total) * 100)}%</span>{" "}
+              of {pluralize(total, "card")} mastered
+            </p>
+            <div className="mt-3 flex h-3 gap-[2px] overflow-hidden rounded-full" aria-hidden>
+              {parts.map((p) =>
+                p.value > 0 ? <span key={p.key} className={p.className} style={{ flexGrow: p.value, flexBasis: 0 }} /> : null,
+              )}
+            </div>
+            <dl className="mt-4 space-y-2 text-sm">
+              {parts.map((p) => (
+                <div key={p.key} className="flex items-center gap-2.5">
+                  <span className={cn("h-2.5 w-2.5 shrink-0 rounded-sm", p.className)} aria-hidden />
+                  <dt className="font-medium text-ink">{p.label}</dt>
+                  <dd className="contents">
+                    <span className="text-muted">{p.hint}</span>
+                    <span className="ml-auto font-medium tabular-nums">{p.value.toLocaleString("en-US")}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {m.struggling > 0 && (
+              <p className="mt-4 border-t border-line pt-3 text-sm text-ink-soft">
+                {pluralize(m.struggling, "card")} forgotten {m.strugglingLapses} or more times. Open a deck and choose{" "}
+                <span className="font-medium text-ink">Difficult cards</span> to practise just those.
+              </p>
+            )}
+          </>
+        )}
+      </Card>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Recommended */
+
+const REC_ICON: Record<Recommendation["kind"], ReactNode> = {
+  practice: <RotateCcw />,
+  revisit: <History />,
+  saved: <Bookmark />,
+  shared: <Compass />,
+  create: <Sparkles />,
+};
+
+function Recommended({ items }: { items: Recommendation[] }) {
+  return (
+    <section aria-labelledby="recommended-heading">
+      <SectionTitle id="recommended-heading" icon={<Compass />}>
+        Recommended for you
+      </SectionTitle>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {items.map((r) => (
+          <li key={r.key}>
+            <Card className="flex h-full gap-3 p-4">
+              <span className="mt-0.5 text-accent [&>svg]:h-4 [&>svg]:w-4" aria-hidden>
+                {REC_ICON[r.kind]}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <p className="line-clamp-1 font-semibold">{r.title}</p>
+                <p className="mt-1 text-sm text-ink-soft">{r.reason}</p>
+                <Link href={r.href} className={cn(linkClass, "mt-auto inline-flex items-center gap-1 self-start pt-2")}>
+                  {r.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Recently opened */
+
+function RecentlyOpened({ d }: { d: Dashboard }) {
+  const r = d.recent;
+  return (
+    <section aria-labelledby="recent-heading">
+      <h2 id="recent-heading" className="sr-only">
+        Recent notes and decks
+      </h2>
+      <div className="grid gap-8 lg:grid-cols-2">
+        <RecentList
+          title={r.fromOpens.notes ? "Recently opened notes" : "Recently edited notes"}
+          icon={<BookOpenText />}
+          allHref="/notes"
+          allLabel="All notes"
+          empty={
+            <>
+              No notes yet. <Link href="/notes/new" className={linkClass}>Write one</Link>.
+            </>
+          }
+          items={r.notes.map((n) => ({
+            id: n.id,
+            href: n.href,
+            title: n.title,
+            meta: [n.subject, n.author && `by @${n.author}`, n.draft && "Draft", timeAgo(n.at)],
+          }))}
+        />
+        <RecentList
+          title={r.fromOpens.decks ? "Recently opened decks" : "Recent decks"}
+          icon={<Layers />}
+          allHref="/decks"
+          allLabel="All decks"
+          empty={
+            <>
+              No decks yet. <Link href="/decks/new" className={linkClass}>Create one</Link>.
+            </>
+          }
+          items={r.decks.map((x) => ({
+            id: x.id,
+            href: x.href,
+            title: x.title,
+            meta: [x.subject, x.author && `by @${x.author}`, pluralize(x.cards, "card"), timeAgo(x.at)],
+          }))}
+        />
+      </div>
+    </section>
+  );
+}
+
+function RecentList({
+  title,
+  icon,
+  allHref,
+  allLabel,
+  empty,
+  items,
+}: {
+  title: string;
+  icon: ReactNode;
+  allHref: string;
+  allLabel: string;
+  empty: ReactNode;
+  items: { id: string; href: string; title: string; meta: (string | false | null | undefined)[] }[];
+}) {
+  const id = `recent-${allHref.slice(1)}`;
+  return (
+    <div role="group" aria-labelledby={id}>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 id={id} className="flex items-center gap-2 font-semibold">
+          <span className="text-muted [&>svg]:h-4 [&>svg]:w-4" aria-hidden>
+            {icon}
+          </span>
+          {title}
+        </h3>
+        <Link href={allHref} className={linkClass}>
+          {allLabel}
+        </Link>
+      </div>
+      {items.length === 0 ? (
+        <Card className="p-5 text-sm text-ink-soft">{empty}</Card>
+      ) : (
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+          {items.map((it) => (
+            <li key={it.id}>
+              <Link href={it.href} className="block px-4 py-3 transition-colors hover:bg-canvas">
+                <span className="line-clamp-1 font-medium text-ink">{it.title}</span>
+                <span className="mt-0.5 block text-xs text-muted">{it.meta.filter(Boolean).join(" · ")}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- First visit */
+
+function GettingStarted() {
+  const steps = [
+    { icon: <BookOpenText />, title: "Write a note", body: "Keep what you're learning in Markdown, by subject.", href: "/notes/new", cta: "New note" },
+    { icon: <Sparkles />, title: "Make flashcards", body: "Write cards yourself, or let AI Studio draft them from a note or PDF.", href: "/decks/new", cta: "New deck" },
+    { icon: <Compass />, title: "Or start from a shared deck", body: "Study a deck someone has published, or copy it to edit.", href: "/explore", cta: "Browse Explore" },
+  ];
+  return (
+    <section aria-labelledby="start-heading">
+      <SectionTitle id="start-heading" icon={<Plus />}>
+        Get started
+      </SectionTitle>
+      <ol className="grid gap-3 md:grid-cols-3">
+        {steps.map((s, i) => (
+          <li key={s.title}>
+            <Card className="flex h-full flex-col p-5">
+              <span className="flex items-center gap-2 text-sm text-muted">
+                <span className="font-display font-semibold tabular-nums">{i + 1}</span>
+                <span className="text-accent [&>svg]:h-4 [&>svg]:w-4" aria-hidden>
+                  {s.icon}
+                </span>
+              </span>
+              <p className="mt-2 font-semibold">{s.title}</p>
+              <p className="mt-1 text-sm text-ink-soft">{s.body}</p>
+              <Link href={s.href} className={cn(linkClass, "mt-auto inline-flex items-center gap-1 self-start pt-3")}>
+                {s.cta} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            </Card>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm text-muted">
+        Your streak, weekly activity and progress appear here once you&apos;ve studied a few cards.
+      </p>
+    </section>
   );
 }

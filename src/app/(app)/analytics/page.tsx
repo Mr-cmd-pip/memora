@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BarChart3, Brain, CheckCircle2, Flame, Layers, Lightbulb, Timer, Trophy, XCircle } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { getAnalytics } from "@/lib/analytics";
+import { userTimeZone } from "@/lib/user-time";
 import { RATING_LABELS, type Rating } from "@/lib/srs";
 import { Card, EmptyState, PageHeader, Stat, StatStrip } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
@@ -18,7 +19,7 @@ const SERIES = [
 
 export default async function AnalyticsPage() {
   const user = await requireUser();
-  const a = await getAnalytics(user.id);
+  const a = await getAnalytics(user.id, await userTimeZone());
   const t = a.totals;
 
   if (t.sessions === 0 && a.srs.tracked === 0) {
@@ -123,7 +124,7 @@ export default async function AnalyticsPage() {
           <ColumnChart
             title="Cards due for review, next 7 days"
             series={[{ key: "due", label: "Cards due", color: CORRECT }]}
-            columns={a.srs.forecast.map((f) => ({ label: f.label, sublabel: f.sublabel, values: { due: f.count } }))}
+            columns={a.srs.forecast.map((f) => ({ label: f.shortLabel, sublabel: f.sublabel, values: { due: f.count } }))}
             height={120}
           />
           <p className="mt-2 text-xs text-muted">Review forecast: cards due each day for the next week.</p>

@@ -7,6 +7,7 @@ import { parseMode } from "@/lib/srs";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/card";
 import { DeckStudy } from "@/components/study/deck-study";
+import { TrackOpen } from "@/components/track-open";
 
 export const metadata: Metadata = { title: "Study" };
 
@@ -34,12 +35,15 @@ export default async function StudyPage({
   }
 
   return (
-    <DeckStudy
-      userId={user.id}
-      deck={deck}
-      mode={parseMode(mode)}
-      base={`/decks/${deck.id}/study`}
-      backHref={`/decks/${deck.id}`}
-    />
+    <>
+      <TrackOpen kind="deck" id={deck.id} />
+      <DeckStudy
+        userId={user.id}
+        deck={deck}
+        mode={parseMode(mode)}
+        base={`/decks/${deck.id}/study`}
+        backHref={`/decks/${deck.id}`}
+      />
+    </>
   );
 }
