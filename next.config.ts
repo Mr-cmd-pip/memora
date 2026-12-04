@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // Self-contained server bundle for deployment (see DEPLOYMENT.md).
   output: "standalone",
   poweredByHeader: false,
-  serverExternalPackages: ["@prisma/client", ".prisma/client", "unpdf", "7z-wasm", "tesseract.js", "@tesseract.js-data/eng", "@napi-rs/canvas", "xlsx", "mammoth", "word-extractor"],
+  serverExternalPackages: ["@prisma/client", ".prisma/client", "@prisma/adapter-libsql", "@libsql/client", "libsql", "unpdf", "7z-wasm", "tesseract.js", "@tesseract.js-data/eng", "@napi-rs/canvas", "xlsx", "mammoth", "word-extractor"],
   // Packages that load workers, WASM or data files at runtime, which file tracing misses.
   outputFileTracingIncludes: {
     "/**": [
