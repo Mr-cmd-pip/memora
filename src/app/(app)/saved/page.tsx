@@ -13,9 +13,14 @@ import { isShared } from "@/lib/community";
 
 export const metadata: Metadata = { title: "Saved Materials" };
 
-export default async function SavedPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+const PAGE = 24;
+const MAX_SHOWN = 480;
+
+export default async function SavedPage({ searchParams }: { searchParams: Promise<{ type?: string; n?: string }> }) {
   const user = await requireUser();
-  const { type } = await searchParams;
+  const { type, n } = await searchParams;
+  // Newest first, a page at a time. "Show more" asks for another page (up to MAX_SHOWN).
+  const limit = Math.min(MAX_SHOWN, Math.max(PAGE, Math.floor(Number(n)) || PAGE));
   const filter = type === "notes" || type === "decks" ? type : "all";
 
   const [noteSaves, deckSaves] = await Promise.all([
@@ -24,6 +29,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
       : db.noteSave.findMany({
           where: { userId: user.id },
           orderBy: { createdAt: "desc" },
+          take: limit + 1,
           include: { note: { include: noteFeedInclude, omit: noteFeedOmit } },
         }),
     filter === "notes"
@@ -31,6 +37,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
       : db.deckSave.findMany({
           where: { userId: user.id },
           orderBy: { createdAt: "desc" },
+          take: limit + 1,
           include: { deck: { include: deckFeedInclude } },
         }),
   ]);
@@ -49,6 +56,8 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
       available: isShared(s.deck) || s.deck.userId === user.id,
     })),
   ].sort((a, b) => b.savedAt.getTime() - a.savedAt.getTime());
+  const hasMore = entries.length > limit;
+  if (hasMore) entries.length = limit;
 
   return (
     <>
@@ -107,6 +116,18 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
               </Card>
             ),
           )}
+        </div>
+      )}
+
+      {hasMore && (
+        <div className="mt-6 flex justify-center">
+          <Link
+            href={`/saved?${filter === "all" ? "" : `type=${filter}&`}n=${limit + PAGE}`}
+            scroll={false}
+            className="touch inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-canvas"
+          >
+            Show more
+          </Link>
         </div>
       )}
     </>

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 
+const px = { xs: 24, sm: 32, md: 40, lg: 80, xl: 96 } as const;
 const sizes = { xs: "h-6 w-6 text-2xs", sm: "h-8 w-8 text-xs", md: "h-10 w-10 text-sm", lg: "h-20 w-20 text-2xl", xl: "h-24 w-24 text-3xl" };
 
 function initials(name: string) {
@@ -31,6 +32,10 @@ export function Avatar({
       <img
         src={`/avatars/${user.id}?v=${user.avatarVersion}`}
         alt=""
+        width={px[size]}
+        height={px[size]}
+        loading="lazy"
+        decoding="async"
         className={cn(base, "bg-line object-cover")}
       />
     );

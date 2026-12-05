@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { FormError, Input, Textarea, inputClass } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
-import { Markdown } from "@/components/markdown";
+import { LazyMarkdown } from "@/components/markdown-lazy";
 import { cn } from "@/lib/utils";
 import { PageRange, defaultRange, rangeChars, type Range, type SourceInfo } from "./page-range";
 import { Elapsed } from "@/components/ui/elapsed";
@@ -139,7 +139,7 @@ export function Summarizer({ source, maxChars, remaining }: { source: SourceInfo
                 />
               </>
             ) : (
-              <Markdown>{result.summary}</Markdown>
+              <LazyMarkdown>{result.summary}</LazyMarkdown>
             )}
           </Card>
 
