@@ -10,14 +10,20 @@ import { VisibilityBadge } from "@/components/community/visibility-badge";
 
 export const metadata: Metadata = { title: "Flashcards" };
 
-export default async function DecksPage({ searchParams }: { searchParams: Promise<{ subject?: string }> }) {
+const PAGE = 24;
+const MAX_SHOWN = 480;
+
+export default async function DecksPage({ searchParams }: { searchParams: Promise<{ subject?: string; n?: string }> }) {
   const user = await requireUser();
-  const { subject } = await searchParams;
+  const { subject, n } = await searchParams;
+  // Most recently edited first, a page at a time; "Show more" asks for another page (up to MAX_SHOWN).
+  const limit = Math.min(MAX_SHOWN, Math.max(PAGE, Math.floor(Number(n)) || PAGE));
 
   const [decks, subjectRows] = await Promise.all([
     db.deck.findMany({
       where: { userId: user.id, ...(subject !== undefined ? { subject } : {}) },
       orderBy: { updatedAt: "desc" },
+      take: limit,
       include: {
         _count: { select: { cards: true } },
         studySessions: {
@@ -30,7 +36,9 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
     }),
     db.deck.groupBy({ by: ["subject"], where: { userId: user.id }, _count: { _all: true }, orderBy: { subject: "asc" } }),
   ]);
-  const total = subjectRows.reduce((n, r) => n + r._count._all, 0);
+  const total = subjectRows.reduce((sum, r) => sum + r._count._all, 0);
+  const matching = subject === undefined ? total : (subjectRows.find((r) => r.subject === subject)?._count._all ?? 0);
+  const hasMore = matching > decks.length;
 
   return (
     <>
@@ -99,6 +107,17 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
                   </Card>
                 );
               })}
+            </div>
+          )}
+          {hasMore && (
+            <div className="mt-6 flex justify-center">
+              <Link
+                href={`/decks?${subject === undefined ? "" : `subject=${encodeURIComponent(subject)}&`}n=${limit + PAGE}`}
+                scroll={false}
+                className="touch inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-canvas"
+              >
+                Show more ({decks.length} of {matching})
+              </Link>
             </div>
           )}
         </>

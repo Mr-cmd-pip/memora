@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, useDialog } from "@/components/ui/dialog";
 import { FormError, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
-import { REPORT_REASONS, type ReportReason } from "@/lib/validation";
+import { REPORT_REASONS, type ReportReason } from "@/lib/taxonomy";
 import { cn } from "@/lib/utils";
 
 export function ReportButton({

@@ -1,4 +1,4 @@
-import { CATEGORIES } from "@/lib/validation";
+import { CATEGORIES } from "@/lib/taxonomy";
 import { inputClass } from "./field";
 import { cn } from "@/lib/utils";
 

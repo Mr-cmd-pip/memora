@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { STUDY_MODES } from "./srs";
+import { CATEGORIES, REPORT_REASONS, type ReportReason } from "./taxonomy";
 import { MAX_PASSWORD_BYTES, containsPersonalInfo, isCommonPassword, passwordBytes } from "./password-strength";
+
+// Re-exported so server code can keep importing these from here.
+export { CATEGORIES, REPORT_REASONS, VISIBILITIES, type ReportReason, type Visibility } from "./taxonomy";
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
 const password = z
@@ -30,34 +34,11 @@ export const registerSchema = z
     path: ["password"],
   });
 
-export const VISIBILITIES = ["PRIVATE", "UNLISTED", "PUBLIC"] as const;
-export type Visibility = (typeof VISIBILITIES)[number];
-
-/** Fixed categories, separate from free-form subjects, so Explore can filter consistently. */
-export const CATEGORIES = [
-  "Science",
-  "Mathematics",
-  "Languages",
-  "History",
-  "Technology",
-  "Arts",
-  "Business",
-  "Health",
-  "Exam prep",
-  "Other",
-] as const;
 const category = z
   .string()
   .refine((v) => v === "" || (CATEGORIES as readonly string[]).includes(v), "Choose a category from the list");
 
-export const REPORT_REASONS = {
-  spam: "Spam or advertising",
-  inappropriate: "Inappropriate or offensive",
-  misleading: "Misleading or inaccurate",
-  copyright: "Copyright infringement",
-  other: "Something else",
-} as const;
-export type ReportReason = keyof typeof REPORT_REASONS;
+
 
 export const reportSchema = z.object({
   kind: z.enum(["note", "deck"]),

@@ -18,7 +18,7 @@ import {
   Strikethrough,
   Table,
 } from "lucide-react";
-import { Markdown } from "@/components/markdown";
+import { LazyMarkdown } from "@/components/markdown-lazy";
 import { SegmentedControl } from "@/components/ui/segmented";
 import { countLabel, wordCount } from "@/lib/note-text";
 import { cn } from "@/lib/utils";
@@ -301,7 +301,7 @@ export function MarkdownEditor({
             aria-label="Preview"
             role="region"
           >
-            {deferred.trim() ? <Markdown>{deferred}</Markdown> : <p className="text-sm text-muted">Nothing to preview yet.</p>}
+            {deferred.trim() ? <LazyMarkdown>{deferred}</LazyMarkdown> : <p className="text-sm text-muted">Nothing to preview yet.</p>}
           </div>
         )}
       </div>

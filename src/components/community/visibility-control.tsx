@@ -6,7 +6,7 @@ import { Globe, Link2, Lock } from "lucide-react";
 import { setVisibility } from "@/actions/community";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import type { Visibility } from "@/lib/validation";
+import type { Visibility } from "@/lib/taxonomy";
 
 const OPTIONS = [
   ["PRIVATE", "Private", Lock, "Only you"],
