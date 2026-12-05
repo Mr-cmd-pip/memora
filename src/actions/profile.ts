@@ -115,7 +115,7 @@ export async function deleteAccount(_prev: FormState, formData: FormData): Promi
   ]);
   log.info("account.deleted");
   await destroySession();
-  redirect("/?account=deleted");
+  redirect("/login?account=deleted");
 }
 
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);

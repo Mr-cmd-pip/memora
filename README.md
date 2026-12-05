@@ -116,6 +116,7 @@ Deleting a user cascades to their sessions, notes, decks, cards and study histor
 
 | Area | What's in place |
 | --- | --- |
+| Passwords & images | New passwords: at least 8 characters, at most 72 bytes (bcrypt's limit), not a common password, and not built from your name, username or email. Pictures hosted on other sites in notes and AI summaries don't load until the reader clicks "Load image", so opening a note can't reveal their IP address or carry text out in a URL. Anonymous view counts use a salted, per-day key and the trusted client address. |
 | Your data | Settings → Your data downloads everything as one JSON file (`/api/account/export`; no password hash, sessions or tokens). Settings → Delete account removes the account and everything it owns after the password is confirmed. Other people's copies of your decks keep their credit line, with your name replaced. |
 | Security headers | Per-request nonce Content-Security-Policy (`strict-dynamic`, no inline scripts, `frame-ancestors 'none'`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`, COOP. No `X-Powered-By`. HSTS is sent by the app and by Caddy. |
 | Sessions | Random 256-bit tokens, stored only as SHA-256 hashes; `HttpOnly`, `SameSite=Lax`, `Secure` in production; 30-day sliding expiry. Changing your password signs out every other device. Expired sessions are pruned at login. |

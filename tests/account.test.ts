@@ -104,7 +104,7 @@ describe("account deletion", () => {
     const form = new FormData();
     form.set("password", PASSWORD);
     form.set("confirm", "DELETE");
-    await expect(profile.deleteAccount({}, form)).rejects.toThrow("REDIRECT:/?account=deleted");
+    await expect(profile.deleteAccount({}, form)).rejects.toThrow("REDIRECT:/login?account=deleted");
     expect(sessionDestroyed).toBe(true);
 
     expect(await db.user.count({ where: { id: alice.id } })).toBe(0);

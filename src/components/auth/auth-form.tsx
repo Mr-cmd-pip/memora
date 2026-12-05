@@ -6,7 +6,7 @@ import { login, register, type AuthFormState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
 
-export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: string }) {
+export function AuthForm({ mode, next, notice }: { mode: "login" | "register"; next?: string; notice?: string }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(
     mode === "login" ? login : register,
     {},
@@ -22,6 +22,12 @@ export function AuthForm({ mode, next }: { mode: "login" | "register"; next?: st
       <p className="mt-1.5 text-muted">
         {isLogin ? "Log in to continue studying." : "Start organizing your notes and flashcards."}
       </p>
+
+      {notice && (
+        <p role="status" className="mt-4 rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-sm text-success-ink">
+          {notice}
+        </p>
+      )}
 
       <form action={action} className="mt-6 space-y-4" noValidate>
         <FormError message={state.error} />

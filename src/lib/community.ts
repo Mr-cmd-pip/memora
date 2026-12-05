@@ -1,8 +1,9 @@
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { headers } from "next/headers";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { clientIp } from "./request";
 
 /*
  * Visibility has two meanings, and every query must pick the right one:
@@ -41,12 +42,34 @@ export const authorSelect = {
 } as const;
 export type Author = { id: string; name: string; username: string; avatarVersion: number };
 
+/**
+ * A secret kept in the database, made on first use. It is mixed into anonymous viewer keys so that
+ * someone who reads the table can't work an IP address back out by trying addresses.
+ */
+const SALT_KEY = "analytics.view-salt";
+let viewSalt: Promise<string> | undefined;
+function getViewSalt() {
+  viewSalt ??= (async () => {
+    const existing = await db.aiSetting.findUnique({ where: { key: SALT_KEY } });
+    if (existing) return existing.value;
+    // Two servers may race to create it: the loser's insert fails, and both then read the winner's.
+    await db.aiSetting.create({ data: { key: SALT_KEY, value: randomBytes(32).toString("hex"), updatedBy: "system" } }).catch(() => {});
+    return (await db.aiSetting.findUniqueOrThrow({ where: { key: SALT_KEY } })).value;
+  })().catch((error) => {
+    viewSalt = undefined;
+    throw error;
+  });
+  return viewSalt;
+}
+
 async function viewerKey(viewerId?: string) {
   if (viewerId) return `u:${viewerId}`;
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  // The same trusted address the rate limits use (a client can forge the left-most X-Forwarded-For entry).
+  const ip = await clientIp();
   const ua = h.get("user-agent") ?? "";
-  return "a:" + createHash("sha256").update(`${ip}|${ua}`).digest("hex").slice(0, 32);
+  // The day is part of the key, so the same visitor can't be followed from one day to the next.
+  return "a:" + createHmac("sha256", await getViewSalt()).update(`${ip}|${ua}|${new Date().toISOString().slice(0, 10)}`).digest("hex").slice(0, 32);
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
