@@ -94,20 +94,14 @@ function NavLink({
         className={cn(
           "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors lg:h-9 lg:text-sm",
           active
-            ? "bg-surface font-semibold text-ink shadow-sm"
+            ? "bg-ink font-semibold text-canvas"
             : "text-ink-soft hover:bg-sunken hover:text-ink",
         )}
       >
-        {active && (
-          <span
-            className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent"
-            aria-hidden
-          />
-        )}
         <item.icon
           className={cn(
             "h-4 w-4 shrink-0",
-            active ? "text-accent" : "text-muted group-hover:text-ink-soft",
+            active ? "text-canvas" : "text-muted group-hover:text-ink-soft",
           )}
           aria-hidden
         />
@@ -133,16 +127,19 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const groups = [
-    study,
-    community,
-    user.isAdmin
-      ? [
-          ...account,
-          { href: "/admin/ai", label: "AI Admin", icon: ShieldCheck },
-          { href: "/admin/reports", label: "Moderation", icon: Flag },
-        ]
-      : account,
+  const groups: { label: string; items: NavItem[] }[] = [
+    { label: "Study", items: study },
+    { label: "Community", items: community },
+    {
+      label: "Account",
+      items: user.isAdmin
+        ? [
+            ...account,
+            { href: "/admin/ai", label: "AI Admin", icon: ShieldCheck },
+            { href: "/admin/reports", label: "Moderation", icon: Flag },
+          ]
+        : account,
+    },
   ];
   return (
     <div className="flex h-full flex-col">
@@ -174,26 +171,28 @@ function SidebarContent({
         </Link>
       </div>
 
-      <nav className="mt-5 flex-1 overflow-y-auto px-3 pb-3" aria-label="Main">
-        {groups.map((items, i) => (
-          <ul
-            key={i}
-            className={cn(
-              "space-y-0.5",
-              i > 0 && "mt-3 border-t border-line pt-3",
-            )}
-          >
-            {items.map((item) => (
-              <NavLink
-                key={item.href}
-                item={item}
-                pathname={pathname}
-                dueCount={user.dueCount}
-                onNavigate={onNavigate}
-              />
-            ))}
-          </ul>
-        ))}
+      <nav className="mt-5 flex-1 space-y-4 overflow-y-auto px-3 pb-3" aria-label="Main">
+        {groups.map((group) => {
+          const labelId = `nav-group-${group.label.toLowerCase()}${onNavigate ? "-drawer" : ""}`;
+          return (
+            <div key={group.label}>
+              <p id={labelId} className="mb-1 px-3 text-xs font-semibold text-muted">
+                {group.label}
+              </p>
+              <ul className="space-y-0.5" aria-labelledby={labelId}>
+                {group.items.map((item) => (
+                  <NavLink
+                    key={item.href}
+                    item={item}
+                    pathname={pathname}
+                    dueCount={user.dueCount}
+                    onNavigate={onNavigate}
+                  />
+                ))}
+              </ul>
+            </div>
+          );
+        })}
       </nav>
 
       <div className="border-t border-line p-3">
