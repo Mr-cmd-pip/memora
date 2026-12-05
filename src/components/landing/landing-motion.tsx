@@ -10,7 +10,7 @@ import { useEffect } from "react";
  * - Reveals: elements marked `data-reveal` (or the children of `data-reveal-group`) fade and rise
  *   into place the first time they scroll into view, a few at a time. Anything already on screen
  *   (or above it) at load is left alone, so nothing flashes or hides.
- * - Section links (`href="#id"` pointing at a section of <main>): smooth-scroll to the section, with
+ * - The logo and section links (`href="#id"` pointing at a section of <main>): smooth-scroll to the top or the section, with
  *   the URL hash and history working as before. Repeated clicks just retarget the scroll.
  * - Scrollspy: the nav link for the section in view gets aria-current="true", which also moves the
  *   nav's underline. During a link-initiated scroll it stays on the destination instead of
@@ -36,7 +36,7 @@ export function LandingMotion() {
     if (!root || !main) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const running = new Set<Animation>();
-    /** Set while a link-initiated scroll runs: the nav highlight stays on this id. */
+    /** Set while a link-initiated scroll runs ("" = heading for the top): the nav highlight stays put. */
     let lockedId: string | null = null;
 
     /** Fade and rise each element into place, one after another. `dir` 1 = from below, -1 = from above. */
@@ -96,7 +96,7 @@ export function LandingMotion() {
     const spy = new IntersectionObserver(
       (entries) => {
         const hit = entries.find((e) => e.isIntersecting);
-        if (hit && !lockedId) setActive(hit.target.id || null);
+        if (hit && lockedId === null) setActive(hit.target.id || null);
       },
       { rootMargin: "-40% 0px -55% 0px", threshold: 0 },
     );
@@ -115,18 +115,16 @@ export function LandingMotion() {
       requestAnimationFrame(() => header.classList.remove("is-measuring"));
     }
 
-    function go(target: HTMLElement) {
-      const id = target.id;
-      if (location.hash !== `#${id}`) history.pushState(history.state, "", `#${id}`);
+    /** Scroll somewhere on this page: `id` is the section to highlight (null = none, as at the top). */
+    function travel(id: string | null, scroll: (behavior: ScrollBehavior) => void, focus?: HTMLElement) {
+      const hash = id ? `#${id}` : "";
+      if (location.hash !== hash) history.pushState(history.state, "", location.pathname + location.search + hash);
       setActive(id);
-      target.focus({ preventScroll: true });
-      if (reduce.matches) {
-        target.scrollIntoView({ block: "start", behavior: "instant" });
-        return;
-      }
+      focus?.focus({ preventScroll: true });
+      if (reduce.matches) return scroll("instant");
       // Hold the highlight on the destination until the scroll settles or the reader takes over.
       unlock?.();
-      lockedId = id;
+      lockedId = id ?? "";
       const timer = window.setTimeout(() => unlock?.(), 1600);
       const events = ["scrollend", "wheel", "touchstart", "keydown"] as const;
       unlock = () => {
@@ -136,13 +134,22 @@ export function LandingMotion() {
         lockedId = null;
       };
       events.forEach((n) => window.addEventListener(n, unlock!, { passive: true }));
-      // Smooth: scroll-margin on the section keeps its heading clear of the sticky header.
-      target.scrollIntoView({ block: "start", behavior: "smooth" });
+      scroll("smooth");
     }
+
+    // Smooth: scroll-margin on the section keeps its heading clear of the sticky header.
+    const go = (target: HTMLElement) => travel(target.id, (behavior) => target.scrollIntoView({ block: "start", behavior }), target);
 
     // Capture phase: runs before the menu's own click handler, so the menu closes instantly.
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      // The logo ("/") on this page goes back to the top instead of reloading or staying put.
+      if (location.pathname === "/" && (e.target as Element | null)?.closest?.('.site-header a[href="/"]')) {
+        e.preventDefault();
+        closeMenu();
+        travel(null, (behavior) => window.scrollTo({ top: 0, behavior }));
+        return;
+      }
       const link = (e.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="#"]');
       const id = link ? decodeURIComponent(link.getAttribute("href")!.slice(1)) : "";
       const target = id ? document.getElementById(id) : null;
