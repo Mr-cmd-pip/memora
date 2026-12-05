@@ -137,7 +137,7 @@ export default async function ReviewPage() {
               <Sparkles className="h-4 w-4 text-accent" aria-hidden /> Need more cards?
             </p>
             <p className="mt-1 text-muted">
-              <Link href="/ai" className="touch text-accent hover:underline">Generate flashcards</Link> from your notes or a PDF.
+              <Link href="/ai" className="touch text-accent underline underline-offset-2 hover:no-underline">Generate flashcards</Link> from your notes or a PDF.
             </p>
           </Card>
         </div>

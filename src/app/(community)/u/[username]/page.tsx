@@ -145,7 +145,7 @@ export default async function UserProfilePage({
           description={isSelf ? "Publish something from your library to show it here." : undefined}
         />
       ) : (
-        <FeedGrid items={items} hideAuthor viewer={viewer ? { id: viewer.id } : null} />
+        <FeedGrid items={items} hideAuthor viewer={viewer ? { id: viewer.id } : null} headingLevel={2} />
       )}
     </div>
   );

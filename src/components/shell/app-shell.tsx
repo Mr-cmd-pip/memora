@@ -260,7 +260,7 @@ export function AppShell({
       {!focusMode && (
         <>
           {/* Desktop sidebar */}
-          <aside data-app-chrome className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-sunken/60 lg:block">
+          <aside aria-label="Sidebar" data-app-chrome className="fixed inset-y-0 left-0 z-30 hidden w-60 border-r border-line bg-sunken/60 lg:block">
             <SidebarContent user={user} />
           </aside>
 
@@ -298,6 +298,7 @@ export function AppShell({
             />
             <aside
               id="mobile-nav"
+              aria-label="Sidebar"
               inert={!open}
               className={cn(
                 "absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-canvas shadow-xl transition-transform duration-250 ease-out-soft motion-reduce:transition-none",

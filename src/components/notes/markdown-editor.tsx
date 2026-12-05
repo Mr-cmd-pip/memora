@@ -289,7 +289,7 @@ export function MarkdownEditor({
             aria-label="Note text (Markdown)"
             placeholder={"Start writing… Markdown works: **bold**, _italic_, # headings, - lists, `code`"}
             className={cn(
-              "w-full resize-y bg-transparent p-4 font-mono text-base leading-relaxed text-ink outline-none placeholder:text-faint sm:text-sm",
+              "w-full resize-y bg-transparent p-4 font-mono text-base leading-relaxed text-ink outline-none placeholder:text-muted sm:text-sm",
               focusMode ? "min-h-[70dvh] px-1 font-sans text-lg leading-8 sm:text-lg" : "min-h-[28rem]",
             )}
             spellCheck

@@ -78,7 +78,6 @@ export function CardDemo() {
                     setFlipped((f) => !f);
                   }
                 }}
-                aria-label={flipped ? `Answer: ${card.a}. Press to see the question.` : `Question: ${card.q}. Press to flip.`}
                 className="flip-card block h-64 w-full cursor-pointer rounded-xl text-left"
               >
                 <div className="flip-face index-card flex flex-col overflow-hidden rounded-xl border border-line-strong shadow-md" aria-hidden={flipped}>

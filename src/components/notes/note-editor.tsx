@@ -423,6 +423,7 @@ export function NoteEditor({
 
   return (
     <div className={cn("animate-fade-up", focus && "mx-auto max-w-3xl")}>
+      <h1 className="sr-only">{note ? "Edit note" : "New note"}</h1>
       {focus ? (
         <div className="sticky top-0 z-20 -mx-4 mb-2 flex items-center justify-between gap-3 bg-canvas/90 px-4 py-2 backdrop-blur-sm">
           <SaveStatus status={status} savedAt={savedAt} onRetry={() => void flush()} onResolve={conflictDialog.open} />
@@ -515,7 +516,7 @@ export function NoteEditor({
               maxLength={200}
               autoFocus={!note}
               aria-invalid={!!errors.title}
-              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 text-3xl font-semibold tracking-tight text-ink outline-none placeholder:text-line-strong focus-visible:ring-3 focus-visible:ring-accent/15"
+              className="-mx-2 w-[calc(100%+1rem)] rounded-lg bg-transparent px-2 text-3xl font-semibold tracking-tight text-ink outline-none placeholder:text-muted focus-visible:ring-2 focus-visible:ring-accent"
             />
             {errors.title && <p className="mt-1 text-sm text-danger">{errors.title}</p>}
           </div>
@@ -553,7 +554,7 @@ export function NoteEditor({
         </div>
 
         {!focus && (
-          <aside className="space-y-5 lg:pt-14">
+          <aside aria-label="Note details" className="space-y-5 lg:pt-14">
             <Field label="Folder" htmlFor="note-folder" error={errors.folderId}>
               <select
                 id="note-folder"

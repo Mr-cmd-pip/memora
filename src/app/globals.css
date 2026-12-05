@@ -138,6 +138,11 @@
   a, button, [role="button"], input, select, textarea, label, summary {
     touch-action: manipulation;
   }
+  /* WCAG 2.2 target size: a link on its own line (a block or flex item) is never shorter than 24px.
+     Links inside a sentence stay inline, where min-height has no effect, and are exempt anyway. */
+  :where(a, summary) {
+    min-height: 1.5rem;
+  }
   h1, h2, h3 {
     font-family: var(--font-display);
     text-wrap: balance;

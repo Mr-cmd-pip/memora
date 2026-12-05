@@ -21,6 +21,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
       <div className="relative flex min-h-dvh flex-col lg:grid lg:grid-cols-[minmax(24rem,32rem)_1fr]">
         {/* One logo for every width (the brand mark is a named view transition, so it can't be mounted twice):
             centred above the form on small screens, over the panel's top-left corner from lg up. */}
+        <header className="contents">
         <Link
           href="/"
           transitionTypes={BACK}
@@ -31,7 +32,8 @@ export function AuthFrame({ children }: { children: ReactNode }) {
             <Logo size="lg" />
           </BrandMark>
         </Link>
-        <div className="hidden flex-col border-r border-line bg-surface p-12 lg:flex xl:p-14">
+        </header>
+        <aside aria-label="About Card.io" className="hidden flex-col border-r border-line bg-surface p-12 lg:flex xl:p-14">
           <div className="my-auto py-12">
             {/* A sample card: the red rule and blue lines are the app's signature, used here once. */}
             <div className="index-card h-40 w-64 -rotate-2 rounded-xl border border-line-strong shadow-md" aria-hidden>
@@ -52,7 +54,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
               ))}
             </ul>
           </div>
-        </div>
+        </aside>
 
         <div className="flex flex-1 flex-col items-center px-4 pt-8 pb-10 sm:justify-center sm:pb-16 lg:py-16">
           <main id="main" tabIndex={-1} className="w-full max-w-[26rem] outline-none lg:my-auto">

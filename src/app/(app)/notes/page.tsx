@@ -163,7 +163,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="hidden lg:block">
+      <aside aria-label="Folders" className="hidden lg:block">
         <div className="sticky top-6">{nav}</div>
       </aside>
 
@@ -266,7 +266,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
                     type="search"
                     defaultValue={query}
                     placeholder={folder ? `Search in ${folder.name}…` : "Search titles, text, tags…"}
-                    className="h-10 w-full rounded-lg border border-faint bg-surface pr-3 pl-9 text-base text-ink placeholder:text-faint outline-none transition-[border-color,box-shadow] hover:border-muted focus:border-accent focus:ring-3 focus:ring-accent/20 sm:text-sm"
+                    className="h-10 w-full rounded-lg border border-faint bg-surface pr-3 pl-9 text-base text-ink placeholder:text-muted outline-none transition-[border-color,box-shadow] hover:border-muted focus:border-accent focus:ring-3 focus:ring-accent/20 sm:text-sm"
                   />
                 </Form>
                 {view === "all" && subjects.length > 0 && (

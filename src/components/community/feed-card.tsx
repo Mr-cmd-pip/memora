@@ -9,7 +9,11 @@ import { pluralize, timeAgo } from "@/lib/utils";
 /** Who is looking: drives the bookmark state and hides "Copy" on your own decks. */
 export type Viewer = { id: string } | null;
 
-export function FeedCard({ item, hideAuthor, viewer }: { item: FeedItem; hideAuthor?: boolean; viewer?: Viewer }) {
+/** Card titles are headings. Pass 2 when the page has no section heading above the cards, so levels never skip. */
+export type HeadingLevel = 2 | 3;
+
+export function FeedCard({ item, hideAuthor, viewer, headingLevel = 3 }: { item: FeedItem; hideAuthor?: boolean; viewer?: Viewer; headingLevel?: HeadingLevel }) {
+  const Heading = `h${headingLevel}` as const;
   const href = item.kind === "note" ? `/n/${item.id}` : `/d/${item.id}`;
   const Icon = item.kind === "note" ? BookOpenText : Layers;
   const blurb = item.description || item.excerpt;
@@ -33,7 +37,7 @@ export function FeedCard({ item, hideAuthor, viewer }: { item: FeedItem; hideAut
           </span>
         </div>
         <Link href={href} className="mt-3 after:absolute after:inset-0">
-          <h3 className="line-clamp-2 text-read leading-snug font-semibold text-ink group-hover:text-accent">{title}</h3>
+          <Heading className="line-clamp-2 text-read leading-snug font-semibold text-ink group-hover:text-accent">{title}</Heading>
         </Link>
         {blurb && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{blurb}</p>}
         <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
@@ -85,11 +89,11 @@ export function FeedCard({ item, hideAuthor, viewer }: { item: FeedItem; hideAut
   );
 }
 
-export function FeedGrid({ items, hideAuthor, viewer }: { items: FeedItem[]; hideAuthor?: boolean; viewer?: Viewer }) {
+export function FeedGrid({ items, hideAuthor, viewer, headingLevel }: { items: FeedItem[]; hideAuthor?: boolean; viewer?: Viewer; headingLevel?: HeadingLevel }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[120rem]:grid-cols-4">
       {items.map((i) => (
-        <FeedCard key={`${i.kind}:${i.id}`} item={i} hideAuthor={hideAuthor} viewer={viewer} />
+        <FeedCard key={`${i.kind}:${i.id}`} item={i} hideAuthor={hideAuthor} viewer={viewer} headingLevel={headingLevel} />
       ))}
     </div>
   );

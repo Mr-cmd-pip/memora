@@ -84,7 +84,7 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
                     <div aria-hidden className="absolute inset-x-0 top-0 h-0.5 rounded-t-xl bg-margin" />
                     <div aria-hidden className="absolute inset-x-3 -bottom-1.5 -z-10 h-3 rounded-b-xl border border-t-0 border-line-strong bg-surface" />
                     <Link href={`/decks/${deck.id}`} className="after:absolute after:inset-0">
-                      <h3 className="line-clamp-2 text-read leading-snug font-semibold group-hover:text-accent">{deck.title}</h3>
+                      <h2 className="line-clamp-2 text-read leading-snug font-semibold group-hover:text-accent">{deck.title}</h2>
                     </Link>
                     {deck.description && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{deck.description}</p>}
                     <div className="mt-auto flex flex-wrap items-center gap-2 pt-4 text-xs text-muted">

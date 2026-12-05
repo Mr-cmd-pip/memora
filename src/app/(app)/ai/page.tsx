@@ -169,7 +169,7 @@ export default async function AiStudioPage() {
           </section>
         </div>
 
-        <aside>
+        <aside aria-label="Usage and limits">
           <Card className="space-y-4 p-5 text-sm lg:sticky lg:top-6">
             <div>
               <p id="ai-usage-label" className="font-medium text-ink">

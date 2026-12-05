@@ -79,7 +79,7 @@ export function LikeButton({
       onClick={onClick}
       disabled={pending || disabled}
       aria-pressed={liked}
-      aria-label={`${liked ? "Unlike" : "Like"}. ${count} ${count === 1 ? "like" : "likes"}`}
+      aria-label={`Like, ${count} ${count === 1 ? "like" : "likes"}`}
       className={cn(
         pill,
         liked ? "border-danger-line bg-danger-soft text-danger" : "border-line bg-surface text-ink-soft hover:bg-canvas",
@@ -142,16 +142,18 @@ export function SaveButton({
       type="button"
       onClick={onClick}
       disabled={pending || disabled}
-      aria-pressed={saved}
-      aria-label={`${saved ? "Remove from saved" : "Save"}. ${count} ${count === 1 ? "save" : "saves"}`}
       className={cn(
         pill,
         saved ? "border-accent/30 bg-accent-soft text-accent" : "border-line bg-surface text-ink-soft hover:bg-canvas",
       )}
     >
       <Bookmark className={cn("h-4 w-4", saved && "fill-current")} aria-hidden />
+      {/* The name comes from the visible text, so it always matches what is shown. The state is in the word itself ("Save" or "Saved"). */}
       <span className="tabular-nums">{saved ? "Saved" : "Save"}</span>
-      <span className="text-xs tabular-nums opacity-70">{count}</span>
+      <span className="text-xs tabular-nums opacity-70" aria-hidden>
+        {count}
+      </span>
+      <span className="sr-only">, {count} {count === 1 ? "save" : "saves"}</span>
     </button>
   );
 }
