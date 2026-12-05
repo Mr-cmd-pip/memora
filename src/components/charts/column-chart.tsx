@@ -115,7 +115,8 @@ export function ColumnChart({
           </div>
         </div>
       </div>
-      <table className="sr-only">
+      <div className="sr-only">
+      <table>
         <caption>{title}</caption>
         <thead>
           <tr>
@@ -136,6 +137,7 @@ export function ColumnChart({
           ))}
         </tbody>
       </table>
+      </div>
     </figure>
   );
 }

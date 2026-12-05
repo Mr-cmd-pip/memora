@@ -30,8 +30,8 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
       <div className="min-h-dvh">
         {/* Shares the landing header's transition name, so it stays put while the page content slides. */}
         <header className="sticky top-0 z-30 border-b border-line bg-canvas" style={{ viewTransitionName: "site-header" }}>
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-            <div className="flex items-center gap-5">
+          <div className="mx-auto flex h-14 max-w-6xl min-[120rem]:max-w-[96rem] min-[160rem]:max-w-[112rem] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
+            <div className="flex items-center gap-2.5 sm:gap-5">
               <Link href="/" transitionTypes={BACK} aria-label="Card.io home">
                 <BrandMark>
                   <Logo />
@@ -41,13 +41,13 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
                 Explore
               </Link>
             </div>
-            <nav className="flex gap-2">
+            <nav className="flex gap-1 sm:gap-2">
               <ButtonLink href="/login" variant="ghost" size="sm">Log in</ButtonLink>
               <ButtonLink href="/register" size="sm">Sign up</ButtonLink>
             </nav>
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-6 outline-none sm:px-6 lg:py-10">{children}</main>
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl min-[120rem]:max-w-[96rem] min-[160rem]:max-w-[112rem] px-4 py-6 outline-none sm:px-6 lg:py-10">{children}</main>
       </div>
       </PageTransition>
     </ToastProvider>

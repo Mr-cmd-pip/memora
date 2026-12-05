@@ -87,7 +87,7 @@ export function FeedCard({ item, hideAuthor, viewer }: { item: FeedItem; hideAut
 
 export function FeedGrid({ items, hideAuthor, viewer }: { items: FeedItem[]; hideAuthor?: boolean; viewer?: Viewer }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[120rem]:grid-cols-4">
       {items.map((i) => (
         <FeedCard key={`${i.kind}:${i.id}`} item={i} hideAuthor={hideAuthor} viewer={viewer} />
       ))}

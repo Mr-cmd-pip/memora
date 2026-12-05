@@ -17,7 +17,7 @@ export function AuthorLink({
   return (
     <Link
       href={`/u/${author.username}`}
-      className={cn("relative z-10 inline-flex min-w-0 items-center gap-2 hover:text-accent", className)}
+      className={cn("touch relative z-10 inline-flex min-w-0 items-center gap-2 hover:text-accent", className)}
     >
       <Avatar user={author} size={size} />
       {showName && (

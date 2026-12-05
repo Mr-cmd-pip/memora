@@ -325,7 +325,7 @@ export function AppShell({
         <div
           className={cn(
             "mx-auto w-full px-4 py-6 sm:px-6 lg:px-10 lg:py-10",
-            focusMode ? "max-w-3xl" : "max-w-6xl 2xl:max-w-7xl",
+            focusMode ? "max-w-3xl" : "max-w-6xl 2xl:max-w-7xl min-[120rem]:max-w-[96rem] min-[160rem]:max-w-[112rem]",
           )}
         >
           {user.emailVerified === false && !focusMode && (

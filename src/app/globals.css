@@ -684,3 +684,27 @@ html:has(.landing) { --landing-slide: 72px; }
     animation: none !important;
   }
 }
+
+/*
+ * Small links and buttons get a larger clickable area on narrow and touch screens, without moving
+ * anything: an invisible strip above and below the control. Skip elements that already stretch a link.
+ */
+@utility touch {
+  @media (max-width: 47.99rem), (pointer: coarse) {
+    position: relative;
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block: -0.625rem;
+    }
+  }
+}
+
+/* The same for links that clip their text (truncate), where a pseudo-element would be cut off: real padding, cancelled by a negative margin. */
+@utility touch-pad {
+  @media (max-width: 47.99rem), (pointer: coarse) {
+    padding-block: 0.5rem;
+    margin-block: -0.5rem;
+  }
+}

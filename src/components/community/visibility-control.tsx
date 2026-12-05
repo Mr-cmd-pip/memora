@@ -85,7 +85,7 @@ export function VisibilityControl({
             onClick={() => change(v)}
             className={cn(
               "inline-flex items-center gap-1.5 rounded-md transition-colors",
-              compact ? "px-2 py-1 text-xs" : "px-3 py-1.5",
+              compact ? "px-2 py-1 text-xs max-sm:py-2.5" : "px-3 py-1.5 max-sm:py-2.5",
               value === v
                 ? v === "PUBLIC"
                   ? "bg-surface text-success-ink shadow-xs"

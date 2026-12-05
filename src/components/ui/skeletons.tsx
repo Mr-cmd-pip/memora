@@ -163,7 +163,7 @@ export function ContentCardSkeleton({ kind = "note" }: { kind?: "note" | "deck" 
 export function CardGridSkeleton({
   count = 6,
   kind = "note",
-  className = "grid gap-4 sm:grid-cols-2 xl:grid-cols-3",
+  className = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[120rem]:grid-cols-4",
 }: {
   count?: number;
   kind?: "note" | "deck" | "feed";
@@ -400,7 +400,7 @@ export function NotesSkeleton() {
             <Chips />
           </div>
           <Line className="mb-3 text-lg" w="8rem" />
-          <CardGridSkeleton kind="note" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3" />
+          <CardGridSkeleton kind="note" className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3 min-[120rem]:grid-cols-4" />
         </div>
       </div>
     </LoadingShell>

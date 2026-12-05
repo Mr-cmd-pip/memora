@@ -66,7 +66,7 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
           {decks.length === 0 ? (
             <EmptyState title="No decks in this subject" action={<ButtonLink href="/decks" variant="secondary">Show all</ButtonLink>} />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[120rem]:grid-cols-4">
               {decks.map((deck) => {
                 const last = deck.studySessions[0];
                 const score = last ? Math.round((last.knownCount / last.totalCards) * 100) : null;
@@ -113,7 +113,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap max-sm:min-h-10",
         active ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
       )}
     >

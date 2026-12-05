@@ -17,7 +17,7 @@ import { cn, pluralize } from "@/lib/utils";
 type Kind = "note" | "deck";
 // Above the card's full-size link, so these buttons get the click.
 const small =
-  "relative z-10 inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted transition-colors hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60";
+  "touch relative z-10 inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted transition-colors hover:bg-sunken hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-60";
 
 /** Bookmark toggle with the item's save count. Signed-out visitors are sent to log in. */
 export function BookmarkToggle({

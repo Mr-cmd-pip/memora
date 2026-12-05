@@ -69,7 +69,7 @@ export default async function AiStudioPage() {
           <section aria-labelledby="notes-heading">
             <div className="mb-3 flex items-baseline justify-between">
               <h2 id="notes-heading" className="text-lg font-semibold">From your notes</h2>
-              <Link href="/notes" className="text-sm text-accent hover:underline">All notes</Link>
+              <Link href="/notes" className="touch text-sm text-accent hover:underline">All notes</Link>
             </div>
             {notes.length === 0 ? (
               <EmptyState
@@ -83,7 +83,7 @@ export default async function AiStudioPage() {
                 {notes.map((n) => (
                   <li key={n.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
                     <div className="min-w-0 flex-1">
-                      <Link href={`/notes/${n.id}`} className="block truncate font-medium hover:text-accent">
+                      <Link href={`/notes/${n.id}`} className="touch-pad block truncate font-medium hover:text-accent">
                         {n.title || "Untitled note"}
                       </Link>
                       <p className="text-xs text-muted">
