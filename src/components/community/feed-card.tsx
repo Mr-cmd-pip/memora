@@ -15,34 +15,36 @@ export function FeedCard({ item, hideAuthor, viewer }: { item: FeedItem; hideAut
   const blurb = item.description || item.excerpt;
   const title = item.title || "Untitled";
   return (
-    <Card className="group relative flex h-full flex-col p-4 transition-colors hover:border-line-strong">
-      <div className="flex items-center gap-3 text-xs text-muted">
-        <span className="inline-flex items-center gap-1 font-medium text-ink-soft">
-          <Icon className="h-3.5 w-3.5" aria-hidden />
-          {item.kind === "note" ? "Note" : "Deck"}
-        </span>
-        {item.kind === "deck" && <span>{pluralize(item.cardCount ?? 0, "card")}</span>}
-        {item.featured && (
-          <span className="inline-flex items-center gap-1 font-medium text-accent">
-            <Sparkles className="h-3 w-3" aria-hidden /> Featured
+    <Card className="group relative flex h-full flex-col transition-colors hover:border-line-strong">
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <Badge className="gap-1.5">
+            <Icon className="h-3.5 w-3.5" aria-hidden />
+            {item.kind === "note" ? "Note" : "Deck"}
+          </Badge>
+          {item.kind === "deck" && <span>{pluralize(item.cardCount ?? 0, "card")}</span>}
+          {item.featured && (
+            <span className="inline-flex items-center gap-1 font-medium text-accent">
+              <Sparkles className="h-3 w-3" aria-hidden /> Featured
+            </span>
+          )}
+          <span className="ml-auto -my-1 -mr-1.5">
+            <PreviewButton kind={item.kind} id={item.id} title={title} signedIn={viewer !== undefined && viewer !== null} own={viewer?.id === item.author.id} />
           </span>
-        )}
-        <span className="ml-auto -my-1 -mr-1.5">
-          <PreviewButton kind={item.kind} id={item.id} title={title} signedIn={viewer !== undefined && viewer !== null} own={viewer?.id === item.author.id} />
-        </span>
+        </div>
+        <Link href={href} className="mt-3 after:absolute after:inset-0">
+          <h3 className="line-clamp-2 text-read leading-snug font-semibold text-ink group-hover:text-accent">{title}</h3>
+        </Link>
+        {blurb && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{blurb}</p>}
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+          {item.category && <Badge>{item.category}</Badge>}
+          {item.subject && <Badge tone="accent">{item.subject}</Badge>}
+          {item.tags.slice(0, 3).map((t) => (
+            <span key={t}>#{t}</span>
+          ))}
+        </div>
       </div>
-      <Link href={href} className="mt-2 after:absolute after:inset-0">
-        <h3 className="line-clamp-2 text-read leading-snug font-semibold text-ink group-hover:text-accent">{title}</h3>
-      </Link>
-      {blurb && <p className="mt-1.5 line-clamp-2 text-sm text-muted">{blurb}</p>}
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
-        {item.category && <Badge>{item.category}</Badge>}
-        {item.subject && <Badge tone="accent">{item.subject}</Badge>}
-        {item.tags.slice(0, 3).map((t) => (
-          <span key={t}>#{t}</span>
-        ))}
-      </div>
-      <div className="mt-auto flex items-center justify-between gap-2 pt-4 text-xs">
+      <div className="mt-auto flex items-center justify-between gap-2 rounded-b-xl border-t border-line bg-canvas/50 px-4 py-2.5 text-xs">
         <div className="flex min-w-0 items-center gap-1.5 text-muted">
           {hideAuthor ? null : <AuthorLink author={item.author} />}
           <time className="shrink-0" dateTime={item.publishedAt.toISOString()}>
