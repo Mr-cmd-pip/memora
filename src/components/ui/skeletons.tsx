@@ -135,13 +135,15 @@ export function ContentCardSkeleton({ kind = "note" }: { kind?: "note" | "deck" 
     );
   }
   if (kind === "feed") {
-    // FeedCard: type and date, title, subject badge, then author avatar and counts.
+    // FeedCard: type badge and count, title, subject badge, then a ruled footer with author and counts.
     return (
-      <CardBox className="flex h-full flex-col p-4">
-        <Line className="text-xs" w="45%" />
-        <Line className="mt-2 text-read leading-snug" w="70%" />
-        <Skeleton className="mt-3 h-[22px] w-20 rounded-md" />
-        <div className="mt-auto flex items-center gap-2 pt-4 text-xs">
+      <CardBox className="flex h-full flex-col">
+        <div className="flex flex-1 flex-col p-4">
+          <Skeleton className="h-[22px] w-24 rounded-md" />
+          <Line className="mt-3 text-read leading-snug" w="70%" />
+          <Skeleton className="mt-3 h-[22px] w-20 rounded-md" />
+        </div>
+        <div className="mt-auto flex items-center gap-2 rounded-b-xl border-t border-line px-4 py-2.5 text-xs">
           <span className="skeleton h-6 w-6 shrink-0 rounded-full" />
           <Line className="flex-1" w="60%" />
           <Line w="4.5rem" />
@@ -453,15 +455,17 @@ function ExploreFiltersSkeleton() {
         ))}
       </div>
       {/* "More filters" (collapsed). */}
-      <Skeleton className="h-[38px] rounded-lg" />
+      <Skeleton className="h-[34px] w-36 rounded-lg" />
     </div>
   );
 }
 
 function ExploreSectionsSkeleton({ sections }: { sections: number }) {
   return repeat(sections, (i) => (
-    <section key={i} className="mt-10">
-      <Line className="mb-4 font-medium" w="11rem" />
+    <section key={i} className="mt-12">
+      <div className="mb-4 border-b border-line pb-3">
+        <Line className="text-lg font-semibold" w="11rem" />
+      </div>
       <CardGridSkeleton kind="feed" count={3} />
     </section>
   ));

@@ -131,8 +131,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           <FilterSelect name="category" label="Category" value={f.category} options={[...CATEGORIES]} />
           <FilterSelect name="sort" label="Sort by" value={f.sort} options={Object.keys(SORTS)} labels={SORTS} noEmpty />
         </div>
-        <details className="group rounded-lg border border-line bg-surface" open={advanced || undefined}>
-          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft hover:bg-canvas [&::-webkit-details-marker]:hidden">
+        <details className="group open:rounded-lg open:border open:border-line open:bg-surface" open={advanced || undefined}>
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-ink-soft hover:bg-sunken group-open:w-full group-open:px-3 group-open:py-2 [&::-webkit-details-marker]:hidden">
             <SlidersHorizontal className="h-4 w-4" aria-hidden /> More filters
             {advanced && (
               <span className="rounded-full bg-accent-soft px-2 text-xs text-accent">
@@ -271,9 +271,9 @@ async function ExploreResults({
               <li key={s.subject}>
                 <Link
                   href={`/explore?subject=${encodeURIComponent(s.subject)}`}
-                  className="inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-xs hover:border-accent hover:text-accent"
+                  className="flex min-w-36 flex-col gap-0.5 rounded-xl border border-line bg-surface px-4 py-3 shadow-xs hover:border-accent hover:text-accent"
                 >
-                  <span className="font-medium">{s.subject}</span>
+                  <span className="font-semibold">{s.subject}</span>
                   <span className="text-xs text-muted tabular-nums">
                     {[s.decks && pluralize(s.decks, "deck"), s.notes && pluralize(s.notes, "note")].filter(Boolean).join(" · ")}
                   </span>
@@ -338,12 +338,12 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-10">
-      <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="flex items-center gap-2 font-medium">
+    <section className="mt-12">
+      <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line pb-3">
+        <h2 className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-ink">
           <Icon className="h-4 w-4 text-accent" aria-hidden /> {title}
         </h2>
-        {hint && <p className="text-xs text-muted">{hint}</p>}
+        {hint && <p className="text-sm text-muted">{hint}</p>}
       </div>
       {children}
     </section>

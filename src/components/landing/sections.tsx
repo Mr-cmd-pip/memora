@@ -19,6 +19,7 @@ import { db } from "@/lib/db";
 import { PUBLIC_DECK, PUBLIC_NOTE } from "@/lib/community";
 import { Badge, Card } from "@/components/ui/card";
 import { FORWARD } from "@/components/page-transition";
+import { cn } from "@/lib/utils";
 
 export function SectionHeading({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   return (
@@ -41,20 +42,29 @@ const STEPS = [
 
 export function Workflow() {
   return (
-    <ol data-reveal-group className="mt-10 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-      {STEPS.map((s, n) => (
-        <li key={s.title} className="relative border-t-2 border-line pt-5">
-          {/* The ruled line fills in along the loop: first step accent, the rest card lines. */}
-          <span className={n === 0 ? "absolute -top-0.5 left-0 h-0.5 w-12 bg-accent" : "absolute -top-0.5 left-0 h-0.5 w-12 bg-accent/40"} aria-hidden />
-          <div className="flex items-center gap-3">
-            <span className="font-display text-sm font-semibold text-muted tabular-nums">{n + 1}</span>
-            <s.icon className="h-4 w-4 text-accent" aria-hidden />
-          </div>
-          <h3 className="mt-3 text-lg font-semibold text-ink">{s.title}</h3>
-          <p className="mt-1.5 text-ink-soft">{s.body}</p>
-        </li>
-      ))}
-    </ol>
+    <div className="relative mt-10">
+      {/* One ruled line runs behind the four steps, so they read as a single loop. Decorative. */}
+      <div className="absolute top-5 right-10 left-10 hidden h-px bg-line-strong lg:block" aria-hidden />
+      <ol data-reveal-group className="relative grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map((s, n) => (
+          <li key={s.title}>
+            <span
+              className={cn(
+                "flex h-10 w-10 items-center justify-center rounded-full border ring-4 ring-canvas",
+                n === 0 ? "border-accent bg-accent text-on-accent" : "border-line-strong bg-surface text-accent",
+              )}
+            >
+              <s.icon className="h-4 w-4" aria-hidden />
+            </span>
+            <h3 className="mt-4 flex items-baseline gap-2 text-lg font-semibold text-ink">
+              <span className="font-display text-sm text-muted tabular-nums">{n + 1}</span>
+              {s.title}
+            </h3>
+            <p className="mt-1.5 text-ink-soft">{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

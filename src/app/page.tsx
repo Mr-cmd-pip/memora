@@ -44,22 +44,22 @@ export default async function Home() {
         {/* Hero: what it is, what it does for you, and one thing to do. */}
         <section
           aria-labelledby="hero-heading"
-          className={`${section} hero relative isolate grid items-center gap-12 pt-10 pb-16 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pt-20 lg:pb-24`}
+          className={`${section} hero relative isolate flex flex-col items-center gap-12 pt-12 pb-14 text-center lg:gap-14 lg:pt-20 lg:pb-20`}
         >
           {/* Soft colour behind the hero. Decorative; it drifts slower than the page as you scroll. */}
           <div className="hero-glow" aria-hidden>
             <span />
             <span />
           </div>
-          <div className="hero-copy">
-            <h1 id="hero-heading" className="max-w-xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
+          <div className="hero-copy flex flex-col items-center">
+            <h1 id="hero-heading" className="max-w-3xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance text-ink sm:text-5xl">
               Remember what you study.
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-soft">
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl">
               Card.io turns your notes into flashcards, written by you or drafted by AI, and brings each card back just before
               you&apos;d forget it.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/register" size="lg" transitionTypes={FORWARD}>
                 Create a free account
               </ButtonLink>
@@ -69,13 +69,13 @@ export default async function Home() {
             </div>
             <p className="mt-4 text-sm text-muted">Your notes stay private unless you choose to publish them.</p>
           </div>
-          <div className="hero-visual flex justify-center lg:justify-end">
+          <div className="hero-visual flex w-full justify-center">
             <CardDemo />
           </div>
         </section>
 
         <section aria-labelledby="preview-heading" className="border-t border-line bg-surface">
-          <div className={`${section} py-16 lg:py-24`}>
+          <div className={`${section} py-14 lg:py-20`}>
             <SectionHeading id="preview-heading" title="Your notes, your decks, your day's reviews">
               One place for what you&apos;re learning. The dashboard shows what&apos;s due today, and every note is a click away
               from becoming cards.
@@ -87,7 +87,7 @@ export default async function Home() {
         </section>
 
         <section id="how" tabIndex={-1} aria-labelledby="how-heading" className="scroll-mt-20 outline-none">
-          <div className={`${section} py-16 lg:py-24`}>
+          <div className={`${section} py-14 lg:py-20`}>
             <SectionHeading id="how-heading" title="How it works">
               Four steps you repeat all term. Most days it&apos;s only the third: open Card.io and review what&apos;s due.
             </SectionHeading>
@@ -96,7 +96,7 @@ export default async function Home() {
         </section>
 
         <section id="ai" tabIndex={-1} aria-labelledby="ai-heading" className="scroll-mt-20 outline-none border-t border-line bg-surface">
-          <div className={`${section} py-16 lg:py-24`}>
+          <div className={`${section} py-14 lg:py-20`}>
             <SectionHeading id="ai-heading" title="AI Studio drafts the cards. You decide what stays.">
               Point it at a note or a PDF and pick a difficulty. You get draft cards to edit, remove or redo, and nothing is
               saved until you choose a deck. It can write a summary too.
@@ -112,7 +112,7 @@ export default async function Home() {
         </section>
 
         <section id="review" tabIndex={-1} aria-labelledby="review-heading" className="scroll-mt-20 outline-none">
-          <div className={`${section} grid gap-10 py-16 lg:grid-cols-[1fr_1.25fr] lg:gap-16 lg:py-24`}>
+          <div className={`${section} grid gap-10 py-14 lg:grid-cols-[1fr_1.25fr] lg:gap-16 lg:py-20`}>
             <div>
               <SectionHeading id="review-heading" title="Spaced repetition, without the bookkeeping">
                 Reviewing a card as you&apos;re about to forget it takes less time than rereading everything. Card.io keeps track
@@ -131,15 +131,15 @@ export default async function Home() {
           </div>
         </section>
 
-        <section aria-labelledby="features-heading" className="border-t border-line bg-surface">
-          <div className={`${section} py-16 lg:py-24`}>
+        <section aria-labelledby="features-heading" className="border-t border-line">
+          <div className={`${section} py-14 lg:py-20`}>
             <SectionHeading id="features-heading" title="Built for long study sessions" />
             <Features />
           </div>
         </section>
 
-        <section id="community" tabIndex={-1} aria-labelledby="community-heading" className="scroll-mt-20 outline-none">
-          <div className={`${section} py-16 lg:py-24`}>
+        <section id="community" tabIndex={-1} aria-labelledby="community-heading" className="scroll-mt-20 border-t border-line outline-none">
+          <div className={`${section} py-14 lg:py-20`}>
             <SectionHeading id="community-heading" title="Share what you make">
               Made a good deck? Publish it, and others studying the same subject can use it. Everything starts private.
             </SectionHeading>
@@ -152,23 +152,24 @@ export default async function Home() {
         </section>
 
         <section id="faq" tabIndex={-1} aria-labelledby="faq-heading" className="scroll-mt-20 outline-none border-t border-line bg-surface">
-          <div className={`${section} grid gap-10 py-16 lg:grid-cols-[1fr_2fr] lg:py-24`}>
+          <div className={`${section} grid gap-10 py-14 lg:grid-cols-[1fr_2fr] lg:py-20`}>
             <SectionHeading id="faq-heading" title="Questions" />
             <Faq />
           </div>
         </section>
 
-        <section aria-labelledby="cta-heading" className="border-t border-line">
-          <div data-reveal-group className={`${section} flex flex-col items-start gap-6 py-16 sm:flex-row sm:items-center sm:justify-between lg:py-20`}>
+        <section aria-labelledby="cta-heading" className="border-t border-line bg-surface">
+          <div data-reveal-group className={`${section} flex flex-col items-center gap-5 py-16 text-center lg:py-24`}>
             <div>
-              <h2 id="cta-heading" className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              <h2 id="cta-heading" className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
                 Start with one note.
               </h2>
-              <p className="mt-2 text-ink-soft">Write it, turn it into cards, and review them tomorrow.</p>
+              <p className="mt-3 text-lg text-ink-soft">Write it, turn it into cards, and review them tomorrow.</p>
             </div>
             <ButtonLink href="/register" size="lg" transitionTypes={FORWARD}>
               Create a free account
             </ButtonLink>
+            <p className="text-sm text-muted">Free account. Your notes stay private unless you publish them.</p>
           </div>
         </section>
       </main>
