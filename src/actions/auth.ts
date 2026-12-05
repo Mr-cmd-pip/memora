@@ -11,7 +11,8 @@ import {
   pruneExpiredSessions,
   verifyPassword,
 } from "@/lib/auth";
-import { limit, resetRateLimit, retryMessage } from "@/lib/rate-limit";
+import { retryMessage } from "@/lib/rate-limit";
+import { limitDurable, resetDurable } from "@/lib/rate-limit-db";
 import { clientIp } from "@/lib/request";
 import { fieldErrors, loginSchema, registerSchema } from "@/lib/validation";
 import { safeNext } from "@/lib/utils";
@@ -36,7 +37,7 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
   const values = { name: raw.name, email: raw.email, username: raw.username };
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
-  const rl = limit("registerPerIp", await clientIp());
+  const rl = await limitDurable("registerPerIp", await clientIp());
   if (!rl.ok) return { error: retryMessage(rl, "Too many new accounts from this network"), values };
 
   try {
@@ -75,7 +76,11 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
   // Brute-force protection: per account and per IP. The message is the same whether
   // or not the account exists, so it doesn't reveal which emails are registered.
   const ip = await clientIp();
-  const checks = [limit("loginPerEmailIp", `${parsed.data.email}|${ip}`), limit("loginPerEmail", parsed.data.email), limit("loginPerIp", ip)];
+  const checks = await Promise.all([
+    limitDurable("loginPerEmailIp", `${parsed.data.email}|${ip}`),
+    limitDurable("loginPerEmail", parsed.data.email),
+    limitDurable("loginPerIp", ip),
+  ]);
   const blocked = checks.find((c): c is { ok: false; retryAfterSec: number } => !c.ok);
   if (blocked) {
     log.warn("auth.login_rate_limited", { pair: !checks[0]!.ok, account: !checks[1]!.ok, ip: !checks[2]!.ok });
@@ -89,7 +94,7 @@ export async function login(_prev: AuthFormState, formData: FormData): Promise<A
 
   if (!user || !valid) return { error: "Incorrect email or password", values };
 
-  resetRateLimit(`loginPerEmailIp:${parsed.data.email}|${ip}`);
+  await resetDurable("loginPerEmailIp", `${parsed.data.email}|${ip}`);
   await pruneExpiredSessions();
   await createSession(user.id);
   redirect(safeNext(formData.get("next")));

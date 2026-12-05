@@ -2,10 +2,10 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Camera, Trash2 } from "lucide-react";
-import { changePassword, removeAvatar, updateAvatar, updateProfile, type FormState } from "@/actions/profile";
+import { changePassword, removeAvatar, updateAvatar, updateProfile, type FormState, deleteAccount } from "@/actions/profile";
 import { cancelEmailChange } from "@/actions/email";
 import { Avatar } from "@/components/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FormError, Input, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
@@ -203,6 +203,53 @@ export function AvatarForm({ user }: { user: { id: string; name: string; avatarV
         </div>
       </div>
       {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
+    </Card>
+  );
+}
+
+/** Download everything, or delete the account for good. */
+export function DataForm() {
+  return (
+    <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+      <div>
+        <h2 className="font-medium">Your data</h2>
+        <p className="text-sm text-muted">Download your profile, notes, decks, study history and AI Studio files as one JSON file.</p>
+      </div>
+      {/* A plain link: the browser downloads the file, and the route checks the session itself. */}
+      <a href="/api/account/export" download className={buttonClass({ variant: "secondary" })}>
+        Download my data
+      </a>
+    </Card>
+  );
+}
+
+export function DeleteAccountForm() {
+  const [state, action, pending] = useActionState(deleteAccount, {});
+  const fe = state.fieldErrors ?? {};
+  return (
+    <Card className="p-5 sm:p-6">
+      <h2 className="font-medium text-danger">Delete account</h2>
+      <p className="text-sm text-muted">
+        Permanently deletes your account, notes, decks, study history and uploaded files. It can&apos;t be undone, so download your data first. Copies other people made of your
+        decks stay with them, with your name removed.
+      </p>
+      <details className="mt-4 group">
+        <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-line-strong px-3 text-sm font-medium text-danger hover:bg-danger-soft group-open:hidden">
+          Delete my account…
+        </summary>
+        <form action={action} className="mt-1 space-y-4">
+          <FormError message={state.error} />
+          <Field label="Your password" htmlFor="deletePassword" error={fe.password}>
+            <Input id="deletePassword" name="password" type="password" autoComplete="current-password" required aria-invalid={!!fe.password} />
+          </Field>
+          <Field label="Type DELETE to confirm" htmlFor="deleteConfirm" error={fe.confirm}>
+            <Input id="deleteConfirm" name="confirm" autoComplete="off" required aria-invalid={!!fe.confirm} />
+          </Field>
+          <div className="flex justify-end">
+            <Button type="submit" variant="danger" loading={pending}>Delete my account for good</Button>
+          </div>
+        </form>
+      </details>
     </Card>
   );
 }

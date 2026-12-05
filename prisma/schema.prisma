@@ -632,3 +632,13 @@ model RecentOpen {
   @@id([userId, kind, itemId])
   @@index([userId, kind, openedAt])
 }
+
+/// One row per attempt at a rate-limited action (login, sign-up, password reset...). Shared by every server instance, unlike in-memory counters. `key` is a hash, so no email or IP is stored.
+model RateHit {
+  id  String   @id @default(cuid())
+  key String
+  at  DateTime @default(now())
+
+  @@index([key, at])
+  @@index([at])
+}

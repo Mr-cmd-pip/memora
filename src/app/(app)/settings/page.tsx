@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { logout } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Card, PageHeader } from "@/components/ui/card";
-import { AvatarForm, PasswordForm, ProfileForm } from "@/components/profile/profile-forms";
+import { AvatarForm, DataForm, DeleteAccountForm, PasswordForm, ProfileForm } from "@/components/profile/profile-forms";
 import { formatDate } from "@/lib/utils";
 import { pendingEmailChange } from "@/lib/email-verification";
 import { cookies } from "next/headers";
@@ -56,6 +56,8 @@ export default async function SettingsPage() {
             </Button>
           </form>
         </Card>
+        <DataForm />
+        <DeleteAccountForm />
       </div>
     </div>
   );

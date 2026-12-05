@@ -6,7 +6,7 @@ Cardio is a single Next.js server with its database in one SQLite file. The reco
 Internet ──HTTPS──▶ Caddy (ports 80/443, TLS, HSTS, gzip) ──▶ Cardio app (port 3000) ──▶ /data/cardio.db (volume)
 ```
 
-> **Run exactly one app instance.** SQLite lives on one disk, and the rate limits are kept in the server's memory. Don't scale the app container to more than one replica or run it on a serverless platform. A small VPS (1 vCPU, 1–2 GB RAM) handles a typical school or class comfortably. If you outgrow it, the next steps are Postgres (a Prisma provider change and a new migration history) and a shared rate-limit store such as Redis.
+> **Run exactly one app instance.** SQLite lives on one disk, and the high-volume rate limits are kept in the server's memory (the sign-in, sign-up, password-reset and email limits are in the database). Don't scale the app container to more than one replica or run it on a serverless platform. A small VPS (1 vCPU, 1–2 GB RAM) handles a typical school or class comfortably. If you outgrow it, the next steps are Postgres (a Prisma provider change and a new migration history) and a shared rate-limit store such as Redis.
 
 ## 1. What you need
 

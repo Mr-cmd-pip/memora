@@ -70,6 +70,8 @@ export const LIMITS = {
   emailConfirm: [30, 15 * 60_000], // using confirmation links, per IP
   resetPerIp: [10, 60 * 60_000], // password reset requests
   resetPerEmail: [3, 60 * 60_000],
+  accountExport: [5, 60 * 60_000], // full data downloads, per account
+  accountDelete: [5, 15 * 60_000], // password attempts when deleting an account
 } as const satisfies Record<string, readonly [number, number]>;
 
 export function limit(name: keyof typeof LIMITS, id: string) {
