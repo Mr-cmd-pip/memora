@@ -12,8 +12,11 @@ import {
   Lock,
   Moon,
   PenLine,
+  ScanLine,
   Share2,
   Sparkles,
+  Users,
+  NotebookPen,
 } from "lucide-react";
 import { db } from "@/lib/db";
 import { PUBLIC_DECK, PUBLIC_NOTE } from "@/lib/community";
@@ -34,10 +37,10 @@ export function SectionHeading({ id, title, children }: { id: string; title: str
 
 // The loop the app is built around, in order.
 const STEPS = [
-  { icon: PenLine, title: "Write it down", body: "Keep notes in Markdown, sorted by subject and tag. They save as you type." },
-  { icon: Sparkles, title: "Turn it into cards", body: "Write flashcards yourself, or let AI Studio draft them from a note or a PDF for you to check." },
-  { icon: Brain, title: "Review when it's due", body: "Say how sure you were after each card. The schedule moves each card to the right day." },
-  { icon: Share2, title: "Share if you like", body: "Publish a note or deck to Explore, and study what other people have shared." },
+  { icon: PenLine, title: "Add your material", body: "Write notes in Markdown, upload a file, or photograph paper notes with Scan notes. Text is pulled out so you can edit it." },
+  { icon: Sparkles, title: "Turn it into cards", body: "Write flashcards yourself, or let AI Studio draft them from a note, file or scan for you to check." },
+  { icon: Brain, title: "Review when it's due", body: "Rate each card after you answer. The schedule brings it back on the right day, and Analytics shows your progress." },
+  { icon: Share2, title: "Share if you like", body: "Publish a note or deck to Explore, and study what other students have shared." },
 ];
 
 export function Workflow() {
@@ -69,15 +72,37 @@ export function Workflow() {
 }
 
 const FEATURES = [
-  { icon: BookOpenText, title: "Notes that stay readable", body: "Markdown with headings, lists, tables and code. Tags and subjects keep a term's notes together." },
-  { icon: Layers, title: "Four ways to study", body: "Every card in order, shuffled, only the cards that are due, or only the ones you keep missing." },
+  { icon: BookOpenText, title: "Notes that stay readable", body: "Markdown with headings, lists, tables and code. Tags and subjects keep a term's notes together, and you can export them." },
+  { icon: ScanLine, title: "Scan paper notes", body: "Photograph handwriting, a textbook page or a whiteboard. Text recognition makes it editable. Results vary with handwriting and photo quality." },
+  { icon: Layers, title: "Flashcards and quizzes", body: "Study in deck order or shuffled, or only the cards that are due or hard. Quizzes include multiple choice, written answers and a mixed exam." },
   { icon: BarChart3, title: "Progress you can check", body: "Study streaks, accuracy over time, and how many cards are coming up this week." },
   { icon: Keyboard, title: "Fast at a keyboard", body: "Flip with Space, rate with 1 to 4, move with the arrow keys. On a phone, tap." },
-  { icon: Lock, title: "Private by default", body: "Notes and decks are yours until you publish them, one at a time." },
-  { icon: Moon, title: "Easy on the eyes", body: "A quiet layout for long sessions, with light and dark themes that follow your device." },
+  { icon: Lock, title: "Private by default", body: "Notes and decks are yours until you publish them, one at a time. You can download your data or delete your account in Settings." },
+  { icon: Moon, title: "Light and dark", body: "A quiet layout for long sessions that follows your device, or choose a theme yourself. It works in a phone browser too." },
 ];
 
 /** A ruled list, not a grid of feature tiles: it reads like the notes it describes. */
+const PILLARS = [
+  { icon: NotebookPen, title: "Take better notes", body: "Organize your learning materials in one place." },
+  { icon: Sparkles, title: "Learn with AI", body: "Transform study materials into flashcards." },
+  { icon: Brain, title: "Remember more", body: "Strengthen your memory through spaced repetition." },
+  { icon: Users, title: "Learn together", body: "Discover and share community study materials." },
+];
+
+export function Pillars() {
+  return (
+    <ul data-reveal-group className="grid list-none gap-x-12 sm:grid-cols-2">
+      {PILLARS.map((f) => (
+        <li key={f.title} className="flex flex-col gap-2 py-5">
+          <f.icon className="h-6 w-6 text-accent" aria-hidden />
+          <h3 className="mt-1 font-semibold text-ink">{f.title}</h3>
+          <p className="text-ink-soft">{f.body}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Features() {
   return (
     <ul data-reveal-group className="mt-10 grid list-none gap-x-12 sm:grid-cols-2">

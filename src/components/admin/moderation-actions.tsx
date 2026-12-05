@@ -41,7 +41,7 @@ export function ModerationActions({
         if (res.ok) {
           toast.success(done);
           router.refresh();
-        } else toast.error(res.error ?? "Something went wrong");
+        } else toast.error(res.error ?? "That action didn't go through. Please try again.");
       } catch {
         toast.error("Couldn't complete that. Try again.");
       }

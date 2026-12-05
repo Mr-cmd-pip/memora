@@ -59,7 +59,7 @@ export async function register(_prev: AuthFormState, formData: FormData): Promis
         : { fieldErrors: { email: "An account with this email already exists" }, values };
     }
     log.error("auth.register_failed", undefined, e);
-    return { error: "Something went wrong creating your account. Please try again.", values };
+    return { error: "We couldn't create your account. Please try again in a moment.", values };
   }
   redirect(safeNext(formData.get("next")));
 }

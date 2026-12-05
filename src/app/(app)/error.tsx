@@ -8,7 +8,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
     <ErrorState
       headingLevel="h1"
       className="py-16"
-      title="Something went wrong"
+      title="This page didn't load"
       description={
         <>
           We couldn&apos;t load this page. Try again, or head back to your dashboard.

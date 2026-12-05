@@ -45,7 +45,7 @@ const cardFields = (c: GeneratedCard) => ({
 function fail(e: unknown): { ok: false; error: string } {
   if (e instanceof AiError) return { ok: false, error: e.message };
   log.error("ai.action_failed", undefined, e);
-  return { ok: false, error: "Something went wrong. Please try again." };
+  return { ok: false, error: "We couldn't complete that AI request. Nothing was saved. Please try again in a moment." };
 }
 
 const sourceInput = z.object({

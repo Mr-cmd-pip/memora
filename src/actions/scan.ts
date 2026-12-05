@@ -42,7 +42,7 @@ export async function formatScan(input: z.input<typeof formatInput>): Promise<Ac
   } catch (e) {
     if (e instanceof AiError) return { ok: false, error: e.message };
     log.error("scan.format_failed", { userId: user.id }, e);
-    return { ok: false, error: "Something went wrong. Please try again." };
+    return { ok: false, error: "We couldn't format your scanned text. Try again, or use the original text instead." };
   }
 }
 

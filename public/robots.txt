@@ -6,6 +6,7 @@ Disallow: /notes
 Disallow: /decks
 Disallow: /review
 Disallow: /ai
+Disallow: /scan
 Disallow: /analytics
 Disallow: /saved
 Disallow: /profile
@@ -13,3 +14,5 @@ Disallow: /settings
 Disallow: /api/
 Disallow: /verify-email
 Disallow: /reset-password
+
+Sitemap: https://cardio-gilt.vercel.app/sitemap.xml
