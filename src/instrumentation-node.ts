@@ -41,7 +41,9 @@ export async function checkStartup() {
   // file, so this only needs to succeed once; it's harmless to repeat.
   if (!turso && db.startsWith("file:")) {
     const { PrismaClient } = await import("@prisma/client");
-    const prisma = new PrismaClient();
+    const { PrismaLibSql } = await import("@prisma/adapter-libsql");
+    const { localDatabaseUrl } = await import("@/lib/db-url");
+    const prisma = new PrismaClient({ adapter: new PrismaLibSql({ url: localDatabaseUrl() }) });
     try {
       await prisma.$queryRawUnsafe("PRAGMA journal_mode=WAL;");
       await prisma.$queryRawUnsafe("PRAGMA synchronous=NORMAL;");

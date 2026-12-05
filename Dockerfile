@@ -28,7 +28,7 @@ RUN npx prisma generate && npm run build
 # ---- 3. Prisma CLI for migrations at startup ---------------------------------
 FROM node:${NODE_VERSION}-bookworm-slim AS migrator
 WORKDIR /migrator
-RUN npm init -y >/dev/null && npm install --omit=dev --no-audit --no-fund prisma@6.19.3
+RUN npm init -y >/dev/null && npm install --omit=dev --no-audit --no-fund prisma@7.10.1
 
 # ---- 4. Runtime --------------------------------------------------------------
 FROM node:${NODE_VERSION}-bookworm-slim AS runner
@@ -47,9 +47,10 @@ COPY --from=builder --chown=cardio:cardio /app/.next/standalone ./
 COPY --from=builder --chown=cardio:cardio /app/.next/static ./.next/static
 COPY --from=builder --chown=cardio:cardio /app/public ./public
 COPY --from=builder --chown=cardio:cardio /app/prisma/schema.prisma ./prisma/schema.prisma
+COPY --from=builder --chown=cardio:cardio /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder --chown=cardio:cardio /app/prisma/migrations ./prisma/migrations
 COPY --from=migrator --chown=cardio:cardio /migrator/node_modules /opt/prisma-cli/node_modules
-COPY --chown=cardio:cardio scripts/docker-entrypoint.sh scripts/backup.mjs scripts/admin-id.mjs ./scripts/
+COPY --chown=cardio:cardio scripts/docker-entrypoint.sh scripts/backup.mjs scripts/admin-id.mjs scripts/db-client.mjs ./scripts/
 
 USER cardio
 EXPOSE 3000

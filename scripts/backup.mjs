@@ -4,7 +4,7 @@
 // Keeps the 14 most recent backups.
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { PrismaClient } from "@prisma/client";
+import { createDb } from "./db-client.mjs";
 
 const dir = resolve(process.argv[2] ?? (process.env.BACKUP_DIR || (process.env.NODE_ENV === "production" ? "/backups" : "./backups")));
 const KEEP = Number(process.env.BACKUP_KEEP || 14);
@@ -14,7 +14,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 const file = join(dir, `cardio-${stamp}.db`);
 if (/['\0]/.test(file)) throw new Error("Unsafe backup path");
 
-const db = new PrismaClient();
+const db = createDb();
 try {
   // VACUUM INTO writes a compact, transactionally consistent copy.
   await db.$executeRawUnsafe(`VACUUM INTO '${file}'`);

@@ -1,10 +1,10 @@
 # Cardio (Card.io)
 
-A full-stack notes and flashcards app built with Next.js 16 (App Router), Prisma and SQLite.
+A full-stack notes and flashcards app built with Next.js 16 (App Router), Prisma 7 and SQLite.
 
 ## Getting started
 
-Requirements: Node.js 20.9 or newer (22 LTS recommended) and npm.
+Requirements: Node.js 20.19 or newer (22 LTS recommended) and npm.
 
 ```bash
 npm install
