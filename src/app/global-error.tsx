@@ -9,8 +9,8 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       <body style={{ fontFamily: "system-ui, sans-serif", background: "light-dark(#f4f6f9, #10141d)", color: "light-dark(#1a2238, #e8ebf2)", margin: 0 }}>
         <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, textAlign: "center" }}>
           <div>
-            <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>Something went wrong</h1>
-            <p style={{ color: "light-dark(#586179, #9ea7b9)", fontSize: 15 }}>Card.io hit an unexpected error. Please try again.</p>
+            <h1 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>Card.io couldn&apos;t load this page</h1>
+            <p style={{ color: "light-dark(#586179, #9ea7b9)", fontSize: 15 }}>An unexpected error stopped the page. Your saved notes and decks are not affected. Try again, or reload if it keeps happening.</p>
             {error.digest && <p style={{ color: "light-dark(#586179, #9ea7b9)", fontSize: 12, fontFamily: "monospace" }}>Ref: {error.digest}</p>}
             <button
               onClick={reset}

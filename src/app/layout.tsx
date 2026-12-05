@@ -3,6 +3,7 @@ import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/googl
 import { cookies } from "next/headers";
 import { THEME_COLOR, THEME_COOKIE, colorSchemeFor, parseTheme } from "@/lib/theme";
 import { TimeZoneSync } from "@/components/time-zone-sync";
+import { SITE_DESCRIPTION } from "@/lib/site";
 import "./globals.css";
 
 // Text face built for legibility; display face (with its optical-size axis) for headings and card faces.
@@ -18,11 +19,11 @@ const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: 
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL?.trim() || "https://cardio-gilt.vercel.app"),
-  title: { default: "Card.io", template: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students. · Card.io" },
-  description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students.",
+  title: { default: "Card.io", template: "%s · Card.io" },
+  description: SITE_DESCRIPTION,
   applicationName: "Card.io",
-  openGraph: { type: "website", siteName: "Card.io", title: "Card.io: notes and flashcards for students", description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students." },
-  twitter: { card: "summary", title: "Card.io: notes and flashcards for students", description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students." },
+  openGraph: { type: "website", siteName: "Card.io", title: "Card.io: notes and flashcards for students", description: SITE_DESCRIPTION },
+  twitter: { card: "summary", title: "Card.io: notes and flashcards for students", description: SITE_DESCRIPTION },
 };
 
 // The colour-scheme meta carries the user's light/dark choice (see lib/theme.ts). Every page is

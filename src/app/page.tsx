@@ -13,12 +13,13 @@ import { ScheduleDemo } from "@/components/landing/schedule-demo";
 import { Faq } from "@/components/landing/faq";
 import { Community, ExploreLink, Features, Pillars, SectionHeading, Workflow } from "@/components/landing/sections";
 import { RATING_LABELS } from "@/lib/srs";
+import { SITE_DESCRIPTION } from "@/lib/site";
 import { LandingMotion } from "@/components/landing/landing-motion";
 import { FORWARD, PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = {
   title: { absolute: "Card.io" },
-  description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students.",
+  description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: { url: "/" },
 };
