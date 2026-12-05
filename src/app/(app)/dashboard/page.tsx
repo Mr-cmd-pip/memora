@@ -118,7 +118,7 @@ function SectionTitle({ id, icon, children, action }: { id: string; icon: ReactN
   );
 }
 
-const linkClass = "text-sm font-medium text-accent hover:underline";
+const linkClass = "touch text-sm font-medium text-accent hover:underline";
 
 /* ---------------------------------------------------------------- Today */
 
@@ -236,7 +236,7 @@ function ContinueStudying({ d }: { d: Dashboard }) {
             return (
               <li key={deck.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
-                  <Link href={deck.href} className="font-semibold hover:text-accent">
+                  <Link href={deck.href} className="touch-pad inline-block font-semibold hover:text-accent">
                     <span className="line-clamp-1">{deck.title}</span>
                   </Link>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">

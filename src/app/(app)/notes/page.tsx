@@ -358,7 +358,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
                     </Section>
                   )
                 ) : (
-                  <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">{rest.map((n) => card(n, mixed || !!query))}</div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3 min-[120rem]:grid-cols-4">{rest.map((n) => card(n, mixed || !!query))}</div>
                 )}
               </div>
             )}
@@ -375,7 +375,7 @@ function Section({ id, title, count, children }: { id: string; title: string; co
       <h2 id={id} className="mb-3 text-lg font-semibold text-ink">
         {title} <span className="ml-1 text-base font-normal text-muted tabular-nums">{count}</span>
       </h2>
-      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3">{children}</div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3 min-[120rem]:grid-cols-4">{children}</div>
     </section>
   );
 }
@@ -395,7 +395,7 @@ function FilterChip({ href, active, children }: { href: string; active: boolean;
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap transition-colors",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-sm whitespace-nowrap transition-colors max-sm:min-h-10",
         active ? "border-accent bg-accent-soft font-medium text-accent" : "border-line bg-surface text-ink-soft hover:border-line-strong",
       )}
     >

@@ -66,7 +66,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
             key={v}
             href={href}
             aria-current={filter === v ? "page" : undefined}
-            className={cn("rounded-md px-3 py-1.5", filter === v ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink")}
+            className={cn("rounded-md px-3 py-1.5 max-sm:py-2.5", filter === v ? "bg-surface text-ink shadow-xs" : "text-muted hover:text-ink")}
           >
             {label}
           </Link>
@@ -85,7 +85,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 min-[120rem]:grid-cols-4">
           {entries.map(({ item, savedAt, available }) =>
             available ? (
               <div key={`${item.kind}:${item.id}`} className="flex flex-col">

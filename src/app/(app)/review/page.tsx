@@ -115,7 +115,7 @@ export default async function ReviewPage() {
               <ul className="space-y-2 text-sm">
                 {[...byDeck].sort((a, b) => b[1].due - a[1].due).slice(0, 8).map(([id, g]) => (
                   <li key={id} className="flex items-center justify-between gap-3">
-                    <Link href={`${g.own ? "/decks" : "/d"}/${id}/study?mode=review`} className="truncate hover:text-accent">
+                    <Link href={`${g.own ? "/decks" : "/d"}/${id}/study?mode=review`} className="touch-pad truncate hover:text-accent">
                       {g.title}
                     </Link>
                     <span className="shrink-0 rounded-full bg-accent-soft px-2 text-xs font-medium text-accent tabular-nums">{g.due}</span>
@@ -137,7 +137,7 @@ export default async function ReviewPage() {
               <Sparkles className="h-4 w-4 text-accent" aria-hidden /> Need more cards?
             </p>
             <p className="mt-1 text-muted">
-              <Link href="/ai" className="text-accent hover:underline">Generate flashcards</Link> from your notes or a PDF.
+              <Link href="/ai" className="touch text-accent hover:underline">Generate flashcards</Link> from your notes or a PDF.
             </p>
           </Card>
         </div>

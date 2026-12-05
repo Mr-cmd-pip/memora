@@ -105,7 +105,7 @@ export default async function AnalyticsPage() {
                 <Card className="flex h-full flex-col p-4">
                   <p className="font-medium">{r.title}</p>
                   <p className="mt-1 flex-1 text-sm text-muted">{r.body}</p>
-                  <Link href={r.href} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
+                  <Link href={r.href} className="touch mt-3 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
                     {r.cta}
                   </Link>
                 </Card>
@@ -202,7 +202,7 @@ function ProgressTable({
                 <tr key={r.key} className="border-b border-line last:border-0">
                   <td className="max-w-48 py-2.5 pr-3">
                     {r.href ? (
-                      <Link href={r.href} className="block truncate font-medium hover:text-accent">{r.title}</Link>
+                      <Link href={r.href} className="touch-pad block truncate font-medium hover:text-accent">{r.title}</Link>
                     ) : (
                       <span className="block truncate text-muted">{r.title}</span>
                     )}

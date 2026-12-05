@@ -169,7 +169,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                 <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-center">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link href={manageHref} className="truncate font-medium hover:text-accent">
+                      <Link href={manageHref} className="touch-pad truncate font-medium hover:text-accent">
                         {r.title || "Untitled"}
                       </Link>
                       {r.isDraft && <Badge tone="warning">Draft</Badge>}
