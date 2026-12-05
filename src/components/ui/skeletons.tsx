@@ -257,7 +257,7 @@ export function DashboardSkeleton() {
           </div>
         </div>
 
-        <CardBox className="grid divide-y divide-line md:grid-cols-[1.3fr_1fr_1fr] md:divide-x md:divide-y-0">
+        <CardBox className="grid divide-y divide-line md:grid-cols-[1.7fr_1fr_1fr] md:divide-x md:divide-y-0">
           {repeat(3, (i) => (
             <div key={i} className="flex flex-col p-5 sm:p-6">
               <Line className="text-sm" w="7rem" />
@@ -268,22 +268,23 @@ export function DashboardSkeleton() {
           ))}
         </CardBox>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <section>
-            <SectionTitleSkeleton w="10rem" link />
-            <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
-              {repeat(3, (i) => (
-                <div key={i} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1">
-                    <Line w={`${60 - i * 10}%`} />
-                    <Line className="mt-1 text-xs" w="40%" />
-                    <Line className="mt-2.5 text-sm" w="30%" />
-                  </div>
-                  <ButtonBone size="sm" w="5.5rem" className="self-start sm:self-center" />
+        <section>
+          <SectionTitleSkeleton w="10rem" link />
+          <div className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-xs">
+            {repeat(3, (i) => (
+              <div key={i} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <div className="min-w-0 flex-1">
+                  <Line w={`${60 - i * 10}%`} />
+                  <Line className="mt-1 text-xs" w="40%" />
+                  <Line className="mt-2.5 text-sm" w="30%" />
                 </div>
-              ))}
-            </div>
-          </section>
+                <ButtonBone size="sm" w="5.5rem" className="self-start sm:self-center" />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="grid gap-8 lg:grid-cols-2 xl:grid-cols-3">
           <section>
             <SectionTitleSkeleton w="10rem" />
             <CardBox className="p-5">
@@ -299,9 +300,6 @@ export function DashboardSkeleton() {
               </div>
             </CardBox>
           </section>
-        </div>
-
-        <div className="grid gap-8 lg:grid-cols-2">
           <section>
             <SectionTitleSkeleton w="8rem" link />
             <CardBox className="p-5">
@@ -960,37 +958,37 @@ export function AiStudioSkeleton() {
       <PageHeaderSkeleton title="8rem" description={2} />
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-8">
-          <section>
-            <Line className="mb-3 text-lg" w="11rem" />
+          <CardBox className="p-5 sm:p-6">
+            <Line className="text-lg" w="9rem" />
+            <Line className="mt-1 mb-4 text-sm" w="70%" />
             <Skeleton className="h-[228px] rounded-xl" />
-          </section>
+          </CardBox>
           <section>
             <div className="mb-3 flex items-baseline justify-between">
               <Line className="text-lg" w="9rem" />
               <Line className="text-sm" w="4rem" />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {repeat(4, (i) => (
-                <CardBox key={i} className="flex flex-col p-4">
-                  <Line w="70%" />
-                  <Line className="mb-3 text-xs" w="40%" />
-                  <div className="flex gap-2">
-                    <ButtonBone size="sm" w="6.5rem" />
-                    <ButtonBone size="sm" w="6rem" />
-                  </div>
-                </CardBox>
-              ))}
-            </div>
+            <RowList rows={4} action />
           </section>
           <section>
-            <Line className="mb-3 text-lg" w="10rem" />
+            <Line className="mb-3 text-base" w="7rem" />
+            <RowList rows={2} action />
+          </section>
+          <section>
+            <Line className="mb-3 text-base" w="10rem" />
             <RowList rows={2} action />
           </section>
         </div>
-        <CardBox className="space-y-3 self-start p-5 text-sm">
-          <Line w="10rem" />
-          <Lines count={11} />
-          <Line className="border-t border-line pt-3 text-xs" w="90%" />
+        <CardBox className="space-y-4 self-start p-5 text-sm">
+          <div>
+            <Line w="85%" />
+            <Skeleton className="mt-2 h-2 rounded-full" />
+            <Line className="mt-1.5 text-xs" w="45%" />
+          </div>
+          <div className="border-t border-line pt-4">
+            <Line w="10rem" />
+            <Lines count={11} className="mt-3" />
+          </div>
         </CardBox>
       </div>
     </LoadingShell>
