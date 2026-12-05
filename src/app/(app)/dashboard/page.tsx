@@ -65,12 +65,11 @@ export default async function DashboardPage() {
         <GettingStarted />
       ) : (
         <>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <ContinueStudying d={d} />
-            <UpcomingReviews d={d} />
-          </div>
+          <ContinueStudying d={d} />
 
-          <div className="grid gap-8 lg:grid-cols-2">
+          {/* Progress at a glance: three panels of equal weight, below the thing to do. */}
+          <div className="grid gap-8 lg:grid-cols-2 xl:grid-cols-3">
+            <UpcomingReviews d={d} />
             <WeeklyActivity d={d} />
             <Mastery d={d} />
           </div>
@@ -132,20 +131,20 @@ function TodayPanel({ d, tz, now }: { d: Dashboard; tz: string; now: Date }) {
       <h2 id="today-heading" className="sr-only">
         Today
       </h2>
-      <Card className="grid divide-y divide-line md:grid-cols-[1.3fr_1fr_1fr] md:divide-x md:divide-y-0">
+      <Card className="grid divide-y divide-line md:grid-cols-[1.7fr_1fr_1fr] md:divide-x md:divide-y-0">
         {/* Due now: the main thing to do. */}
-        <div className="flex flex-col p-5 sm:p-6">
-          <p className="text-sm font-medium text-muted">Due for review</p>
+        <div className="flex flex-col rounded-t-xl bg-accent-soft/40 p-5 max-md:rounded-b-none sm:p-6 md:rounded-l-xl md:rounded-tr-none">
+          <p className="text-sm font-medium text-ink-soft">Due for review</p>
           {t.due > 0 ? (
             <>
-              <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+              <p className="mt-1 font-display text-4xl font-semibold tabular-nums">
                 {t.due.toLocaleString("en-US")} <span className="text-lg font-medium text-ink-soft">{t.due === 1 ? "card" : "cards"}</span>
               </p>
               <p className="mt-1 text-sm text-muted">
                 From {pluralize(t.dueDecks, "deck")}. The ones you&apos;re most likely to forget come first.
               </p>
               <div className="mt-auto pt-4">
-                <ButtonLink href="/review/session">Start review</ButtonLink>
+                <ButtonLink href="/review/session" size="lg">Start review</ButtonLink>
               </div>
             </>
           ) : (
@@ -159,7 +158,7 @@ function TodayPanel({ d, tz, now }: { d: Dashboard; tz: string; now: Date }) {
               </p>
               {t.fresh > 0 && (
                 <div className="mt-auto pt-4">
-                  <ButtonLink href="/review/session">Learn new cards</ButtonLink>
+                  <ButtonLink href="/review/session" size="lg">Learn new cards</ButtonLink>
                 </div>
               )}
             </>
@@ -171,7 +170,7 @@ function TodayPanel({ d, tz, now }: { d: Dashboard; tz: string; now: Date }) {
           <p id="goal-label" className="text-sm font-medium text-muted">
             Daily goal
           </p>
-          <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
+          <p className="mt-1 font-display text-2xl font-semibold tabular-nums">
             {t.ratedToday.toLocaleString("en-US")}
             <span className="text-lg font-medium text-ink-soft"> / {t.goal} cards</span>
           </p>
@@ -193,7 +192,7 @@ function TodayPanel({ d, tz, now }: { d: Dashboard; tz: string; now: Date }) {
         {/* Streak. */}
         <div className="flex flex-col p-5 sm:p-6">
           <p className="text-sm font-medium text-muted">Study streak</p>
-          <p className="mt-1 flex items-center gap-2 font-display text-3xl font-semibold tabular-nums">
+          <p className="mt-1 flex items-center gap-2 font-display text-2xl font-semibold tabular-nums">
             <Flame className={cn("h-6 w-6", t.streak > 0 ? "text-warning" : "text-faint")} aria-hidden />
             {t.streak} <span className="text-lg font-medium text-ink-soft">{t.streak === 1 ? "day" : "days"}</span>
           </p>
@@ -277,11 +276,11 @@ function UpcomingReviews({ d }: { d: Dashboard }) {
   const total = d.forecast.reduce((n, f) => n + f.count, 0);
   const peak = Math.max(...d.forecast.map((f) => f.count), 1);
   return (
-    <section aria-labelledby="upcoming-heading">
+    <section aria-labelledby="upcoming-heading" className="flex flex-col">
       <SectionTitle id="upcoming-heading" icon={<CalendarClock />}>
         Upcoming reviews
       </SectionTitle>
-      <Card className="p-5">
+      <Card className="flex-1 p-5">
         {d.mastery.tracked === 0 ? (
           <p className="text-sm text-ink-soft">Cards get a review date after you rate them for the first time.</p>
         ) : (
@@ -312,11 +311,11 @@ function UpcomingReviews({ d }: { d: Dashboard }) {
 function WeeklyActivity({ d }: { d: Dashboard }) {
   const w = d.week;
   return (
-    <section aria-labelledby="week-heading">
+    <section aria-labelledby="week-heading" className="flex flex-col">
       <SectionTitle id="week-heading" icon={<History />} action={<Link href="/analytics" className={linkClass}>Analytics</Link>}>
         This week
       </SectionTitle>
-      <Card className="p-5">
+      <Card className="flex-1 p-5">
         <dl className="mb-4 grid grid-cols-3 gap-3 text-sm">
           <WeekStat label="Cards rated" value={w.rated.toLocaleString("en-US")} />
           <WeekStat label="Right first time" value={w.accuracy === null ? "None yet" : `${w.accuracy}%`} />
@@ -361,11 +360,11 @@ function Mastery({ d }: { d: Dashboard }) {
     { key: "new", label: "New", value: m.fresh, className: "bg-line-strong", hint: "In your decks, not rated yet" },
   ];
   return (
-    <section aria-labelledby="mastery-heading">
+    <section aria-labelledby="mastery-heading" className="flex flex-col">
       <SectionTitle id="mastery-heading" icon={<Target />}>
         Flashcard mastery
       </SectionTitle>
-      <Card className="p-5">
+      <Card className="flex-1 p-5">
         {total === 0 ? (
           <p className="text-sm text-ink-soft">Add cards to a deck and study them to see your progress here.</p>
         ) : (
