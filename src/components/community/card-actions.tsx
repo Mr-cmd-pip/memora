@@ -46,7 +46,8 @@ export function BookmarkToggle({
     setSynced({ initialSaved, initialCount });
     setState({ saved: initialSaved, count: initialCount });
   }
-  const label = `${state.saved ? "Remove bookmark from" : "Bookmark"} “${title}”. ${pluralize(state.count, "save")}`;
+  // The name stays the same; aria-pressed says whether it is on. Changing both would announce the state twice.
+  const label = `Bookmark “${title}”. ${pluralize(state.count, "save")}`;
 
   if (!signedIn)
     return (

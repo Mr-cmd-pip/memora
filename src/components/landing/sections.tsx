@@ -80,17 +80,17 @@ const FEATURES = [
 /** A ruled list, not a grid of feature tiles: it reads like the notes it describes. */
 export function Features() {
   return (
-    <dl data-reveal-group className="mt-10 grid gap-x-12 sm:grid-cols-2">
+    <ul data-reveal-group className="mt-10 grid list-none gap-x-12 sm:grid-cols-2">
       {FEATURES.map((f) => (
-        <div key={f.title} className="flex gap-4 border-t border-line py-5">
+        <li key={f.title} className="flex gap-4 border-t border-line py-5">
           <f.icon className="mt-1 h-5 w-5 shrink-0 text-accent" aria-hidden />
           <div>
-            <dt className="font-semibold text-ink">{f.title}</dt>
-            <dd className="mt-1 text-ink-soft">{f.body}</dd>
+            <h3 className="font-semibold text-ink">{f.title}</h3>
+            <p className="mt-1 text-ink-soft">{f.body}</p>
           </div>
-        </div>
+        </li>
       ))}
-    </dl>
+    </ul>
   );
 }
 

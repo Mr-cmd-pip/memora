@@ -381,6 +381,11 @@ export function StudySession({
 
   return (
     <div className="animate-fade-up">
+      <h1 className="sr-only">{mode === "flashcard" ? `Studying ${deck.title}` : `${MODE_LABELS[mode]}: ${deck.title}`}</h1>
+      {/* Tells a screen reader the card as it changes: each new question, and the answer once flipped. */}
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {flipped ? `Answer: ${current.answer}` : `Card ${index + 1} of ${order.length}. Question: ${current.question}`}
+      </p>
       <div className="mb-5 flex items-center justify-between gap-3">
         <Link href={backHref} className="inline-flex min-w-0 items-center gap-1.5 text-sm text-muted hover:text-ink">
           <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
@@ -409,7 +414,7 @@ export function StudySession({
 
       <div className="mb-4">
         <div className="mb-2 flex items-baseline justify-between text-sm">
-          <span className="font-medium tabular-nums" aria-live="polite">
+          <span className="font-medium tabular-nums">
             Card {index + 1} <span className="text-muted">of {order.length}</span>
           </span>
           <span className="flex items-center gap-2 text-muted tabular-nums">
@@ -439,7 +444,6 @@ export function StudySession({
               setFlipped((f) => !f);
             }}
             data-flipped={flipped}
-            aria-label={flipped ? "Showing answer. Click to show question." : "Showing question. Click to reveal answer."}
             className="flip-card block h-[min(24rem,56vh)] min-h-72 w-full cursor-pointer rounded-xl text-left select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
           >
             <CardFace label="Question" side="front" status={mark_ === undefined ? undefined : isCorrect(mark_)} hidden={flipped} sub={deck.id ? undefined : current.deckTitle} level={level}>
@@ -539,11 +543,11 @@ function RatingGroup({
     },
   }[tone];
   return (
-    <div className={cn("rounded-xl border bg-surface p-2 transition-opacity duration-200", tones.box, disabled && "opacity-55")}>
+    <div className={cn("rounded-xl border bg-surface p-2", tones.box)}>
       <p className={cn("mb-1.5 flex items-center justify-center gap-1.5 text-sm font-semibold", tones.head)}>
         {icon} {label}
       </p>
-      <div className="grid grid-cols-2 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={label}>
         {ratings.map((r) => (
           <button
             key={r}
@@ -551,9 +555,9 @@ function RatingGroup({
             onClick={() => onRate(r)}
             disabled={disabled}
             aria-pressed={selected === r}
-            aria-label={`${label}: ${RATING_LABELS[r]} (${r})`}
+            aria-keyshortcuts={String(r)}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-medium transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55",
               tones.btn,
               selected === r && tones.on,
             )}

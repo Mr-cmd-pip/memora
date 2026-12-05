@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { MailCheck } from "lucide-react";
 import { requestPasswordReset, resetPassword, type ForgotState, type ResetState } from "@/actions/password-reset";
 import { Button } from "@/components/ui/button";
+import { useFocusFirstError } from "@/lib/use-focus-first-error";
 import { Field, FormError, Input } from "@/components/ui/field";
 
 export function ForgotPasswordForm() {
+  const forgotRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<ForgotState, FormData>(requestPasswordReset, {});
   const fe = state.fieldErrors ?? {};
+  useFocusFirstError(forgotRef, state);
 
   return (
     <div className="rounded-xl border border-line bg-surface p-6 shadow-md sm:p-8">
@@ -26,7 +29,7 @@ export function ForgotPasswordForm() {
         <>
           <h1 className="text-2xl font-semibold">Reset your password</h1>
           <p className="mt-1.5 text-muted">Enter your account&apos;s email and we&apos;ll send you a link to choose a new password.</p>
-          <form action={action} className="mt-6 space-y-4" noValidate>
+          <form ref={forgotRef} action={action} className="mt-6 space-y-4" noValidate>
             <FormError message={state.error} />
             <Field label="Email" htmlFor="email" error={fe.email}>
               <Input id="email" name="email" type="email" autoComplete="email" spellCheck={false} defaultValue={state.email} aria-invalid={!!fe.email} required />
@@ -47,11 +50,13 @@ export function ForgotPasswordForm() {
 }
 
 export function ResetPasswordForm({ token, email }: { token: string; email: string }) {
+  const resetRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState<ResetState, FormData>(resetPassword, {});
+  useFocusFirstError(resetRef, state);
   const fe = state.fieldErrors ?? {};
 
   return (
-    <form action={action} noValidate>
+    <form ref={resetRef} action={action} noValidate>
       <h1 className="text-2xl font-semibold">Choose a new password</h1>
       <p className="mt-2 text-muted">
         For <strong className="font-medium break-all text-ink">{email}</strong>. This signs the account out on every other device.

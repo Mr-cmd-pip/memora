@@ -142,7 +142,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               "inline-flex items-center rounded-lg border px-3 text-sm",
               onlyPublic ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-muted hover:text-ink",
             )}
-            aria-pressed={onlyPublic}
+            aria-current={onlyPublic ? "true" : undefined}
           >
             Shared only
           </Link>

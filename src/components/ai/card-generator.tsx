@@ -244,7 +244,7 @@ export function CardGenerator({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
-        <aside className="space-y-5">
+        <aside aria-label="Generation settings" className="space-y-5">
           <Card className="p-5">
             <fieldset disabled={generating} className="min-w-0 space-y-5">
               <legend className="sr-only">Generation settings</legend>

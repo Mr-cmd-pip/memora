@@ -76,7 +76,7 @@ export function TagInput({
           onKeyDown={onKeyDown}
           onBlur={() => commit(draft)}
           placeholder={value.length ? "" : "Add tags, press Enter"}
-          className="min-w-24 flex-1 bg-transparent px-1 py-0.5 text-base outline-none placeholder:text-faint sm:text-sm"
+          className="min-w-24 flex-1 bg-transparent px-1 py-0.5 text-base outline-none placeholder:text-muted sm:text-sm"
           aria-invalid={!!error}
         />
       </div>

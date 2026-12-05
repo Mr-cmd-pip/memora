@@ -66,7 +66,7 @@ function StatePanel({
   className,
   frame,
   iconClass,
-  headingLevel: H = "h3",
+  headingLevel: H = "h2",
   role,
 }: StateProps & { frame: string; iconClass: string; headingLevel?: "h1" | "h2" | "h3"; role?: string }) {
   return (

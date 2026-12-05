@@ -98,7 +98,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
           {entries.map(({ item, savedAt, available }) =>
             available ? (
               <div key={`${item.kind}:${item.id}`} className="flex flex-col">
-                <FeedCard item={{ ...item, saved: true }} viewer={{ id: user.id }} />
+                <FeedCard item={{ ...item, saved: true }} viewer={{ id: user.id }} headingLevel={2} />
                 <div className="mt-1 flex items-center justify-between px-1 text-xs text-muted">
                   <span>Saved {timeAgo(savedAt)}</span>
                   <UnsaveButton kind={item.kind} id={item.id} />

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { login, register, type AuthFormState } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Field, FormError, Input } from "@/components/ui/field";
+import { useFocusFirstError } from "@/lib/use-focus-first-error";
 
 export function AuthForm({ mode, next, notice }: { mode: "login" | "register"; next?: string; notice?: string }) {
   const [state, action, pending] = useActionState<AuthFormState, FormData>(
@@ -12,6 +13,8 @@ export function AuthForm({ mode, next, notice }: { mode: "login" | "register"; n
     {},
   );
   const fe = state.fieldErrors ?? {};
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state);
   const isLogin = mode === "login";
 
   return (
@@ -29,7 +32,7 @@ export function AuthForm({ mode, next, notice }: { mode: "login" | "register"; n
         </p>
       )}
 
-      <form action={action} className="mt-6 space-y-4" noValidate>
+      <form ref={formRef} action={action} className="mt-6 space-y-4" noValidate>
         <FormError message={state.error} />
         {next && <input type="hidden" name="next" value={next} />}
         {!isLogin && (

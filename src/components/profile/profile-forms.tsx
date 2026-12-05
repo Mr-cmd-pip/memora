@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useFocusFirstError } from "@/lib/use-focus-first-error";
 import { Camera, Trash2 } from "lucide-react";
 import { changePassword, removeAvatar, updateAvatar, updateProfile, type FormState, deleteAccount } from "@/actions/profile";
 import { cancelEmailChange } from "@/actions/email";
@@ -29,7 +30,9 @@ export function ProfileForm({
   emailVerified: boolean;
   pendingEmail: string | null;
 }) {
+  const profileRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(updateProfile, {});
+  useFocusFirstError(profileRef, state);
   useResultToast(state);
   const fe = state.fieldErrors ?? {};
   const [canceled, setCanceled] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export function ProfileForm({
     <Card className="p-5 sm:p-6">
       <h2 className="font-medium">Profile</h2>
       <p className="text-sm text-muted">Your name, username and bio appear on your public profile.</p>
-      <form action={action} className="mt-5 space-y-4">
+      <form ref={profileRef} action={action} className="mt-5 space-y-4">
         <FormError message={state.error} />
         <Field label="Name" htmlFor="name" error={fe.name}>
           <Input id="name" name="name" defaultValue={user.name} autoComplete="name" maxLength={80} required aria-invalid={!!fe.name} />
@@ -93,6 +96,7 @@ export function PasswordForm({ email }: { email: string }) {
   useResultToast(state);
   const fe = state.fieldErrors ?? {};
   const formRef = useRef<HTMLFormElement>(null);
+  useFocusFirstError(formRef, state);
   useEffect(() => {
     if (state.ok) formRef.current?.reset();
   }, [state]);
@@ -188,6 +192,8 @@ export function AvatarForm({ user }: { user: { id: string; name: string; avatarV
             ref={inputRef}
             id="avatar-input"
             type="file"
+            tabIndex={-1}
+            aria-hidden="true"
             accept="image/jpeg,image/png,image/webp,image/gif"
             className="sr-only"
             onChange={(e) => onFile(e.target.files?.[0])}
@@ -224,7 +230,9 @@ export function DataForm() {
 }
 
 export function DeleteAccountForm() {
+  const deleteRef = useRef<HTMLFormElement>(null);
   const [state, action, pending] = useActionState(deleteAccount, {});
+  useFocusFirstError(deleteRef, state);
   const fe = state.fieldErrors ?? {};
   return (
     <Card className="p-5 sm:p-6">
@@ -237,7 +245,7 @@ export function DeleteAccountForm() {
         <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg border border-line-strong px-3 text-sm font-medium text-danger hover:bg-danger-soft group-open:hidden">
           Delete my account…
         </summary>
-        <form action={action} className="mt-1 space-y-4">
+        <form ref={deleteRef} action={action} className="mt-1 space-y-4">
           <FormError message={state.error} />
           <Field label="Your password" htmlFor="deletePassword" error={fe.password}>
             <Input id="deletePassword" name="password" type="password" autoComplete="current-password" required aria-invalid={!!fe.password} />
