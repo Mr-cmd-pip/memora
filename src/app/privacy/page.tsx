@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-// DRAFT: describes current behavior only. Not indexed or linked until the project owner approves it.
-export const metadata: Metadata = { title: "Privacy and your data", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Privacy and your data" };
 
 const items: [string, string][] = [
   ["What we store", "Your account details (name, email, password hash), your notes, decks, study history, and documents you upload or save from a scan."],

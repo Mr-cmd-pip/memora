@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-// DRAFT: not indexed or linked until the project owner approves the wording.
-export const metadata: Metadata = { title: "Community guidelines", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Community guidelines" };
 
 const rules = [
   "Share study materials you made, or have the right to share.",

@@ -207,6 +207,8 @@ export default async function Home() {
               { href: "/login", label: "Log in" },
               { href: "/forgot-password", label: "Reset password" },
               { href: "/explore", label: "Explore" },
+              { href: "/privacy", label: "Privacy and your data" },
+              { href: "/guidelines", label: "Community guidelines" },
             ]}
           />
         </div>
