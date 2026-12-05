@@ -593,7 +593,6 @@ html[data-writing="focus"] #main {
     inset-inline-end: calc(anchor(self-end) + 0.75rem);
     border-block-end: 2px solid var(--color-accent);
     pointer-events: none;
-    view-transition-name: landing-nav-indicator;
   }
   /* No tracked section in view (hero, features, call to action): no underline. */
   .site-header.is-wide:not(:has(.site-menu a[aria-current="true"])) .nav-indicator { opacity: 0; }
@@ -647,20 +646,34 @@ html[data-writing="focus"] #main {
 
 @keyframes landing-drift { to { translate: 0 calc(var(--drift, 0px) * var(--parallax, 1)); } }
 
-/* Section links: the page slides like a deck of slides. Going down the page, the old view lifts
-   away and the new one rises in; going back up, the reverse. The header and its underline stay. */
-html:has(.landing) { --landing-slide: 72px; }
-@media (width < 640px) { html:has(.landing) { --landing-slide: 36px; } }
-@keyframes landing-out-up { to { opacity: 0; translate: 0 calc(-1 * var(--landing-slide)); } }
-@keyframes landing-in-up { from { opacity: 0; translate: 0 var(--landing-slide); } }
-@keyframes landing-out-down { to { opacity: 0; translate: 0 var(--landing-slide); } }
-@keyframes landing-in-down { from { opacity: 0; translate: 0 calc(-1 * var(--landing-slide)); } }
+/* Landing motion tokens, shared by the page's scripts and CSS (see landing-motion.tsx): one rise
+   distance, one duration, one stagger, one curve. Entrances, reveals, card swaps and the flip all use them. */
+html:has(.landing) { --lm-rise: 10px; --lm-dur: 400ms; --lm-step: 60ms; }
+@media (width < 640px) { html:has(.landing) { --lm-rise: 8px; } }
+@keyframes landing-rise { from { opacity: 0; translate: 0 var(--lm-rise); } }
+@keyframes landing-card-out { to { opacity: 0; translate: -1.5rem 0; } }
+
 @media (prefers-reduced-motion: no-preference) {
-  html[data-landing-nav="down"]::view-transition-old(root) { animation: landing-out-up 420ms cubic-bezier(0.4, 0, 1, 1) both; }
-  html[data-landing-nav="down"]::view-transition-new(root) { animation: landing-in-up 760ms var(--ease-out-soft) both; }
-  html[data-landing-nav="up"]::view-transition-old(root) { animation: landing-out-down 420ms cubic-bezier(0.4, 0, 1, 1) both; }
-  html[data-landing-nav="up"]::view-transition-new(root) { animation: landing-in-down 760ms var(--ease-out-soft) both; }
-  html[data-landing-nav]::view-transition-group(landing-nav-indicator) { animation-duration: 520ms; animation-timing-function: var(--ease-out-soft); }
+  /* Real smooth scrolling for section links, back/forward and typed hashes: the page travels there.
+     The sticky header is cleared by each section's scroll-margin. */
+  html:has(.landing) { scroll-behavior: smooth; }
+
+  /* Hero entrance on first paint, in CSS so there is no flash before scripts load. */
+  .hero-copy > * { animation: landing-rise var(--lm-dur) var(--ease-out-soft) both; animation-delay: calc(var(--i, 0) * var(--lm-step)); }
+  .hero-copy > :nth-child(2) { --i: 1; }
+  .hero-copy > :nth-child(3) { --i: 2; }
+  .hero-copy > :nth-child(4) { --i: 3; }
+  .hero-copy > :nth-child(5) { --i: 4; }
+  .hero-visual { animation: landing-rise 500ms var(--ease-out-soft) 240ms both; }
+
+  /* Content that changes inside a demo (rating panel, results, schedule note) rises in instead of snapping. */
+  .landing-swap { animation: landing-rise 220ms var(--ease-out-soft) both; }
+
+  /* A rated flashcard leaves to the left while the next one arrives from the right. */
+  .landing .card-leave { animation: landing-card-out 200ms cubic-bezier(0.4, 0, 1, 1) both; pointer-events: none; }
+  .landing .card-enter[data-dir="next"] { animation: card-in var(--lm-dur) var(--ease-out-soft); --card-from: 2rem; }
+  /* The flip: a smooth, unhurried turn with no overshoot. */
+  .landing .flip-card { transition-duration: 0.55s; transition-timing-function: var(--ease-out-soft); }
 }
 
 /* Page-to-page slides (components/page-transition.tsx). Old content leaves quickly; new content

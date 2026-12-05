@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { NEW_CARD, RATING_LABELS, formatInterval, nextSchedule, type Rating } from "@/lib/srs";
 import { cn } from "@/lib/utils";
@@ -28,15 +28,26 @@ export function CardDemo() {
       el.focus({ preventScroll: true });
     }
   };
+  // The rated card slides away (200ms) before the next arrives; clicks in between are ignored so rapid presses can't skip cards.
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
   const done = i >= CARDS.length;
   const card = CARDS[i % CARDS.length]!;
 
   function rate(r: Rating) {
+    if (leaving) return;
     const days = nextSchedule(NEW_CARD, r).intervalDays;
     setLast({ q: card.q, when: formatInterval(days) });
     moveFocus.current = i + 1 >= CARDS.length ? "again" : "card";
-    setFlipped(false);
-    setI((n) => n + 1);
+    const advance = () => {
+      setLeaving(false);
+      setFlipped(false);
+      setI((n) => n + 1);
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return advance();
+    setLeaving(true);
+    leaveTimer.current = setTimeout(advance, 200);
   }
 
   return (
@@ -47,7 +58,7 @@ export function CardDemo() {
         <div className="absolute inset-0 -translate-x-1 translate-y-1 -rotate-1 rounded-xl border border-line-strong bg-surface" aria-hidden />
 
         {done ? (
-          <div className="relative flex h-64 flex-col items-center justify-center gap-4 rounded-xl border border-line-strong bg-surface p-8 text-center shadow-md">
+          <div className="landing-swap relative flex h-64 flex-col items-center justify-center gap-4 rounded-xl border border-line-strong bg-surface p-8 text-center shadow-md">
             <p className="font-display text-xl font-semibold text-ink">That&apos;s the idea.</p>
             <p className="text-muted">Each card comes back just before you&apos;d forget it. Cards you know well come back less often.</p>
             <button
@@ -65,7 +76,7 @@ export function CardDemo() {
           </div>
         ) : (
           <div className="flip-scene relative">
-            <div key={i} className="card-enter">
+            <div key={i} data-dir="next" className={cn("card-enter", leaving && "card-leave")}>
               <div
                 ref={takeFocus("card")}
                 role="button"
@@ -106,7 +117,7 @@ export function CardDemo() {
       {!done && (
         <div className="mt-6 min-h-[4.75rem]">
           {flipped ? (
-            <>
+            <div key="rate" className="landing-swap">
               <p className="mb-2 text-sm font-medium text-ink-soft">How sure were you?</p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="How sure were you?">
                 {([1, 2, 3, 4] as Rating[]).map((r) => (
@@ -115,6 +126,7 @@ export function CardDemo() {
                     ref={r === 1 ? takeFocus("rating") : undefined}
                     type="button"
                     onClick={() => rate(r)}
+                    disabled={leaving}
                     className={cn(
                       "min-h-11 rounded-lg border bg-surface px-2 text-sm font-medium transition-colors",
                       r <= 2
@@ -126,9 +138,9 @@ export function CardDemo() {
                   </button>
                 ))}
               </div>
-            </>
+            </div>
           ) : (
-            <>
+            <div key="show" className="landing-swap">
               {/* Before the flip there is one thing to do, so one button, not four that can't be pressed yet. */}
               <p className="mb-2 text-sm font-medium text-ink-soft">Try to answer, then check.</p>
               <button
@@ -141,15 +153,15 @@ export function CardDemo() {
               >
                 Show answer
               </button>
-            </>
+            </div>
           )}
         </div>
       )}
       <p className="mt-3 min-h-5 text-sm text-muted" aria-live="polite">
         {last && (
-          <>
+          <span key={last.q} className="landing-swap inline-block">
             Scheduled: that card comes back in <strong className="font-semibold text-ink">{last.when}</strong>.
-          </>
+          </span>
         )}
       </p>
     </div>

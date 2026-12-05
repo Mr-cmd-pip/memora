@@ -80,12 +80,12 @@ export function AiDemo() {
 
       <div className="flex min-h-80 flex-col rounded-xl border border-dashed border-line-strong p-5">
         {state === "idle" && (
-          <div className="m-auto max-w-xs text-center text-sm text-muted">
+          <div className="landing-swap m-auto max-w-xs text-center text-sm text-muted">
             Choose a difficulty and generate. Drafts appear here for you to check before anything is saved.
           </div>
         )}
         {state === "drafting" && (
-          <div className="space-y-3" role="status">
+          <div className="landing-swap space-y-3" role="status">
             <span className="sr-only">Drafting cards…</span>
             {[0, 1, 2].map((i) => (
               <Skeleton key={i} className="h-16 rounded-lg" />
@@ -93,7 +93,7 @@ export function AiDemo() {
           </div>
         )}
         {state === "done" && (
-          <>
+          <div className="landing-swap flex flex-1 flex-col">
             <h3 ref={resultsRef} tabIndex={-1} className="text-sm font-semibold outline-none">
               {cards.length} draft {cards.length === 1 ? "card" : "cards"} to review
             </h3>
@@ -133,7 +133,7 @@ export function AiDemo() {
                 Try it on your notes
               </ButtonLink>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

@@ -3,29 +3,30 @@
 import { useEffect } from "react";
 
 /**
- * Motion for the landing page. Renders nothing; it enhances the server-rendered page:
+ * Motion for the landing page. Renders nothing; it enhances the server-rendered page. The timings
+ * follow the portfolio this was modelled on: a short rise-and-fade (400ms, 10px), small staggers,
+ * and real smooth scrolling, so you watch the page travel to the section instead of jumping.
  *
  * - Reveals: elements marked `data-reveal` (or the children of `data-reveal-group`) fade and rise
  *   into place the first time they scroll into view, a few at a time. Anything already on screen
  *   (or above it) at load is left alone, so nothing flashes or hides.
- * - Section links (`href="#id"` pointing at a section of <main>): a view transition slides the
- *   page to the section, upward when going down the page and downward when going back up, and
- *   the section's content arrives in sequence. The URL hash and history work as before.
- * - Scrollspy: the nav link for the section in view gets aria-current="true", which also moves
- *   the nav's underline.
+ * - Section links (`href="#id"` pointing at a section of <main>): smooth-scroll to the section, with
+ *   the URL hash and history working as before. Repeated clicks just retarget the scroll.
+ * - Scrollspy: the nav link for the section in view gets aria-current="true", which also moves the
+ *   nav's underline. During a link-initiated scroll it stays on the destination instead of
+ *   flickering through the sections the page passes.
  *
- * With reduced motion there are no reveals or slides: links jump to the section and focus it.
- * Without view transitions, links smooth-scroll instead.
+ * With reduced motion there are no reveals or smooth scrolling: links jump to the section and focus it.
  */
 
 const REVEAL = "[data-reveal], [data-reveal-group] > *";
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** Per-element animation, stagger step and cap (so long grids don't take seconds). */
-const ITEM_MS = 450;
-const STAGGER_MS = 70;
+const ITEM_MS = 400;
+const STAGGER_MS = 60;
 const MAX_STEPS = 6;
 
-const distance = () => (window.innerWidth < 640 ? 14 : 24);
+const distance = () => (window.innerWidth < 640 ? 8 : 10);
 
 export function LandingMotion() {
   useEffect(() => {
@@ -35,6 +36,8 @@ export function LandingMotion() {
     if (!root || !main) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     const running = new Set<Animation>();
+    /** Set while a link-initiated scroll runs: the nav highlight stays on this id. */
+    let lockedId: string | null = null;
 
     /** Fade and rise each element into place, one after another. `dir` 1 = from below, -1 = from above. */
     function play(items: HTMLElement[], dir: 1 | -1, lead = 0) {
@@ -93,7 +96,7 @@ export function LandingMotion() {
     const spy = new IntersectionObserver(
       (entries) => {
         const hit = entries.find((e) => e.isIntersecting);
-        if (hit) setActive(hit.target.id || null);
+        if (hit && !lockedId) setActive(hit.target.id || null);
       },
       { rootMargin: "-40% 0px -55% 0px", threshold: 0 },
     );
@@ -101,13 +104,12 @@ export function LandingMotion() {
 
     /* ---------------- section links */
 
-    let seq = 0;
-    const html = document.documentElement;
+    let unlock: (() => void) | null = null;
 
     function closeMenu() {
       const menu = document.getElementById("site-menu");
       if (!menu?.matches(":popover-open") || !header) return;
-      // Close without its exit fade, so the fade isn't captured in the transition's snapshot.
+      // Close without its exit fade, so the menu doesn't linger over the scrolling page.
       header.classList.add("is-measuring");
       menu.hidePopover();
       requestAnimationFrame(() => header.classList.remove("is-measuring"));
@@ -115,41 +117,27 @@ export function LandingMotion() {
 
     function go(target: HTMLElement) {
       const id = target.id;
-      const token = ++seq;
-      running.forEach((a) => a.cancel());
       if (location.hash !== `#${id}`) history.pushState(history.state, "", `#${id}`);
-
-      const top = target.getBoundingClientRect().top;
-      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
-      // Already there: nothing to animate.
-      if (Math.abs(top - margin) < 4) {
-        setActive(id);
-        target.focus({ preventScroll: true });
-        return;
-      }
-      const dir: 1 | -1 = top > 0 ? 1 : -1;
-
-      if (reduce.matches || typeof document.startViewTransition !== "function") {
-        target.scrollIntoView({ block: "start", behavior: reduce.matches ? "instant" : "smooth" });
-        setActive(id);
-        target.focus({ preventScroll: true });
-        return;
-      }
-
-      html.dataset.landingNav = dir === 1 ? "down" : "up";
-      const items = [...target.querySelectorAll<HTMLElement>(REVEAL)];
-      const transition = document.startViewTransition(() => {
-        // Explicitly instant: the new snapshot must be taken at the destination, not mid-scroll.
+      setActive(id);
+      target.focus({ preventScroll: true });
+      if (reduce.matches) {
         target.scrollIntoView({ block: "start", behavior: "instant" });
-        setActive(id);
-        items.forEach((el) => observer?.unobserve(el));
-        // The section's content arrives in sequence while the page slides in.
-        play(items, dir, 120);
-      });
-      transition.updateCallbackDone.then(() => target.focus({ preventScroll: true })).catch(() => {});
-      transition.finished.finally(() => {
-        if (token === seq) delete html.dataset.landingNav;
-      });
+        return;
+      }
+      // Hold the highlight on the destination until the scroll settles or the reader takes over.
+      unlock?.();
+      lockedId = id;
+      const timer = window.setTimeout(() => unlock?.(), 1600);
+      const events = ["scrollend", "wheel", "touchstart", "keydown"] as const;
+      unlock = () => {
+        window.clearTimeout(timer);
+        events.forEach((n) => window.removeEventListener(n, unlock!));
+        unlock = null;
+        lockedId = null;
+      };
+      events.forEach((n) => window.addEventListener(n, unlock!, { passive: true }));
+      // Smooth: scroll-margin on the section keeps its heading clear of the sticky header.
+      target.scrollIntoView({ block: "start", behavior: "smooth" });
     }
 
     // Capture phase: runs before the menu's own click handler, so the menu closes instantly.
@@ -170,9 +158,9 @@ export function LandingMotion() {
       document.removeEventListener("click", onClick, true);
       observer?.disconnect();
       spy.disconnect();
+      unlock?.();
       running.forEach((a) => a.cancel());
       root.classList.remove("motion-ready");
-      delete html.dataset.landingNav;
     };
   }, []);
 
