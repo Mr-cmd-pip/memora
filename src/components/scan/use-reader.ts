@@ -21,7 +21,7 @@ async function post<T>(url: string, blob: Blob, fields: Record<string, string>, 
     throw new Error("Couldn't reach the server. Check your connection and try again.");
   }
   const json = (await res.json().catch(() => null)) as ({ ok: boolean; error?: string } & Record<string, unknown>) | null;
-  if (!res.ok || !json?.ok) throw new Error(json?.error ?? "Something went wrong while reading the photo.");
+  if (!res.ok || !json?.ok) throw new Error(json?.error ?? "We couldn't read that photo. Try again, or retake it in better light.");
   return json as unknown as T;
 }
 

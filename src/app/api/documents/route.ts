@@ -76,6 +76,6 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     if (e instanceof ExtractError) return err(e.message, 422);
     log.error("upload.failed", { userId: user.id }, e);
-    return err("Something went wrong while processing the file.", 500);
+    return err("We couldn't read that file. Check that it isn't damaged or password-protected, then try again.", 500);
   }
 }

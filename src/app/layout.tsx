@@ -17,8 +17,12 @@ const text = Atkinson_Hyperlegible_Next({
 const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
-  title: { default: "Card.io", template: "%s · Card.io" },
-  description: "Notes and flashcards for focused, collaborative learning.",
+  metadataBase: new URL(process.env.APP_URL?.trim() || "https://cardio-gilt.vercel.app"),
+  title: { default: "Card.io", template: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students. · Card.io" },
+  description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students.",
+  applicationName: "Card.io",
+  openGraph: { type: "website", siteName: "Card.io", title: "Card.io: notes and flashcards for students", description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students." },
+  twitter: { card: "summary", title: "Card.io: notes and flashcards for students", description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students." },
 };
 
 // The colour-scheme meta carries the user's light/dark choice (see lib/theme.ts). Every page is

@@ -11,15 +11,16 @@ import { AppPreview } from "@/components/landing/app-preview";
 import { AiDemo } from "@/components/landing/ai-demo";
 import { ScheduleDemo } from "@/components/landing/schedule-demo";
 import { Faq } from "@/components/landing/faq";
-import { Community, ExploreLink, Features, SectionHeading, Workflow } from "@/components/landing/sections";
+import { Community, ExploreLink, Features, Pillars, SectionHeading, Workflow } from "@/components/landing/sections";
 import { RATING_LABELS } from "@/lib/srs";
 import { LandingMotion } from "@/components/landing/landing-motion";
 import { FORWARD, PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = {
   title: { absolute: "Card.io" },
-  description:
-    "Write notes, turn them into flashcards yourself or with AI Studio, and review each card just before you'd forget it. Free account.",
+  description: "Card.io is a study workspace for students. Write notes, scan paper notes, make flashcards yourself or with AI, review them on a spaced-repetition schedule, and find decks shared by other students.",
+  alternates: { canonical: "/" },
+  openGraph: { url: "/" },
 };
 
 const section = "mx-auto w-full max-w-6xl px-4 sm:px-6";
@@ -52,25 +53,33 @@ export default async function Home() {
             <span />
           </div>
           <div className="hero-copy flex flex-col items-center">
+            <p className="mb-4 text-xs font-medium tracking-[0.14em] text-muted uppercase">Your AI-powered learning workspace</p>
             <h1 id="hero-heading" className="max-w-3xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance text-ink sm:text-5xl">
-              Remember what you study.
+              Turn what you learn into what you remember.
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl">
-              Card.io turns your notes into flashcards, written by you or drafted by AI, and brings each card back just before
-              you&apos;d forget it.
+              Create notes, generate flashcards with AI, review smarter with spaced repetition, and discover study materials
+              shared by other students, all in one workspace.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/register" size="lg" transitionTypes={FORWARD}>
-                Create a free account
+                Get Started
               </ButtonLink>
-              <ButtonLink href="#how" size="lg" variant="secondary">
-                See how it works
+              <ButtonLink href="#features" size="lg" variant="secondary">
+                Explore Features
               </ButtonLink>
             </div>
             <p className="mt-4 text-sm text-muted">Your notes stay private unless you choose to publish them.</p>
           </div>
           <div className="hero-visual flex w-full justify-center">
             <CardDemo />
+          </div>
+        </section>
+
+        <section id="features" tabIndex={-1} aria-label="What Card.io does" className="scroll-mt-20 border-t border-line outline-none">
+          <div className={`${section} py-12 lg:py-16`}>
+            <Pillars />
+            <p className="mt-8 text-center text-sm text-muted">Study smarter. Remember longer.</p>
           </div>
         </section>
 
@@ -98,8 +107,8 @@ export default async function Home() {
         <section id="ai" tabIndex={-1} aria-labelledby="ai-heading" className="scroll-mt-20 outline-none border-t border-line bg-surface">
           <div className={`${section} py-14 lg:py-20`}>
             <SectionHeading id="ai-heading" title="AI Studio drafts the cards. You decide what stays.">
-              Point it at a note or a PDF and pick a difficulty. You get draft cards to edit, remove or redo, and nothing is
-              saved until you choose a deck. It can write a summary too.
+              Point it at a note, a file or a scan and pick a difficulty. You get draft cards to edit, remove or redo, and
+              nothing is saved until you choose a deck. It can write a summary or a practice quiz too.
             </SectionHeading>
             <div className="mt-10">
               <AiDemo />
@@ -164,7 +173,7 @@ export default async function Home() {
               <h2 id="cta-heading" className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
                 Start with one note.
               </h2>
-              <p className="mt-3 text-lg text-ink-soft">Write it, turn it into cards, and review them tomorrow.</p>
+              <p className="mt-3 text-lg text-ink-soft">Write it or scan it, turn it into cards, and review them tomorrow.</p>
             </div>
             <ButtonLink href="/register" size="lg" transitionTypes={FORWARD}>
               Create a free account
@@ -178,13 +187,14 @@ export default async function Home() {
         <div className={`${section} grid gap-10 py-12 sm:grid-cols-[1.5fr_1fr_1fr]`}>
           <div>
             <Logo size="sm" />
-            <p className="mt-3 max-w-xs text-sm text-muted">Notes and flashcards, with reviews scheduled for you.</p>
+            <p className="mt-3 max-w-xs text-sm text-muted">Notes, flashcards and scheduled reviews for students.</p>
           </div>
           <FooterLinks
             title="Product"
             links={[
               { href: "#how", label: "How it works" },
               { href: "#ai", label: "AI Studio" },
+              { href: "#community", label: "Community" },
               { href: "#review", label: "Spaced repetition" },
               { href: "#faq", label: "FAQ" },
             ]}

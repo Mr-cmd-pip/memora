@@ -44,6 +44,6 @@ export async function POST(request: NextRequest) {
   } catch (e) {
     if (e instanceof AiError) return err(e.message, STATUS[e.code] ?? 500);
     log.error("scan.read_failed", { userId: user.id }, e);
-    return err("Something went wrong while reading the photo.", 500);
+    return err("We couldn't read that photo. Try again, or retake it in better light.", 500);
   }
 }

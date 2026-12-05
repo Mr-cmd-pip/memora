@@ -9,19 +9,27 @@ import { MAX_PDF_PAGES, MAX_UPLOAD_LABEL } from "@/lib/upload-limits";
 const FAQ: { q: string; a: ReactNode }[] = [
   {
     q: "What is Card.io?",
-    a: "A place to keep your study notes and flashcards together. You write notes, turn them into cards (yourself or with AI Studio), and review the cards on a schedule that brings each one back just before you are likely to forget it.",
+    a: "A study workspace for students. You keep notes and flashcards together, add material by typing, uploading a file or scanning paper notes, and review cards on a schedule that brings each one back just before you are likely to forget it.",
   },
   {
     q: "Is it free?",
-    a: "Yes. You create a free account. AI Studio has hourly and daily limits per account, so it stays available for everyone.",
+    a: "Yes. You create a free account. AI features have hourly and daily limits per account, so they stay available for everyone.",
+  },
+  {
+    q: "How do I make flashcards?",
+    a: "Create a deck and write the cards yourself, or open AI Studio, choose a note, file or scan, and it drafts cards for you to edit. Drafts aren't saved until you review them and choose a deck.",
   },
   {
     q: "Do I have to use AI?",
-    a: "No. You can write every card yourself. AI Studio only runs when you ask it to, and its drafts aren't saved until you review them and choose a deck.",
+    a: "No. You can write every card yourself. AI only runs when you ask it to. Text recognition for uploaded photos runs on Card.io's server and doesn't use an AI provider.",
   },
   {
-    q: "What can AI Studio read?",
-    a: `Your notes, and PDF or plain-text files up to ${MAX_UPLOAD_LABEL} and ${MAX_PDF_PAGES} pages. For a long PDF you can pick a page range. It makes flashcards or a summary from whatever you choose.`,
+    q: "What files can I upload?",
+    a: `PDF, Word, PowerPoint, Markdown and text files, images (PNG, JPEG, WebP) and ZIPs of them, up to ${MAX_UPLOAD_LABEL} each. PDFs can have up to ${MAX_PDF_PAGES} pages, and for a long one you can pick a page range. Text in images is read in English. Only the extracted text is kept; the file itself is discarded.`,
+  },
+  {
+    q: "Can I scan handwritten notes with my camera?",
+    a: "Yes. Scan notes lets you photograph pages, check the text it reads, and turn it into notes, flashcards or a quiz. Accuracy depends on handwriting and photo quality, so check the result. Photos are read on the server and not stored. If you choose AI reading for harder pages, the photo is sent to an AI provider, and you're asked first.",
   },
   {
     q: "Who can see my notes and decks?",
@@ -33,7 +41,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
       <>
         After each card you say how sure you were. Cards you knew come back after a longer gap each time; cards you missed come
         back within minutes and start again. The <a href="#review" className="font-medium text-accent hover:underline">example above</a> uses
-        the same scheduler as the app.
+        the same scheduler as the app. Quizzes don&apos;t change the schedule.
       </>
     ),
   },
@@ -49,7 +57,11 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Does it work on my phone?",
-    a: "Yes, in your phone's browser. There is no app to install. The study screen works with taps, and with keyboard shortcuts on a computer.",
+    a: "Yes, in your phone's browser. There is no app to install and it needs a connection. The study screen works with taps, and with keyboard shortcuts on a computer.",
+  },
+  {
+    q: "How do I download or delete my data?",
+    a: "In Settings you can download your data and delete your account. You can export notes from the Notes page, and delete any note, deck or upload from its own page.",
   },
 ];
 
