@@ -20,7 +20,7 @@ const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-sm gap-1.5",
   md: "h-10 px-4 text-sm gap-2",
   lg: "h-12 px-6 text-base gap-2",
-  icon: "h-10 w-10",
+  icon: "touch-target-x h-10 w-10",
 };
 
 export function buttonClass({
@@ -29,7 +29,7 @@ export function buttonClass({
   className,
 }: { variant?: Variant; size?: Size; className?: string } = {}) {
   return cn(
-    "inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap select-none transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out-soft active:translate-y-px aria-busy:cursor-progress",
+    "touch-target inline-flex items-center justify-center rounded-lg font-medium whitespace-nowrap select-none transition-[color,background-color,border-color,box-shadow,opacity,translate,scale] duration-150 ease-out-soft active:translate-y-px active:scale-[0.985] aria-busy:cursor-progress motion-reduce:transition-none motion-reduce:active:translate-y-0 motion-reduce:active:scale-100",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     "disabled:pointer-events-none disabled:opacity-50",
     variants[variant],

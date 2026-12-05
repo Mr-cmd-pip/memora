@@ -39,14 +39,14 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome, with the one-line answer to "what now?" and quick-create actions. */}
-      <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <header className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h1 className="text-2xl leading-tight font-semibold sm:text-3xl">
             {greetingFor(hourIn(now, tz))}, {firstName}
           </h1>
           <p className="mt-1.5 max-w-2xl text-ink-soft">{summaryLine(d, tz, now, isNew)}</p>
         </div>
-        <nav aria-label="Create" className="flex flex-wrap gap-2 lg:shrink-0">
+        <nav aria-label="Create" className="flex flex-wrap gap-2 xl:shrink-0">
           <ButtonLink href="/notes/new" variant="secondary" size="sm">
             <Plus className="h-4 w-4" aria-hidden /> New note
           </ButtonLink>

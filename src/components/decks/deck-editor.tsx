@@ -394,7 +394,7 @@ function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "rounded-md p-1.5 text-muted transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-30",
+        "touch-target touch-target-x inline-flex items-center justify-center rounded-md p-1.5 text-muted transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-30",
         className,
       )}
       {...rest}

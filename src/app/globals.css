@@ -405,6 +405,7 @@ body {
     anchor-name: --site-menu-button;
   }
   .menu-button:hover { background: var(--color-sunken); color: var(--color-ink); }
+  @media (max-width: 47.99rem), (pointer: coarse) { .menu-button { min-block-size: 2.75rem; } }
   .site-menu {
     position: fixed;
     inset: auto;
@@ -707,6 +708,19 @@ html:has(.landing) { --lm-rise: 10px; --lm-dur: 400ms; --lm-step: 60ms; }
  * Small links and buttons get a larger clickable area on narrow and touch screens, without moving
  * anything: an invisible strip above and below the control. Skip elements that already stretch a link.
  */
+/* 44px minimum target on narrow and touch screens (WCAG 2.5.8 asks 24px; 44 is the comfortable size). Grows the
+   control itself, unlike `touch`, which only extends the hit area; use it where a control is a lone button or field. */
+@utility touch-target {
+  @media (max-width: 47.99rem), (pointer: coarse) {
+    min-block-size: 2.75rem;
+  }
+}
+/* The same for the width of square, icon-only controls. */
+@utility touch-target-x {
+  @media (max-width: 47.99rem), (pointer: coarse) {
+    min-inline-size: 2.75rem;
+  }
+}
 @utility touch {
   @media (max-width: 47.99rem), (pointer: coarse) {
     position: relative;

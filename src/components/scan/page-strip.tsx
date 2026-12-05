@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { ScanPage } from "@/lib/scan/types";
 
 const tool =
-  "grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
+  "touch-target touch-target-x grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-soft hover:bg-sunken hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent";
 
 /**
  * The scan's pages as thumbnails. Pages can be dragged into a new order, and every drag has a

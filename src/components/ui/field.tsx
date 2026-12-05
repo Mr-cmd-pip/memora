@@ -10,7 +10,7 @@ export const inputBaseClass =
   "aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15";
 
 /** Fields are 16px on phones so iOS doesn't zoom in when one is focused, 14px from sm up. */
-export const inputClass = `${inputBaseClass} text-base sm:text-sm`;
+export const inputClass = `${inputBaseClass} touch-target text-base sm:text-sm`;
 
 export function Field({
   label,

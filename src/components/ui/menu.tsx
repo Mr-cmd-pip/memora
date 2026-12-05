@@ -172,7 +172,7 @@ export function Menu({
 
 const itemClass = (tone: "default" | "danger") =>
   cn(
-    "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm whitespace-nowrap outline-none select-none",
+    "touch-target flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm whitespace-nowrap outline-none select-none",
     "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
     "aria-disabled:pointer-events-none aria-disabled:opacity-50",
     tone === "danger" ? "text-danger hover:bg-danger-soft focus:bg-danger-soft" : "text-ink hover:bg-sunken focus:bg-sunken",

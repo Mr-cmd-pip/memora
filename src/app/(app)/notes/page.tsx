@@ -229,7 +229,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
               <li key={c.id}>
                 <Link
                   href={`/notes?folder=${c.id}`}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-ink-soft hover:border-line-strong hover:text-ink"
+                  className="touch-target inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-ink-soft hover:border-line-strong hover:text-ink"
                 >
                   <Folder className="h-4 w-4 text-muted" aria-hidden /> {c.name}
                   <span className="text-xs text-muted tabular-nums">{byFolder[c.id] ?? 0}</span>

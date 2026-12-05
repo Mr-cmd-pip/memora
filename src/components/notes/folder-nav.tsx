@@ -219,7 +219,7 @@ function NavLink({ href, active, icon, count, children }: { href: string; active
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-9 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0",
+          "touch-target flex min-h-9 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0",
           active ? "bg-accent-soft font-medium text-accent" : "text-ink-soft hover:bg-sunken hover:text-ink",
         )}
       >
@@ -262,7 +262,7 @@ function FolderList({
               href={`/notes?folder=${f.id}`}
               aria-current={current === f.id ? "page" : undefined}
               className={cn(
-                "flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 pl-2",
+                "touch-target flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1.5 pr-1 pl-2",
                 current === f.id ? "font-medium text-accent" : "text-ink-soft hover:text-ink",
               )}
             >

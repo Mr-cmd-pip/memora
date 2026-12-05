@@ -201,7 +201,7 @@ export function FocusSettings({
             <button
               type="submit"
               disabled={full || !draft.trim()}
-              className="inline-flex h-9 shrink-0 items-center rounded-lg border border-line px-2.5 text-sm hover:bg-canvas disabled:opacity-50"
+              className="touch-target inline-flex h-9 shrink-0 items-center rounded-lg border border-line px-2.5 text-sm hover:bg-canvas disabled:opacity-50"
               aria-label="Add topic"
             >
               <Plus className="h-4 w-4" aria-hidden />

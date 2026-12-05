@@ -93,7 +93,7 @@ function NavLink({
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors lg:h-9 lg:text-sm",
+          "touch-target group relative flex h-10 items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors lg:h-9 lg:text-sm",
           active
             ? "bg-ink font-semibold text-canvas"
             : "text-ink-soft hover:bg-sunken hover:text-ink",
@@ -159,14 +159,14 @@ function SidebarContent({
         <Link
           href="/notes/new"
           onClick={onNavigate}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-sm font-medium text-on-accent shadow-xs hover:bg-accent-hover"
+          className="touch-target flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 text-sm font-medium text-on-accent shadow-xs hover:bg-accent-hover"
         >
           <Plus className="h-4 w-4" aria-hidden /> Note
         </Link>
         <Link
           href="/decks/new"
           onClick={onNavigate}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2 text-sm font-medium text-ink shadow-xs hover:border-faint"
+          className="touch-target flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface px-2 text-sm font-medium text-ink shadow-xs hover:border-faint"
         >
           <Plus className="h-4 w-4" aria-hidden /> Deck
         </Link>
@@ -215,7 +215,7 @@ function SidebarContent({
             <Tooltip content="Log out">
               <button
                 type="submit"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
+                className="touch-target touch-target-x inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-sunken hover:text-ink"
                 aria-label="Log out"
               >
                 <LogOut className="h-4 w-4" aria-hidden />

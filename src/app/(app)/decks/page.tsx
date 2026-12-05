@@ -99,7 +99,7 @@ export default async function DecksPage({ searchParams }: { searchParams: Promis
                     {deck._count.cards > 0 && (
                       <Link
                         href={`/decks/${deck.id}/study`}
-                        className="relative z-10 mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-strong text-sm font-medium text-ink hover:border-accent hover:bg-accent-soft hover:text-accent"
+                        className="touch-target relative z-10 mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-strong text-sm font-medium text-ink hover:border-accent hover:bg-accent-soft hover:text-accent"
                       >
                         <Play className="h-3.5 w-3.5" aria-hidden /> Study
                       </Link>

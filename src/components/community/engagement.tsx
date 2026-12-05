@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 type Kind = "note" | "deck";
 
 const pill =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60";
+  "touch-target inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60";
 
 function LoginToInteract({ icon, count, label }: { icon: React.ReactNode; count: number; label: string }) {
   const pathname = usePathname();
