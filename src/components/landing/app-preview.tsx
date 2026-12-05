@@ -44,7 +44,7 @@ export function AppPreview() {
         <div inert className="grid min-h-[26rem] select-none md:grid-cols-[12rem_1fr]" aria-hidden>
           <aside className="hidden border-r border-line bg-sunken/60 p-3 md:block">
             <div className="mb-4 flex items-center gap-2 px-1.5 pt-1 font-display text-sm font-bold">
-              <LogoMark className="h-5 w-6" /> Card<span className="-ml-2 text-accent">.io</span>
+              <LogoMark className="h-5 w-5" /> Memora
             </div>
             <ul className="space-y-0.5 text-[0.8125rem]">
               {NAV.map((n) => {
