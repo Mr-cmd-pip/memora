@@ -12,7 +12,7 @@ export const BRAND = {
   /** Page title when there is no page-specific one. */
   title: "Memora — Your AI-Powered Learning Workspace",
   /** Fallback only: production sets APP_URL. A new domain is configured there, not here. */
-  url: "https://cardio-gilt.vercel.app",
+  url: "https://memora-knowledge.vercel.app",
   logo: {
     icon: "/brand/memora-icon.svg",
     full: "/brand/memora-logo.svg",
