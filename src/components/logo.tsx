@@ -1,14 +1,19 @@
 import { cn } from "@/lib/utils";
+import { BRAND } from "@/lib/brand";
 
-/** A small index card (red top rule, blue ruled lines) with a second card tucked behind it. */
+/**
+ * The Memora mark: an M knocked out of a flashcard, with a second card behind it.
+ * Same geometry as public/brand/memora-icon.svg; colours follow the theme.
+ */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 28" className={cn("h-7 w-8", className)} aria-hidden>
-      <rect x="6" y="1.5" width="24" height="17" rx="2.5" transform="rotate(8 18 10)" className="fill-accent" />
-      <rect x="2" y="7" width="25" height="18" rx="2.5" className="fill-surface stroke-ink" strokeWidth="1.5" />
-      <line x1="2.75" y1="11.5" x2="26.25" y2="11.5" className="stroke-margin" strokeWidth="1.5" />
-      <line x1="6" y1="16" x2="23" y2="16" className="stroke-rule" strokeWidth="1.25" />
-      <line x1="6" y1="20" x2="18" y2="20" className="stroke-rule" strokeWidth="1.25" />
+    <svg viewBox="0 0 64 64" className={cn("h-8 w-8", className)} aria-hidden>
+      <path d="M15 15A10 10 0 0 1 25 5H49A10 10 0 0 1 59 15V39A10 10 0 0 1 49 49" fill="none" className="stroke-accent" strokeWidth="3.5" />
+      <path
+        fillRule="evenodd"
+        className="fill-accent"
+        d="M15 15H39A10 10 0 0 1 49 25V49A10 10 0 0 1 39 59H15A10 10 0 0 1 5 49V25A10 10 0 0 1 15 15ZM14.5 48V26H20.5L27 38.5L33.5 26H39.5V48H33.5V37L28.5 45.5H25.5L20.5 37V48Z"
+      />
     </svg>
   );
 }
@@ -19,9 +24,7 @@ export function Logo({ size = "md", className }: { size?: keyof typeof logoSizes
   return (
     <span className={cn("inline-flex items-center gap-2 font-display font-bold tracking-tight text-ink", logoSizes[size], className)}>
       <LogoMark />
-      <span>
-        Card<span className="text-accent">.io</span>
-      </span>
+      <span>{BRAND.name}</span>
     </span>
   );
 }

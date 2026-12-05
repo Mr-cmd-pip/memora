@@ -20,7 +20,7 @@ export async function GET() {
   return new NextResponse(JSON.stringify(data, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Content-Disposition": `attachment; filename="cardio-data-${day}.json"`,
+      "Content-Disposition": `attachment; filename="memora-data-${day}.json"`,
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     },

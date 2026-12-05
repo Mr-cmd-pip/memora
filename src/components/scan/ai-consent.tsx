@@ -56,7 +56,7 @@ export function useAiConsent() {
       <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
         <li>Only the cropped page photo is sent: no location, camera details or other metadata.</li>
         <li>It goes to the AI provider this app is set up with (Google Gemini or Anthropic Claude), only to read the text.</li>
-        <li>Card.io doesn&apos;t keep the photo. The text that comes back is saved only if you save it.</li>
+        <li>Memora doesn&apos;t keep the photo. The text that comes back is saved only if you save it.</li>
         <li>You&apos;ll only be asked once for this scan.</li>
       </ul>
     </Dialog>

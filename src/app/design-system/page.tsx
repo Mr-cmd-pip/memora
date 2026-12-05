@@ -33,7 +33,7 @@ export default async function DesignSystemPage() {
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl space-y-16 px-4 py-10 outline-none sm:px-6">
         <div>
-          <h1 className="text-3xl font-semibold">Card.io design system</h1>
+          <h1 className="text-3xl font-semibold">Memora design system</h1>
           <p className="mt-2 max-w-prose text-muted">
             The index card and ballpoint, as tokens and components. Everything here is rendered by the same
             components the app uses. Use the switch at the top to check every part in light and dark.

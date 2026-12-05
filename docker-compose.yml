@@ -1,4 +1,4 @@
-# Production stack: Cardio behind Caddy (automatic HTTPS via Let's Encrypt).
+# Production stack: Memora behind Caddy (automatic HTTPS via Let's Encrypt).
 # 1. Point your domain's DNS A/AAAA record at this server.
 # 2. Create .env.production next to this file (see DEPLOYMENT.md) with CARDIO_DOMAIN, the AI keys and the email settings.
 # 3. docker compose --env-file .env.production up -d --build

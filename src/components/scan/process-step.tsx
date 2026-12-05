@@ -109,7 +109,7 @@ export function ProcessStep({ pages, defaultTitle }: { pages: ScanPage[]; defaul
       {empty && <Alert tone="warning" title="No text was found">None of the pages produced any text. Go back and retake them closer and sharper, or read them with AI.</Alert>}
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-ink-soft">What should Card.io make from this scan?</legend>
+        <legend className="mb-2 text-sm font-medium text-ink-soft">What should Memora make from this scan?</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {PROCESS_OPTIONS.map((o) => (
             <label

@@ -7,7 +7,7 @@ const rules = [
   "Share study materials you made, or have the right to share.",
   "Keep public notes and decks free of personal information, harassment and spam.",
   "Give credit where it's due. Copied decks keep a link to their original author.",
-  "Use Report on any public note or deck that breaks these guidelines. Reports are reviewed by Card.io's moderators, who can remove content.",
+  "Use Report on any public note or deck that breaks these guidelines. Reports are reviewed by Memora's moderators, who can remove content.",
 ];
 
 export default function GuidelinesPage() {

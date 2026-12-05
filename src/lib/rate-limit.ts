@@ -1,7 +1,7 @@
 /**
  * In-process sliding-window rate limiter.
  *
- * Cardio runs as a single server instance (SQLite on one volume; see DEPLOYMENT.md),
+ * Memora runs as a single server instance (SQLite on one volume; see DEPLOYMENT.md),
  * so in-memory counters are authoritative. If you ever run several instances, move
  * these counters to a shared store such as Redis.
  */

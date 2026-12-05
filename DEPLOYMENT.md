@@ -1,9 +1,9 @@
-# Deploying Cardio
+# Deploying Memora
 
-Cardio is a single Next.js server with its database in one SQLite file. The recommended setup runs it in Docker behind [Caddy](https://caddyserver.com), which obtains and renews HTTPS certificates automatically.
+Memora is a single Next.js server with its database in one SQLite file. The recommended setup runs it in Docker behind [Caddy](https://caddyserver.com), which obtains and renews HTTPS certificates automatically.
 
 ```
-Internet ──HTTPS──▶ Caddy (ports 80/443, TLS, HSTS, gzip) ──▶ Cardio app (port 3000) ──▶ /data/cardio.db (volume)
+Internet ──HTTPS──▶ Caddy (ports 80/443, TLS, HSTS, gzip) ──▶ Memora app (port 3000) ──▶ /data/cardio.db (volume)
 ```
 
 > **Run exactly one app instance.** SQLite lives on one disk, and the high-volume rate limits are kept in the server's memory (the sign-in, sign-up, password-reset and email limits are in the database). Don't scale the app container to more than one replica or run it on a serverless platform. A small VPS (1 vCPU, 1–2 GB RAM) handles a typical school or class comfortably. If you outgrow it, the next steps are Postgres (a Prisma provider change and a new migration history) and a shared rate-limit store such as Redis.
@@ -28,7 +28,7 @@ Internet ──HTTPS──▶ Caddy (ports 80/443, TLS, HSTS, gzip) ──▶ Ca
 | `GEMINI_MODEL`, `GEMINI_MODEL_ECONOMY`, `GEMINI_MODEL_COMPREHENSIVE` | no | `gemini-3.5-flash` | Override the model per mode (defaults: `gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.8-flash`). `ANTHROPIC_MODEL*` works the same way. Admins can also change models in the dashboard. |
 | `ADMIN_USER_IDS` | no | `cmx8…` | Comma-separated account IDs of users who can open the AI dashboard at `/admin/ai`. After registering, find yours with `docker compose exec app node scripts/admin-id.mjs you@example.com` (or `npm run admin:id -- you@example.com` without Docker), then restart. `ADMIN_EMAILS` is no longer used. |
 | `SMTP_URL` | for email | `smtps://user:pass@smtp.example.com:465` | SMTP server for confirmation emails; any provider works (Resend, Postmark, Amazon SES, Gmail with an app password). Without it, new users can't confirm their email and so can't publish. |
-| `EMAIL_FROM` | for email | `Cardio <no-reply@example.com>` | Sender for confirmation emails. Use an address your SMTP provider is allowed to send from. |
+| `EMAIL_FROM` | for email | `Memora <no-reply@example.com>` | Sender for confirmation emails. Use an address your SMTP provider is allowed to send from. |
 | `APP_URL` | yes (set by compose) | `https://cardio.example.com` | Base URL for links in emails. Never taken from request headers. Docker Compose sets it from `CARDIO_DOMAIN`. |
 | `CARDIO_DOMAIN` | for compose | `cardio.example.com` | Used by Caddy for the certificate and routing. |
 | `PORT` | no | `3000` | Port the app listens on inside the container. |
@@ -41,7 +41,7 @@ GOOGLE_GENERATIVE_AI_API_KEY=AIza...
 ANTHROPIC_API_KEY=sk-ant-...
 ADMIN_USER_IDS=
 SMTP_URL=smtps://user:password@smtp.example.com:465
-EMAIL_FROM=Cardio <no-reply@cardio.example.com>
+EMAIL_FROM=Memora <no-reply@cardio.example.com>
 ```
 
 ```bash

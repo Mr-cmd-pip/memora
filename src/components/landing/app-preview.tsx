@@ -72,7 +72,7 @@ export function AppPreview() {
           </div>
         </div>
         <figcaption className="sr-only">
-          A preview of the Card.io app with sample content: the dashboard, a note, and a study session.
+          A preview of the Memora app with sample content: the dashboard, a note, and a study session.
         </figcaption>
       </figure>
     </div>

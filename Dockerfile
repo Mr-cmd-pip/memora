@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Production image for Cardio: Next.js standalone server + SQLite on a mounted volume.
+# Production image for Memora: Next.js standalone server + SQLite on a mounted volume.
 # Build:  docker build -t cardio .
 # Run:    see docker-compose.yml and DEPLOYMENT.md
 

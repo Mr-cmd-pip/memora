@@ -32,7 +32,7 @@ export async function Shell({ user, children }: { user: CurrentUser | null; chil
         <header className="sticky top-0 z-30 border-b border-line bg-canvas" style={{ viewTransitionName: "site-header" }}>
           <div className="mx-auto flex h-14 max-w-6xl min-[120rem]:max-w-[96rem] min-[160rem]:max-w-[112rem] items-center justify-between gap-2 px-4 sm:gap-3 sm:px-6">
             <div className="flex items-center gap-2.5 sm:gap-5">
-              <Link href="/" transitionTypes={BACK} aria-label="Card.io home">
+              <Link href="/" transitionTypes={BACK} aria-label="Memora home">
                 <BrandMark>
                   <Logo />
                 </BrandMark>

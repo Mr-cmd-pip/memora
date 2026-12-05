@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The Card.io mark (components/logo.tsx), redrawn square with heavier lines for tab-sized rendering. -->
-  <rect x="8" y="2.5" width="21.5" height="15.5" rx="2.5" transform="rotate(8 18.75 10.25)" fill="#2348c4"/>
-  <rect x="2.75" y="10.25" width="23" height="18" rx="2.75" fill="#ffffff" stroke="#1a2238" stroke-width="1.5"/>
-  <line x1="3.5" y1="15" x2="25" y2="15" stroke="#e0464e" stroke-width="2"/>
-  <line x1="6.5" y1="19.75" x2="21.5" y2="19.75" stroke="#9fb4e4" stroke-width="1.75" stroke-linecap="round"/>
-  <line x1="6.5" y1="24" x2="16.5" y2="24" stroke="#9fb4e4" stroke-width="1.75" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#2348c4"/><path fill="#fff" d="M13 47V17H21.5L32 35L42.5 17H51V47H43V32.5L35.5 45H28.5L21 32.5V47Z"/></svg>

@@ -13,15 +13,16 @@ import { ScheduleDemo } from "@/components/landing/schedule-demo";
 import { Faq } from "@/components/landing/faq";
 import { Community, ExploreLink, Features, Pillars, SectionHeading, Workflow } from "@/components/landing/sections";
 import { RATING_LABELS } from "@/lib/srs";
-import { SITE_DESCRIPTION } from "@/lib/site";
+import { OPEN_GRAPH, SITE_DESCRIPTION } from "@/lib/site";
+import { BRAND } from "@/lib/brand";
 import { LandingMotion } from "@/components/landing/landing-motion";
 import { FORWARD, PageTransition } from "@/components/page-transition";
 
 export const metadata: Metadata = {
-  title: { absolute: "Card.io" },
+  title: { absolute: BRAND.title },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { url: "/" },
+  openGraph: { ...OPEN_GRAPH, url: "/" },
 };
 
 const section = "mx-auto w-full max-w-6xl px-4 sm:px-6";
@@ -38,6 +39,19 @@ export default async function Home() {
 
   return (
     <PageTransition>
+    {/* Structured data: plain JSON, never executed, so the page's CSP doesn't apply to it. */}
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: BRAND.name,
+          description: SITE_DESCRIPTION,
+          url: process.env.APP_URL?.trim() || BRAND.url,
+        }).replace(/</g, "\\u003c"),
+      }}
+    />
     <div className="landing flex min-h-dvh flex-col">
       <SiteNav />
       <LandingMotion />
@@ -54,17 +68,17 @@ export default async function Home() {
             <span />
           </div>
           <div className="hero-copy flex flex-col items-center">
-            <p className="mb-4 text-xs font-medium tracking-[0.14em] text-muted uppercase">Your AI-powered learning workspace</p>
+            <p className="mb-4 text-xs font-medium tracking-[0.14em] text-muted uppercase">{BRAND.tagline}</p>
             <h1 id="hero-heading" className="max-w-3xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance text-ink sm:text-5xl">
               Turn what you learn into what you remember.
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl">
-              Create notes, generate flashcards with AI, review smarter with spaced repetition, and discover study materials
-              shared by other students, all in one workspace.
+              Memora is your AI-powered learning workspace. Transform notes and study materials into interactive flashcards,
+              strengthen your memory through spaced repetition, and discover knowledge shared by other students.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <ButtonLink href="/register" size="lg" transitionTypes={FORWARD}>
-                Get Started
+                Start Learning
               </ButtonLink>
               <ButtonLink href="#features" size="lg" variant="secondary">
                 Explore Features
@@ -77,7 +91,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="features" tabIndex={-1} aria-label="What Card.io does" className="scroll-mt-20 border-t border-line outline-none">
+        <section id="features" tabIndex={-1} aria-label="What Memora does" className="scroll-mt-20 border-t border-line outline-none">
           <div className={`${section} py-12 lg:py-16`}>
             <Pillars />
             <p className="mt-8 text-center text-sm text-muted">Study smarter. Remember longer.</p>
@@ -99,7 +113,7 @@ export default async function Home() {
         <section id="how" tabIndex={-1} aria-labelledby="how-heading" className="scroll-mt-20 outline-none">
           <div className={`${section} py-14 lg:py-20`}>
             <SectionHeading id="how-heading" title="How it works">
-              Four steps you repeat all term. Most days it&apos;s only the third: open Card.io and review what&apos;s due.
+              Four steps you repeat all term. Most days it&apos;s only the third: open Memora and review what&apos;s due.
             </SectionHeading>
             <Workflow />
           </div>
@@ -125,7 +139,7 @@ export default async function Home() {
           <div className={`${section} grid gap-10 py-14 lg:grid-cols-[1fr_1.25fr] lg:gap-16 lg:py-20`}>
             <div>
               <SectionHeading id="review-heading" title="Spaced repetition, without the bookkeeping">
-                Reviewing a card as you&apos;re about to forget it takes less time than rereading everything. Card.io keeps track
+                Reviewing a card as you&apos;re about to forget it takes less time than rereading everything. Memora keeps track
                 of when that is, for every card.
               </SectionHeading>
               <dl data-reveal-group className="mt-8 space-y-3 text-sm">
@@ -213,7 +227,7 @@ export default async function Home() {
             ]}
           />
         </div>
-        <div className={`${section} border-t border-line py-5 text-sm text-muted`}>© 2026 Card.io</div>
+        <div className={`${section} border-t border-line py-5 text-sm text-muted`}>© 2026 Memora</div>
       </footer>
     </div>
     </PageTransition>

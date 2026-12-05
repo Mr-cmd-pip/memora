@@ -89,7 +89,7 @@ export default async function DashboardPage() {
 function summaryLine(d: Dashboard, tz: string, now: Date, isNew: boolean) {
   const t = d.today;
   const left = Math.max(0, t.goal - t.ratedToday);
-  if (isNew) return "Welcome to Card.io. Start with a note or a deck, and this page will fill in as you study.";
+  if (isNew) return "Welcome to Memora. Start with a note or a deck, and this page will fill in as you study.";
   if (t.due > 0) {
     return `${pluralize(t.due, "card")} due for review${left > 0 ? `, and ${left} more to reach today's goal` : ". You've already reached today's goal"}.`;
   }

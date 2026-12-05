@@ -76,7 +76,7 @@ export async function GET(request: NextRequest) {
   return new NextResponse(Buffer.from(zip), {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": attachment(`cardio-notes-${date}.zip`),
+      "Content-Disposition": attachment(`memora-notes-${date}.zip`),
       "Cache-Control": "private, no-store",
     },
   });

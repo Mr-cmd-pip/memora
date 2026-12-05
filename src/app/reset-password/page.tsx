@@ -7,7 +7,7 @@ import { checkToken } from "@/lib/email-verification";
 export const metadata: Metadata = { title: "Choose a new password", robots: { index: false, follow: false } };
 
 const PROBLEM = {
-  invalid: { title: "This link isn't valid", body: "It may have been replaced by a newer link. Use the most recent email from Card.io, or ask for a new link." },
+  invalid: { title: "This link isn't valid", body: "It may have been replaced by a newer link. Use the most recent email from Memora, or ask for a new link." },
   expired: { title: "This link has expired", body: "Reset links work for 1 hour. Ask for a new one." },
   used: { title: "This link has already been used", body: "If you've already chosen a new password, log in with it." },
 };

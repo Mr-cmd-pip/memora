@@ -3,7 +3,8 @@ import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque } from "next/font/googl
 import { cookies } from "next/headers";
 import { THEME_COLOR, THEME_COOKIE, colorSchemeFor, parseTheme } from "@/lib/theme";
 import { TimeZoneSync } from "@/components/time-zone-sync";
-import { SITE_DESCRIPTION } from "@/lib/site";
+import { OPEN_GRAPH, SITE_DESCRIPTION } from "@/lib/site";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 // Text face built for legibility; display face (with its optical-size axis) for headings and card faces.
@@ -18,12 +19,12 @@ const text = Atkinson_Hyperlegible_Next({
 const display = Bricolage_Grotesque({ variable: "--font-display-face", subsets: ["latin"], axes: ["opsz"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL?.trim() || "https://cardio-gilt.vercel.app"),
-  title: { default: "Card.io", template: "%s · Card.io" },
+  metadataBase: new URL(process.env.APP_URL?.trim() || BRAND.url),
+  title: { default: BRAND.title, template: `%s · ${BRAND.name}` },
   description: SITE_DESCRIPTION,
-  applicationName: "Card.io",
-  openGraph: { type: "website", siteName: "Card.io", title: "Card.io: notes and flashcards for students", description: SITE_DESCRIPTION },
-  twitter: { card: "summary", title: "Card.io: notes and flashcards for students", description: SITE_DESCRIPTION },
+  applicationName: BRAND.name,
+  openGraph: OPEN_GRAPH,
+  twitter: { card: "summary_large_image", title: BRAND.title, description: SITE_DESCRIPTION, images: [BRAND.logo.ogImage] },
 };
 
 // The colour-scheme meta carries the user's light/dark choice (see lib/theme.ts). Every page is

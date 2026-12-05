@@ -1,4 +1,4 @@
-# Card.io design system
+# Memora design system
 
 Phase 2 of the plan in [AUDIT-2026-12.md](AUDIT-2026-12.md). This is the written guide. The live
 version, which every component renders into, is at **`/design-system`**. It is open in development
@@ -6,7 +6,7 @@ and to admins in production, and it is not indexed.
 
 ## Identity
 
-**The index card and the ballpoint.** Card.io is a study tool, so it should feel like a good
+**The index card and the ballpoint.** Memora is a study tool, so it should feel like a good
 desk: quiet, legible and tidy. It should not look like a dashboard or a landing-page template.
 There is one signature element, the index card: a red rule under the header and blue ruled lines
 spaced to the text. It appears on flashcard faces and in the logo, and nowhere else. Everything

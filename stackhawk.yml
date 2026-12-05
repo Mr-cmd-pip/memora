@@ -1,9 +1,9 @@
-# HawkScan configuration for Cardio (https://docs.stackhawk.com/hawkscan/configuration/)
+# HawkScan configuration for Memora (https://docs.stackhawk.com/hawkscan/configuration/)
 #
 # Assumptions recorded during setup (review these):
 # - Target: the app running locally with `npm run build && npm start` (port 3000).
 #   Override with APP_HOST, e.g. APP_HOST=https://staging.example.com hawk scan
-# - Cardio is a server-rendered Next.js app whose forms use server actions (JavaScript-driven),
+# - Memora is a server-rendered Next.js app whose forms use server actions (JavaScript-driven),
 #   so the Ajax spider is on to reach client-side navigation and forms.
 # - No OpenAPI spec: the only JSON routes are /api/health (GET) and /api/documents (POST upload).
 # - Not yet authenticated: most pages sit behind login. Without authentication the scan covers

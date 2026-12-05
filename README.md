@@ -1,4 +1,4 @@
-# Cardio (Card.io)
+# Memora
 
 A full-stack notes and flashcards app built with Next.js 16 (App Router), Prisma 7 and SQLite.
 

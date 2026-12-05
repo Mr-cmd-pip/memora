@@ -26,14 +26,14 @@ export function AuthFrame({ children }: { children: ReactNode }) {
           href="/"
           transitionTypes={BACK}
           className="mx-auto mt-10 block w-fit rounded-md sm:mt-16 lg:absolute lg:top-12 lg:left-12 lg:z-10 lg:m-0 xl:top-14 xl:left-14"
-          aria-label="Card.io home"
+          aria-label="Memora home"
         >
           <BrandMark>
             <Logo size="lg" />
           </BrandMark>
         </Link>
         </header>
-        <aside aria-label="About Card.io" className="hidden flex-col border-r border-line bg-surface p-12 lg:flex xl:p-14">
+        <aside aria-label="About Memora" className="hidden flex-col border-r border-line bg-surface p-12 lg:flex xl:p-14">
           <div className="my-auto py-12">
             {/* A sample card: the red rule and blue lines are the app's signature, used here once. */}
             <div className="index-card h-40 w-64 -rotate-2 rounded-xl border border-line-strong shadow-md" aria-hidden>
@@ -41,7 +41,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
               <p className="px-5 font-display text-lg leading-8 font-medium text-ink">Where does glycolysis take place?</p>
             </div>
             <p className="mt-10 font-display text-3xl leading-tight font-bold tracking-tight text-balance text-ink">Review just in time.</p>
-            <p className="mt-3 max-w-sm text-ink-soft">Card.io brings each card back right before you would forget it.</p>
+            <p className="mt-3 max-w-sm text-ink-soft">Memora brings each card back right before you would forget it.</p>
             <ul className="mt-8 space-y-5">
               {POINTS.map((p) => (
                 <li key={p.title} className="flex gap-3">

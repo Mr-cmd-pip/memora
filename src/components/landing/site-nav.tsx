@@ -65,7 +65,7 @@ export function SiteNav() {
   return (
     <header ref={headerRef} className="site-header sticky top-0 z-40 border-b border-line bg-canvas">
       <div ref={rowRef} className="header-row mx-auto flex h-16 w-full max-w-6xl items-center gap-6 px-4 sm:px-6">
-        <Link href="/" aria-label="Card.io home" className="mr-auto rounded-md">
+        <Link href="/" aria-label="Memora home" className="mr-auto rounded-md">
           <BrandMark>
             <Logo />
           </BrandMark>

@@ -41,8 +41,8 @@ export async function sendVerificationEmail(user: { id: string; name: string; em
     const token = await issue(user.id, "verify", user.email);
     return await sendEmail({
       to: user.email,
-      subject: "Confirm your email for Card.io",
-      text: `Hi ${user.name},\n\nConfirm that this is your email address for Card.io:\n\n${link(token)}\n\nThe link works once and expires in 24 hours. If you didn't create a Card.io account, ignore this email.\n`,
+      subject: "Confirm your email for Memora",
+      text: `Hi ${user.name},\n\nConfirm that this is your email address for Memora:\n\n${link(token)}\n\nThe link works once and expires in 24 hours. If you didn't create a Memora account, ignore this email.\n`,
     });
   } catch (e) {
     log.error("email.verify_issue_failed", undefined, e);
@@ -56,8 +56,8 @@ export async function sendEmailChange(user: { id: string; name: string }, newEma
     const token = await issue(user.id, "change", newEmail);
     return await sendEmail({
       to: newEmail,
-      subject: "Confirm your new email for Card.io",
-      text: `Hi ${user.name},\n\nConfirm that you want to use this address for your Card.io account:\n\n${link(token)}\n\nThe link works once and expires in 24 hours. Your account keeps its current email until you use it. If you didn't ask for this, ignore this email.\n`,
+      subject: "Confirm your new email for Memora",
+      text: `Hi ${user.name},\n\nConfirm that you want to use this address for your Memora account:\n\n${link(token)}\n\nThe link works once and expires in 24 hours. Your account keeps its current email until you use it. If you didn't ask for this, ignore this email.\n`,
     });
   } catch (e) {
     log.error("email.change_issue_failed", undefined, e);
@@ -122,8 +122,8 @@ export async function confirmToken(token: string): Promise<ConfirmResult> {
 export async function notifyEmailChanged(previousEmail: string, name: string) {
   await sendEmail({
     to: previousEmail,
-    subject: "Your Card.io email was changed",
-    text: `Hi ${name},\n\nThe email address for your Card.io account was just changed, so this address will no longer receive messages from Card.io.\n\nIf you didn't make this change, sign in and change your password right away.\n`,
+    subject: "Your Memora email was changed",
+    text: `Hi ${name},\n\nThe email address for your Memora account was just changed, so this address will no longer receive messages from Memora.\n\nIf you didn't make this change, sign in and change your password right away.\n`,
   });
 }
 
@@ -133,8 +133,8 @@ export async function sendPasswordReset(user: { id: string; name: string; email:
     const token = await issue(user.id, "reset", user.email, RESET_TTL_MS);
     return await sendEmail({
       to: user.email,
-      subject: "Reset your Card.io password",
-      text: `Hi ${user.name},\n\nSomeone asked to reset the password for the Card.io account with this email address. To choose a new password, open:\n\n${link(token, "/reset-password")}\n\nThe link works once and expires in 1 hour. Resetting signs the account out on every device. If you didn't ask for this, ignore this email; your password stays the same.\n`,
+      subject: "Reset your Memora password",
+      text: `Hi ${user.name},\n\nSomeone asked to reset the password for the Memora account with this email address. To choose a new password, open:\n\n${link(token, "/reset-password")}\n\nThe link works once and expires in 1 hour. Resetting signs the account out on every device. If you didn't ask for this, ignore this email; your password stays the same.\n`,
     });
   } catch (e) {
     log.error("email.reset_issue_failed", undefined, e);

@@ -32,7 +32,7 @@ export function ConfirmEmailForm({ token, email, change }: { token: string; emai
     <form action={action}>
       <h1 className="text-2xl font-semibold">{change ? "Confirm your new email" : "Confirm your email"}</h1>
       <p className="mt-2 text-muted">
-        {change ? "Use this address for your Card.io account:" : "Confirm that this address belongs to you:"}{" "}
+        {change ? "Use this address for your Memora account:" : "Confirm that this address belongs to you:"}{" "}
         <strong className="font-medium break-all text-ink">{email}</strong>
       </p>
       <input type="hidden" name="token" value={token} />

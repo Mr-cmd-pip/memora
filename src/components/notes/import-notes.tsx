@@ -114,7 +114,7 @@ function batches(notes: NoteFile[]) {
   return out;
 }
 
-/** Import Markdown or text files (or a Card.io export zip) as notes. */
+/** Import Markdown or text files (or a Memora export zip) as notes. */
 export function ImportNotes({ folderId, folderName }: { folderId: string | null; folderName?: string }) {
   const router = useRouter();
   const toast = useToast();
@@ -177,7 +177,7 @@ export function ImportNotes({ folderId, folderName }: { folderId: string | null;
         control={dialog}
         dismissible={!busy}
         title="Import notes"
-        description={`Markdown (.md), text (.txt), or a Card.io export (.zip)${folderName ? `. They go into “${folderName}”` : ""}.`}
+        description={`Markdown (.md), text (.txt), or a Memora export (.zip)${folderName ? `. They go into “${folderName}”` : ""}.`}
         footer={
           result ? (
             <Button onClick={dialog.close}>Done</Button>

@@ -8,7 +8,7 @@ import { MAX_PDF_PAGES, MAX_UPLOAD_LABEL } from "@/lib/upload-limits";
  */
 const FAQ: { q: string; a: ReactNode }[] = [
   {
-    q: "What is Card.io?",
+    q: "What is Memora?",
     a: "A study workspace for students. You keep notes and flashcards together, add material by typing, uploading a file or scanning paper notes, and review cards on a schedule that brings each one back just before you are likely to forget it.",
   },
   {
@@ -21,7 +21,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Do I have to use AI?",
-    a: "No. You can write every card yourself. AI only runs when you ask it to. Text recognition for uploaded photos runs on Card.io's server and doesn't use an AI provider.",
+    a: "No. You can write every card yourself. AI only runs when you ask it to. Text recognition for uploaded photos runs on Memora's server and doesn't use an AI provider.",
   },
   {
     q: "What files can I upload?",
@@ -36,7 +36,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
     a: "Only you. Everything is private when you create it. Sharing a note or deck is your choice, one item at a time, and you need to confirm your email address first. Public items are listed in Explore; unlisted ones open only for people you give the link to. You can make anything private again later.",
   },
   {
-    q: "How does Card.io decide when to show a card?",
+    q: "How does Memora decide when to show a card?",
     a: (
       <>
         After each card you say how sure you were. Cards you knew come back after a longer gap each time; cards you missed come

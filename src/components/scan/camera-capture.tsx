@@ -14,7 +14,7 @@ const PROBLEMS: Record<Problem, { title: string; body: string }> = {
     title: "Camera access is blocked",
     body: "Allow the camera for this site in your browser's address bar or settings, then try again. You can also choose photos from your device below.",
   },
-  insecure: { title: "The camera needs a secure connection", body: "Open Card.io over https:// to use the camera. You can still choose photos from your device." },
+  insecure: { title: "The camera needs a secure connection", body: "Open Memora over https:// to use the camera. You can still choose photos from your device." },
   unsupported: { title: "This browser can't open the camera here", body: "Use the button below to take a photo with your device's camera app, or choose photos from your device." },
   notfound: { title: "No camera found", body: "Connect a camera, or choose photos from your device instead." },
   busy: { title: "The camera is in use", body: "Another app or tab is using it. Close that and try again, or choose photos from your device." },
@@ -176,7 +176,7 @@ export function CameraCapture({
               {state.kind === "error" ? <VideoOff className="h-8 w-8 opacity-80" aria-hidden /> : <Camera className="h-8 w-8 opacity-80" aria-hidden />}
               {state.kind === "idle" && (
                 <>
-                  <p className="max-w-xs text-sm text-white/90">Card.io only turns on the camera when you press the button. Photos stay on your device until you read them.</p>
+                  <p className="max-w-xs text-sm text-white/90">Memora only turns on the camera when you press the button. Photos stay on your device until you read them.</p>
                   <Button onClick={() => start("environment")}>Turn on camera</Button>
                 </>
               )}
