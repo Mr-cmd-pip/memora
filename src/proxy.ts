@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const SESSION_COOKIE = "cardio_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30;
-const PROTECTED = ["/dashboard", "/notes", "/decks", "/profile", "/saved", "/settings", "/ai", "/review", "/analytics"];
+const PROTECTED = ["/dashboard", "/notes", "/decks", "/profile", "/saved", "/settings", "/ai", "/review", "/analytics", "/scan"];
 
 function isProtected(pathname: string) {
   return PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"));
@@ -25,6 +25,8 @@ function contentSecurityPolicy(nonce: string, request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     // https: so Markdown notes can show external images.
     "img-src 'self' blob: data: https:",
+    // Image processing runs in a same-origin worker. Stated explicitly because strict-dynamic ignores 'self' for scripts.
+    "worker-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",

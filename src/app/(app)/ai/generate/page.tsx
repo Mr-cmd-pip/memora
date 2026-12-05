@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { QUIZ_MODES, type QuizMode } from "@/lib/srs";
 import { notFound, redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -9,8 +10,8 @@ import { CardGenerator } from "@/components/ai/card-generator";
 
 export const metadata: Metadata = { title: "Generate flashcards" };
 
-export default async function GeneratePage({ searchParams }: { searchParams: Promise<{ source?: string; from?: string; to?: string; h?: string }> }) {
-  const { source, from, to, h } = await searchParams;
+export default async function GeneratePage({ searchParams }: { searchParams: Promise<{ source?: string; from?: string; to?: string; h?: string; then?: string }> }) {
+  const { source, from, to, h, then } = await searchParams;
   const back = new URLSearchParams({ source: source ?? "", ...(from && to && h ? { from, to, h } : {}) });
   const user = await requireUser(`/ai/generate?${back}`);
   const ref = parseSourceRef(source);
@@ -39,6 +40,7 @@ export default async function GeneratePage({ searchParams }: { searchParams: Pro
       decks={decks.map((d) => ({ id: d.id, title: d.title, visibility: d.visibility, cardCount: d._count.cards }))}
       maxChars={MAX_RUN_CHARS}
       remaining={remaining}
+      thenStudy={(QUIZ_MODES as readonly string[]).includes(then ?? "") ? (then as QuizMode) : null}
       selection={sel && selected ? { ...sel, chars: selected.trim().length, preview: selected.slice(0, 600) } : null}
     />
   );

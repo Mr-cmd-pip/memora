@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenText, ClipboardPaste, FileArchive, FileImage, FileText, Presentation, NotebookPen, ShieldCheck, Sparkles } from "lucide-react";
+import { ScanLine, BookOpenText, ClipboardPaste, FileArchive, FileImage, FileText, Presentation, NotebookPen, ShieldCheck, Sparkles } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { usageAllowance } from "@/lib/ai";
@@ -22,6 +22,7 @@ const FORMAT_ICONS: Record<DocFormat, typeof FileText> = {
   doc: FileText,
   pptx: Presentation,
   image: FileImage,
+  scan: ScanLine,
   zip: FileArchive,
   text: ClipboardPaste,
 };
@@ -60,7 +61,12 @@ export default async function AiStudioPage() {
         <div className="min-w-0 space-y-8">
           <section aria-labelledby="upload-heading">
             <Card className="p-5 sm:p-6">
-              <h2 id="upload-heading" className="text-lg font-semibold">Add material</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="upload-heading" className="text-lg font-semibold">Add material</h2>
+                <ButtonLink href="/scan" variant="secondary" size="sm">
+                  <ScanLine className="h-4 w-4" aria-hidden /> Scan paper notes
+                </ButtonLink>
+              </div>
               <p className="mt-1 mb-4 text-sm text-muted">Upload a file or paste text, then turn it into flashcards or a summary.</p>
               <AddMaterial />
             </Card>

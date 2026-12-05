@@ -54,7 +54,14 @@ export const anthropicProvider: AiProvider = {
           ...(refusalFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
           output_config: { effort: req.effort, format: betaZodOutputFormat(req.schema) },
           system: req.system,
-          messages: [{ role: "user", content: req.prompt }],
+          messages: [
+            {
+              role: "user",
+              content: req.images?.length
+                ? [...req.images.map((i) => ({ type: "image" as const, source: { type: "base64" as const, media_type: i.mime, data: i.data } })), { type: "text" as const, text: req.prompt }]
+                : req.prompt,
+            },
+          ],
         },
         { timeout: req.timeoutMs },
       );

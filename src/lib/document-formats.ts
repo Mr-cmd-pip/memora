@@ -2,7 +2,7 @@
  * Supported upload formats, shared by the browser (accept list, prechecks, labels) and the server.
  */
 
-export const DOC_FORMATS = ["pdf", "txt", "md", "docx", "doc", "pptx", "image", "zip", "text"] as const;
+export const DOC_FORMATS = ["pdf", "txt", "md", "docx", "doc", "pptx", "image", "zip", "text", "scan"] as const;
 export type DocFormat = (typeof DOC_FORMATS)[number];
 export type DocUnit = "page" | "slide" | "section";
 
@@ -33,6 +33,7 @@ export const FORMAT_MIME: Record<DocFormat, string> = {
   image: "image/*",
   zip: "application/zip",
   text: "text/plain",
+  scan: "image/jpeg",
 };
 
 export const FORMAT_LABELS: Record<DocFormat, string> = {
@@ -45,6 +46,7 @@ export const FORMAT_LABELS: Record<DocFormat, string> = {
   image: "Image",
   zip: "ZIP",
   text: "Pasted text",
+  scan: "Camera scan",
 };
 
 export const extensionOf = (name: string) => (/\.([a-z0-9]{1,10})$/i.exec(name)?.[1] ?? "").toLowerCase();
@@ -56,7 +58,7 @@ export function formatOf(doc: { format: string; mimeType: string }): DocFormat {
 }
 
 export function unitOf(format: DocFormat): DocUnit {
-  return format === "pdf" ? "page" : format === "pptx" ? "slide" : "section";
+  return format === "pdf" || format === "scan" ? "page" : format === "pptx" ? "slide" : "section";
 }
 
 /** Strip the extension for titles ("lecture 3.pdf" → "lecture 3"). */

@@ -6,7 +6,7 @@ import { log } from "../logger";
 import { estimateCost, getAiSettings, type AiSettings } from "./config";
 import { anthropicProvider } from "./providers/anthropic";
 import { geminiProvider } from "./providers/gemini";
-import { ProviderError, PROVIDER_LABELS, type AiProvider, type Mode, type ProviderErrorKind, type ProviderId } from "./types";
+import { ProviderError, PROVIDER_LABELS, type AiProvider, type Mode, type ProviderErrorKind, type ProviderId, type RequestImage } from "./types";
 
 export const PROVIDERS: Record<ProviderId, AiProvider> = { gemini: geminiProvider, anthropic: anthropicProvider };
 
@@ -148,6 +148,8 @@ export type RunOptions<T extends z.ZodType> = {
   /** Explicit cache key (e.g. per document chunk). Defaults to a hash of the full request. */
   cacheKey?: string;
   chunkHash?: string;
+  /** Page photos to read. Their hashes are part of the cache key, so a different photo never reuses another's result. */
+  images?: RequestImage[];
   /** Skip reading the cache (the user explicitly asked for something new). The result is still cached. */
   fresh?: boolean;
   /** Don't cache at all (e.g. one-off card regeneration). */
@@ -159,6 +161,8 @@ export type RunOptions<T extends z.ZodType> = {
 export type RunResult<T> = { data: T; provider: ProviderId | "cache"; model: string; cached: boolean; fallback: boolean; inputTokens: number; outputTokens: number };
 
 export const PROMPT_VERSION = 2;
+/** What one photographed page is assumed to cost in input tokens, for quota estimates (providers charge roughly 260–1600). */
+export const IMAGE_TOKENS = 1600;
 const EFFORT: Record<Mode, "low" | "medium" | "high"> = { economy: "low", balanced: "medium", comprehensive: "high" };
 const TIMEOUT: Record<Mode, number> = { economy: 90_000, balanced: 150_000, comprehensive: 240_000 };
 /** Absolute ceiling on one logical request, across retries and fallback. */
@@ -180,7 +184,7 @@ export async function runAi<T extends z.ZodType>(opts: RunOptions<T>): Promise<R
   const settings = await getAiSettings();
   if (!settings.modesEnabled[opts.mode]) throw new AiError(`${opts.mode[0]!.toUpperCase()}${opts.mode.slice(1)} mode is turned off. Choose another mode.`, "invalid");
 
-  const key = opts.cacheKey ?? sha(JSON.stringify([PROMPT_VERSION, opts.kind, opts.mode, opts.schemaName, opts.system, opts.prompt]));
+  const key = opts.cacheKey ?? sha(JSON.stringify([PROMPT_VERSION, opts.kind, opts.mode, opts.schemaName, opts.system, opts.prompt, (opts.images ?? []).map((i) => sha(i.data))]));
 
   // 1. Cache (per user; never shared between users).
   if (!opts.noCache && !opts.fresh) {
@@ -222,7 +226,7 @@ async function execute<T extends z.ZodType>(opts: RunOptions<T>, settings: AiSet
   if (!configured.length) throw new AiError("AI features aren't set up on this server yet. An administrator needs to add an AI provider key.", "not_configured");
 
   // 3. Quotas and concurrency.
-  const estimate = estimateTokens(opts.system + opts.prompt) + opts.maxOutputTokens / 3;
+  const estimate = estimateTokens(opts.system + opts.prompt) + (opts.images?.length ?? 0) * IMAGE_TOKENS + opts.maxOutputTokens / 3;
   if (estimateTokens(opts.prompt) > settings.limits.maxInputTokensPerRequest) {
     throw new AiError("This material is too large for one request. Select a shorter section.", "too_long");
   }
@@ -258,6 +262,7 @@ async function execute<T extends z.ZodType>(opts: RunOptions<T>, settings: AiSet
               {
                 system: opts.system,
                 prompt: opts.prompt,
+                images: opts.images,
                 schema: opts.schema,
                 schemaName: opts.schemaName,
                 maxOutputTokens: opts.maxOutputTokens,

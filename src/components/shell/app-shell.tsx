@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import {
+import { ScanLine,
   BarChart3,
   Bookmark,
   Brain,
@@ -51,6 +51,7 @@ type NavItem = {
 const study: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/notes", label: "Notes", icon: BookOpenText },
+  { href: "/scan", label: "Scan notes", icon: ScanLine },
   { href: "/decks", label: "Flashcards", icon: Layers },
   { href: "/review", label: "Review", icon: Brain, badge: true },
   { href: "/ai", label: "AI Studio", icon: Sparkles },

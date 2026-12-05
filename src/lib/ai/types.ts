@@ -17,10 +17,15 @@ export const MODE_LABELS: Record<Mode, string> = {
   comprehensive: "Comprehensive",
 };
 
+/** A page photo sent for reading. Base64 JPEG, already resized and stripped of metadata by the browser. */
+export type RequestImage = { mime: "image/jpeg" | "image/png" | "image/webp"; data: string };
+
 /** One structured-output request, independent of provider. */
 export type StructuredRequest<T extends z.ZodType = z.ZodType> = {
   system: string;
   prompt: string;
+  /** Optional images shown to the model before the prompt (only for reading photographed pages). */
+  images?: RequestImage[];
   schema: T;
   schemaName: string;
   maxOutputTokens: number;

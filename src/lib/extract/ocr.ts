@@ -1,26 +1,37 @@
 import "server-only";
 import { ExtractError } from "./errors";
-import { imageSize, sniffImage } from "./text";
+import { checkImage } from "./image-check";
 
-/** Largest image (in pixels) accepted for text recognition. Checked from the header, before decoding. */
-export const MAX_IMAGE_PIXELS = 40_000_000;
+export { checkImage, MAX_IMAGE_PIXELS } from "./image-check";
+
 /** Most images recognised in one upload (a ZIP of photos, for example). */
 export const MAX_OCR_IMAGES = 12;
 /** Overall time allowed for text recognition in one upload. */
 const OCR_BUDGET_MS = 120_000;
 
-export type OcrResult = { text: string; confidence: number };
+/** A word the recogniser wasn't sure about, for the reader to check. */
+export type UncertainWord = { text: string; confidence: number };
+export type OcrResult = { text: string; confidence: number; uncertain: UncertainWord[] };
 
-/** Check an image's type and dimensions without decoding it. Throws a user-facing error. */
-export function checkImage(bytes: Uint8Array, name: string) {
-  const kind = sniffImage(bytes);
-  if (!kind) throw new ExtractError(`"${name}" isn't a PNG, JPEG or WebP image.`);
-  const size = imageSize(bytes, kind);
-  if (!size || size.width < 8 || size.height < 8) throw new ExtractError(`"${name}" couldn't be read as an image.`);
-  if (size.width * size.height > MAX_IMAGE_PIXELS || size.width > 20_000 || size.height > 20_000) {
-    throw new ExtractError(`"${name}" is too large (${size.width} × ${size.height} pixels). Resize it to under 40 megapixels.`);
-  }
-  return kind;
+/** Words below this confidence (0–100) are offered for checking. */
+export const UNCERTAIN_BELOW = 70;
+const MAX_UNCERTAIN = 40;
+
+type Blocks = { paragraphs?: { lines?: { words?: { text?: string; confidence?: number }[] }[] }[] }[] | null | undefined;
+
+/** Distinct low-confidence words, lowest first. Single characters and bare punctuation are noise. */
+export function uncertainWords(blocks: Blocks): UncertainWord[] {
+  const seen = new Map<string, number>();
+  for (const b of blocks ?? [])
+    for (const p of b.paragraphs ?? [])
+      for (const l of p.lines ?? [])
+        for (const w of l.words ?? []) {
+          const text = (w.text ?? "").trim();
+          const conf = w.confidence ?? 100;
+          if (conf >= UNCERTAIN_BELOW || !/[\p{L}\p{N}]{2,}/u.test(text)) continue;
+          seen.set(text, Math.min(seen.get(text) ?? 100, Math.round(conf)));
+        }
+  return [...seen].map(([text, confidence]) => ({ text, confidence })).sort((a, b) => a.confidence - b.confidence).slice(0, MAX_UNCERTAIN);
 }
 
 /**
@@ -44,8 +55,8 @@ export async function createOcr() {
         timer = setTimeout(() => reject(new ExtractError("Reading text from the images took too long. Upload fewer images at a time.")), left);
       });
       try {
-        const { data } = await Promise.race([worker.recognize(Buffer.from(bytes)), timeout]);
-        return { text: data.text ?? "", confidence: data.confidence ?? 0 };
+        const { data } = await Promise.race([worker.recognize(Buffer.from(bytes), {}, { text: true, blocks: true }), timeout]);
+        return { text: data.text ?? "", confidence: data.confidence ?? 0, uncertain: uncertainWords(data.blocks) };
       } catch (e) {
         if (e instanceof ExtractError) throw e;
         throw new ExtractError(`"${name}" couldn't be read as an image.`);

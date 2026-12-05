@@ -3,7 +3,7 @@ import Link from "next/link";
 import Form from "next/form";
 import type { ReactNode } from "react";
 import { SearchIcon } from "@/components/ui/search-status";
-import { BookOpenText, ChevronRight, Download, Folder, Plus, Search, Star, Trash2 } from "lucide-react";
+import { ScanLine, BookOpenText, ChevronRight, Download, Folder, Plus, Search, Star, Trash2 } from "lucide-react";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -212,6 +212,9 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
                     <Download className="h-4 w-4" aria-hidden /> Export all
                   </a>
                 )}
+                <ButtonLink href="/scan" variant="secondary">
+                  <ScanLine className="h-4 w-4" aria-hidden /> Scan
+                </ButtonLink>
                 <ButtonLink href={newHref}>
                   <Plus className="h-4 w-4" aria-hidden /> New note
                 </ButtonLink>

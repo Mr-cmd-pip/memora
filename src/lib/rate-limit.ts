@@ -72,6 +72,8 @@ export const LIMITS = {
   resetPerEmail: [3, 60 * 60_000],
   accountExport: [5, 60 * 60_000], // full data downloads, per account
   accountDelete: [5, 15 * 60_000], // password attempts when deleting an account
+  scanOcr: [60, 60 * 60_000], // pages read with on-server text recognition, per account
+  scanAi: [30, 60 * 60_000], // pages read with AI (uses the provider quota), per account
 } as const satisfies Record<string, readonly [number, number]>;
 
 export function limit(name: keyof typeof LIMITS, id: string) {

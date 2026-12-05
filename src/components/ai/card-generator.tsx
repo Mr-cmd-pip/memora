@@ -48,6 +48,7 @@ export function CardGenerator({
   decks,
   maxChars,
   remaining,
+  thenStudy,
   selection,
 }: {
   source: SourceInfo;
@@ -57,6 +58,8 @@ export function CardGenerator({
   /** Most material one run can cover (it is split into parts). */
   maxChars: number;
   remaining: number;
+  /** After saving, open the deck in this quiz mode instead of its page (set when the student asked for a quiz). */
+  thenStudy?: string | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -225,7 +228,7 @@ export function CardGenerator({
     }
     const { added, skipped } = res.data;
     toast.success(`Saved ${pluralize(added, "card")}${skipped ? ` (${skipped} duplicate${skipped === 1 ? "" : "s"} skipped)` : ""}`);
-    router.push(`/decks/${res.data.deckId}`);
+    router.push(thenStudy ? `/decks/${res.data.deckId}/study?mode=${thenStudy}` : `/decks/${res.data.deckId}`);
   }
 
   return (

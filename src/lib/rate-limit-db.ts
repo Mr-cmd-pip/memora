@@ -16,7 +16,7 @@ import { log } from "./logger";
  * in-memory limiter instead of failing, so a problem here can never lock everyone out.
  */
 
-type DurableName = "loginPerEmailIp" | "loginPerEmail" | "loginPerIp" | "registerPerIp" | "passwordChange" | "resetPerIp" | "resetPerEmail" | "emailSend" | "emailConfirm" | "accountDelete";
+type DurableName = "loginPerEmailIp" | "loginPerEmail" | "loginPerIp" | "registerPerIp" | "passwordChange" | "resetPerIp" | "resetPerEmail" | "emailSend" | "emailConfirm" | "accountDelete" | "scanOcr" | "scanAi";
 
 const keyOf = (name: string, id: string) => createHash("sha256").update(`${name}:${id}`).digest("hex");
 let lastPrune = 0;
