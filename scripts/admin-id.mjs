@@ -3,7 +3,7 @@
 // Usage: node scripts/admin-id.mjs you@example.com   (or: npm run admin:id -- you@example.com)
 // Check the creation date and username: if the account isn't one you created, someone else
 // registered that email first. Don't make it an admin.
-import { PrismaClient } from "@prisma/client";
+import { createDb } from "./db-client.mjs";
 
 const email = (process.argv[2] ?? "").trim().toLowerCase();
 if (!email) {
@@ -11,7 +11,7 @@ if (!email) {
   process.exit(1);
 }
 
-const db = new PrismaClient();
+const db = createDb();
 try {
   const user = await db.user.findUnique({ where: { email }, select: { id: true, username: true, createdAt: true, emailVerifiedAt: true } });
   if (!user) {

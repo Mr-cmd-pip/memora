@@ -141,7 +141,7 @@ For uptime monitoring, point any checker at `GET /api/health`. It returns `200 {
 
 ## 8. Without Docker
 
-On any host with Node.js 20.9 or newer:
+On any host with Node.js 20.19 or newer (Prisma 7 needs it):
 
 ```bash
 npm ci
