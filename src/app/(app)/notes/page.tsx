@@ -322,7 +322,7 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
               ) : (
                 <EmptyState
                   icon={trash ? <Trash2 className="h-5 w-5" /> : view === "favorites" ? <Star className="h-5 w-5" /> : <Folder className="h-5 w-5" />}
-                  title={trash ? "The trash is empty" : view === "favorites" ? "No favorites yet" : folder ? "This folder is empty" : "Nothing here"}
+                  title={trash ? "The trash is empty" : view === "favorites" ? "No favorites yet" : folder ? "This folder is empty" : "No notes match this view"}
                   description={
                     trash
                       ? "Notes you delete stay here for 30 days, so you can restore them."
