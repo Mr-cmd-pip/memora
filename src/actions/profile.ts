@@ -1,13 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { hashPassword, requireUser, revokeOtherSessions, verifyPassword } from "@/lib/auth";
+import { destroySession, hashPassword, requireUser, revokeOtherSessions, verifyPassword } from "@/lib/auth";
 import { fieldErrors, passwordChangeSchema, profileSchema } from "@/lib/validation";
 import { uniqueTarget } from "@/lib/tags";
 import { log } from "@/lib/logger";
 import { limit, retryMessage } from "@/lib/rate-limit";
+import { limitDurable } from "@/lib/rate-limit-db";
 import { sendEmailChange } from "@/lib/email-verification";
 
 export type FormState = {
@@ -41,7 +43,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
     if (await db.user.findUnique({ where: { email }, select: { id: true } })) {
       return { fieldErrors: { email: "That email is already in use" }, at: Date.now() };
     }
-    const rlEmail = limit("emailSend", user.id);
+    const rlEmail = await limitDurable("emailSend", user.id);
     if (!rlEmail.ok) return { fieldErrors: { email: retryMessage(rlEmail, "Too many confirmation emails") }, at: Date.now() };
   }
 
@@ -67,7 +69,7 @@ export async function updateProfile(_prev: FormState, formData: FormData): Promi
 
 export async function changePassword(_prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
-  const rl = limit("passwordChange", user.id);
+  const rl = await limitDurable("passwordChange", user.id);
   if (!rl.ok) return { error: retryMessage(rl), at: Date.now() };
   const parsed = passwordChangeSchema.safeParse({
     currentPassword: formData.get("currentPassword") ?? "",
@@ -87,6 +89,33 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
   // Anyone signed in elsewhere with the old password is signed out.
   await revokeOtherSessions(user.id);
   return { ok: true, message: "Password changed. Other devices have been signed out.", at: Date.now() };
+}
+
+/**
+ * Permanently delete the signed-in account and everything it owns. Needs the current password, so a
+ * stolen session alone can't do it. Other people's copies of this user's decks keep their attribution
+ * text, but with the name replaced.
+ */
+export async function deleteAccount(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const rl = await limitDurable("accountDelete", user.id);
+  if (!rl.ok) return { error: retryMessage(rl), at: Date.now() };
+  const password = String(formData.get("password") ?? "");
+  if (formData.get("confirm") !== "DELETE") return { fieldErrors: { confirm: 'Type DELETE to confirm' }, at: Date.now() };
+
+  const record = await db.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
+  if (!record || !password || !(await verifyPassword(password, record.passwordHash))) {
+    return { fieldErrors: { password: "Password is incorrect" }, at: Date.now() };
+  }
+
+  await db.$transaction([
+    db.deck.updateMany({ where: { sourceAuthorId: user.id }, data: { sourceAuthorName: "a deleted account" } }),
+    // Everything else the user owns (notes, decks, study history, documents, sessions...) goes with the user: those relations cascade.
+    db.user.delete({ where: { id: user.id } }),
+  ]);
+  log.info("account.deleted");
+  await destroySession();
+  redirect("/?account=deleted");
 }
 
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);

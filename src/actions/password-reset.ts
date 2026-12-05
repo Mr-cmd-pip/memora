@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { createSession, hashPassword } from "@/lib/auth";
 import { resetPassword as applyResetLink, sendPasswordReset } from "@/lib/email-verification";
-import { limit, retryMessage } from "@/lib/rate-limit";
+import { retryMessage } from "@/lib/rate-limit";
+import { firstBlocked, limitDurable } from "@/lib/rate-limit-db";
 import { clientIp } from "@/lib/request";
 import { fieldErrors, forgotPasswordSchema, resetPasswordSchema } from "@/lib/validation";
 import { log } from "@/lib/logger";
@@ -23,7 +24,7 @@ export async function requestPasswordReset(_prev: ForgotState, formData: FormDat
   const { email } = parsed.data;
 
   const ip = await clientIp();
-  const rl = [limit("resetPerIp", ip), limit("resetPerEmail", email)].find((r): r is { ok: false; retryAfterSec: number } => !r.ok);
+  const rl = await firstBlocked([limitDurable("resetPerIp", ip), limitDurable("resetPerEmail", email)]);
   if (rl) return { error: retryMessage(rl, "Too many reset requests"), email: raw };
 
   after(async () => {
@@ -38,7 +39,7 @@ export type ResetState = { error?: string; fieldErrors?: Record<string, string> 
 
 /** Sets the new password from a reset link, then signs in on this device only. */
 export async function resetPassword(_prev: ResetState, formData: FormData): Promise<ResetState> {
-  const rl = limit("emailConfirm", await clientIp());
+  const rl = await limitDurable("emailConfirm", await clientIp());
   if (!rl.ok) return { error: retryMessage(rl) };
   const parsed = resetPasswordSchema.safeParse({
     password: String(formData.get("password") ?? ""),

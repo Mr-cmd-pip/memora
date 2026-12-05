@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser, requireUser } from "@/lib/auth";
 import { confirmToken, notifyEmailChanged, sendVerificationEmail } from "@/lib/email-verification";
-import { limit, retryMessage } from "@/lib/rate-limit";
+import { retryMessage } from "@/lib/rate-limit";
+import { limitDurable } from "@/lib/rate-limit-db";
 import { clientIp } from "@/lib/request";
 import { log } from "@/lib/logger";
 import type { ActionResult } from "@/lib/validation";
@@ -13,7 +14,7 @@ import type { ActionResult } from "@/lib/validation";
 export async function resendVerification(): Promise<ActionResult> {
   const user = await requireUser();
   if (user.emailVerifiedAt) return { ok: true };
-  const rl = limit("emailSend", user.id);
+  const rl = await limitDurable("emailSend", user.id);
   if (!rl.ok) return { ok: false, error: retryMessage(rl, "Too many confirmation emails") };
   const sent = await sendVerificationEmail(user);
   return sent ? { ok: true } : { ok: false, error: "The email couldn't be sent. Please try again later." };
@@ -31,7 +32,7 @@ export type ConfirmState = { done?: boolean; email?: string; error?: string; sig
 
 /** Uses a confirmation link. Works whether or not the person is signed in. */
 export async function confirmEmail(_prev: ConfirmState, formData: FormData): Promise<ConfirmState> {
-  const rl = limit("emailConfirm", await clientIp());
+  const rl = await limitDurable("emailConfirm", await clientIp());
   if (!rl.ok) return { error: retryMessage(rl) };
   const r = await confirmToken(String(formData.get("token") ?? ""));
   if (!r.ok) {
