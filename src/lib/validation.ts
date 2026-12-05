@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { STUDY_MODES } from "./srs";
+import { MAX_PASSWORD_BYTES, containsPersonalInfo, isCommonPassword, passwordBytes } from "./password-strength";
 
 const email = z.string().trim().toLowerCase().email("Enter a valid email address").max(254);
 const password = z
   .string()
   .min(8, "Password must be at least 8 characters")
-  .max(128, "Password must be at most 128 characters");
+  .max(128, "Password must be at most 128 characters")
+  .refine((p) => passwordBytes(p) <= MAX_PASSWORD_BYTES, `Password is too long: use at most ${MAX_PASSWORD_BYTES} bytes (about ${MAX_PASSWORD_BYTES} characters)`)
+  .refine((p) => !isCommonPassword(p), "That password is too common. Pick something harder to guess, like a few unrelated words");
 
 export const username = z
   .string()
@@ -15,12 +18,17 @@ export const username = z
   .max(20, "Username must be at most 20 characters")
   .regex(/^[a-z0-9_]+$/, "Use only letters, numbers and underscores");
 
-export const registerSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(80),
-  username,
-  email,
-  password,
-});
+export const registerSchema = z
+  .object({
+    name: z.string().trim().min(1, "Name is required").max(80),
+    username,
+    email,
+    password,
+  })
+  .refine((d) => !containsPersonalInfo(d.password, d), {
+    message: "Don't build your password from your name, username or email",
+    path: ["password"],
+  });
 
 export const VISIBILITIES = ["PRIVATE", "UNLISTED", "PUBLIC"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];

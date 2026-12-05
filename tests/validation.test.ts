@@ -55,3 +55,24 @@ describe("studyResultSchema", () => {
     expect(studyResultSchema.safeParse({ deckId: "d", durationSec: 1, results: [] }).success).toBe(false);
   });
 });
+
+describe("password rules for new passwords", () => {
+  const ok = { name: "Ada Lovelace", username: "ada_l", email: "ada@example.com", password: "correct horse battery" };
+  const fails = (password: string, extra: Record<string, string> = {}) => !registerSchema.safeParse({ ...ok, ...extra, password }).success;
+  it("accepts a long passphrase", () => expect(fails("correct horse battery")).toBe(false));
+  it("turns away common passwords, with digits or symbols added", () => {
+    for (const p of ["password", "Password123", "12345678", "qwertyuiop", "P@ssw0rd", "iloveyou2024", "aaaaaaaa", "abcdefgh"]) expect(fails(p), p).toBe(true);
+  });
+  it("turns away passwords built from the person's own details", () => {
+    expect(fails("lovelace2024!")).toBe(true);
+    expect(fails("my-ada_l-secret")).toBe(true);
+  });
+  it("won't take a password bcrypt would silently cut at 72 bytes", () => {
+    expect(fails("a1b2c3d4e5".repeat(8))).toBe(true); // 80 bytes
+    expect(fails("héllo wörld ".repeat(7))).toBe(true); // under 128 characters but over 72 bytes
+  });
+  it("doesn't lock out anyone who signs in with an existing password", () => {
+    expect(loginSchema.safeParse({ email: "a@b.co", password: "password" }).success).toBe(true);
+    expect(loginSchema.safeParse({ email: "a@b.co", password: "x".repeat(100) }).success).toBe(true);
+  });
+});
