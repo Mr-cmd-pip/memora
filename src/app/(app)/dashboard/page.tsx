@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import {
+import { ScanLine,
   ArrowRight,
   BookOpenText,
   Bookmark,
@@ -49,6 +49,9 @@ export default async function DashboardPage() {
         <nav aria-label="Create" className="flex flex-wrap gap-2 lg:shrink-0">
           <ButtonLink href="/notes/new" variant="secondary" size="sm">
             <Plus className="h-4 w-4" aria-hidden /> New note
+          </ButtonLink>
+          <ButtonLink href="/scan" variant="secondary" size="sm">
+            <ScanLine className="h-4 w-4" aria-hidden /> Scan notes
           </ButtonLink>
           <ButtonLink href="/decks/new" variant="secondary" size="sm">
             <Plus className="h-4 w-4" aria-hidden /> New deck

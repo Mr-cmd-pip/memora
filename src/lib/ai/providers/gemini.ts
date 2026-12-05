@@ -80,7 +80,9 @@ export const geminiProvider: AiProvider = {
       const level = THINKING[req.effort];
       const r = await getClient().models.generateContent({
         model,
-        contents: req.prompt,
+        contents: req.images?.length
+          ? [{ role: "user", parts: [...req.images.map((i) => ({ inlineData: { mimeType: i.mime, data: i.data } })), { text: req.prompt }] }]
+          : req.prompt,
         config: {
           systemInstruction: req.system,
           responseMimeType: "application/json",
