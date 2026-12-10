@@ -122,6 +122,17 @@ export function ExtractStep({ pages, reader, onText }: { pages: ScanPage[]; read
                     className="mt-3 font-mono text-[0.9rem] leading-relaxed"
                     placeholder="No text was found on this page."
                   />
+                  {!!r.unclear && (
+                    <p className="mt-2 text-sm text-warning-ink">
+                      {r.unclear === 1 ? "1 line was" : `${r.unclear} lines were`} too hard to read and marked [unclear]. Check {r.unclear === 1 ? "it" : "them"} against your photo and type what it says.
+                    </p>
+                  )}
+                  {r.raw && r.raw.trim() !== r.text.trim() && (
+                    <details className="mt-3 rounded-lg border border-line bg-surface-muted px-3 py-2">
+                      <summary className="cursor-pointer text-sm font-medium text-ink-soft">Compare with what the scanner first read</summary>
+                      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-[0.8rem] leading-relaxed text-muted">{r.raw}</pre>
+                    </details>
+                  )}
                   {r.uncertain.length > 0 && (
                     <div className="mt-3">
                       <p className="text-sm font-medium text-ink-soft" id={`check-${p.id}`}>

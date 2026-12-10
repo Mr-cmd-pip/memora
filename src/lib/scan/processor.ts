@@ -1,7 +1,7 @@
-import { handle, type DetectResult, type RenderResult, type WorkerRequest } from "./process-core";
+import { handle, type DetectResult, type LayersResult, type RenderResult, type WorkerRequest } from "./process-core";
 import type { Enhance, Quad, Raster } from "./image-ops";
 
-type Pending = { resolve: (v: DetectResult | RenderResult) => void; reject: (e: Error) => void };
+type Pending = { resolve: (v: DetectResult | RenderResult | LayersResult) => void; reject: (e: Error) => void };
 type Job = WorkerRequest extends infer R ? (R extends { id: number } ? Omit<R, "id"> : never) : never;
 
 /**
@@ -20,7 +20,7 @@ export class Processor {
     if (this.worker || this.broken) return;
     try {
       const w = new Worker(new URL("./scan.worker.ts", import.meta.url), { type: "module" });
-      w.onmessage = (e: MessageEvent<{ id: number; ok: boolean; out?: DetectResult | RenderResult; error?: string }>) => {
+      w.onmessage = (e: MessageEvent<{ id: number; ok: boolean; out?: DetectResult | RenderResult | LayersResult; error?: string }>) => {
         const p = this.pending.get(e.data.id);
         if (!p) return;
         this.pending.delete(e.data.id);
@@ -45,7 +45,7 @@ export class Processor {
     this.pending.clear();
   }
 
-  private run<T extends DetectResult | RenderResult>(job: Job, copy: boolean): Promise<T> {
+  private run<T extends DetectResult | RenderResult | LayersResult>(job: Job, copy: boolean): Promise<T> {
     this.start();
     if (!this.worker) {
       this.mode = "main";
@@ -79,6 +79,10 @@ export class Processor {
   }
   render(raster: Raster, quad: Quad, enhance: Enhance, maxEdge: number) {
     return this.run<RenderResult>({ op: "render", raster, quad, enhance, maxEdge }, true);
+  }
+  /** Split a rendered page into main-notes and side-notes images. */
+  layers(raster: Raster) {
+    return this.run<LayersResult>({ op: "layers", raster }, true);
   }
   dispose() {
     this.worker?.terminate();

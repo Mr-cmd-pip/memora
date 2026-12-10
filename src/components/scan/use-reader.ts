@@ -6,7 +6,7 @@ import { ORIGINAL_LONG_EDGE, decodeToRaster, rasterToBlob, sha256Hex, shrinkForA
 import type { Processor } from "@/lib/scan/processor";
 import type { PageRead, ScanPage } from "@/lib/scan/types";
 
-type OcrReply = { ok: true; text: string; confidence: number; uncertain: { text: string; confidence: number }[] };
+export type OcrReply = { ok: true; text: string; raw: string; confidence: number; uncertain: { text: string; confidence: number }[]; unclear: number };
 type AiReply = { ok: true; text: string; uncertain: string[]; readable: boolean; cached: boolean };
 
 async function post<T>(url: string, blob: Blob, fields: Record<string, string>, signal: AbortSignal): Promise<T> {
@@ -23,6 +23,33 @@ async function post<T>(url: string, blob: Blob, fields: Record<string, string>, 
   const json = (await res.json().catch(() => null)) as ({ ok: boolean; error?: string } & Record<string, unknown>) | null;
   if (!res.ok || !json?.ok) throw new Error(json?.error ?? "We couldn't read that photo. Try again, or retake it in better light.");
   return json as unknown as T;
+}
+
+/** JPEG of a raster, lowering quality until it fits what the server accepts. */
+async function encodeWithinLimit(raster: Parameters<typeof rasterToBlob>[0]) {
+  let blob = await rasterToBlob(raster, JPEG_QUALITY);
+  for (const q of [0.7, 0.58, 0.45]) if (blob.size > MAX_PAGE_BYTES) blob = await rasterToBlob(raster, q);
+  if (blob.size > MAX_PAGE_BYTES) throw new Error("This page is too detailed to send. Crop it closer and try again.");
+  return blob;
+}
+
+const toRead = (r: OcrReply): PageRead => ({ text: r.text, raw: r.raw, source: "ocr", confidence: r.confidence, uncertain: r.uncertain.map((u) => u.text), unclear: r.unclear });
+
+/** Main notes first, then the side notes under their own heading, with confidence weighted by text length. */
+export function mergeReads(main: OcrReply, side: OcrReply): PageRead {
+  const a = toRead(main);
+  const b = toRead(side);
+  if (!b.text.trim()) return a;
+  const wa = Math.max(1, a.text.length);
+  const wb = Math.max(1, b.text.length);
+  return {
+    text: `${a.text}\n\n### Side notes\n\n${b.text}`.trim(),
+    raw: `${a.raw ?? ""}\n\n--- side notes ---\n\n${b.raw ?? ""}`.trim(),
+    source: "ocr",
+    confidence: Math.round(((a.confidence ?? 0) * wa + (b.confidence ?? 0) * wb) / (wa + wb)),
+    uncertain: [...new Set([...a.uncertain, ...b.uncertain])],
+    unclear: (a.unclear ?? 0) + (b.unclear ?? 0),
+  };
 }
 
 /** A page that was read but probably badly: low recognition confidence, or almost no text. */
@@ -55,14 +82,20 @@ export function useScanReader({
   }, [pages]);
 
   const prepare = useCallback(
-    async (page: ScanPage): Promise<{ blob: Blob; sha: string }> => {
+    async (page: ScanPage): Promise<NonNullable<ScanPage["processed"]>> => {
       if (page.processed) return page.processed;
       const raster = await decodeToRaster(page.original, ORIGINAL_LONG_EDGE);
       const out = await processor.render(raster, page.quad, page.enhance, OCR_LONG_EDGE);
-      let blob = await rasterToBlob(out.raster, JPEG_QUALITY);
-      for (const q of [0.7, 0.58, 0.45]) if (blob.size > MAX_PAGE_BYTES) blob = await rasterToBlob(out.raster, q);
-      if (blob.size > MAX_PAGE_BYTES) throw new Error("This page is too detailed to send. Crop it closer and try again.");
-      const processed = { blob, sha: await sha256Hex(blob) };
+      const blob = await encodeWithinLimit(out.raster);
+      // Split the main notes from side notes so each is read on its own. If that can't be done the whole page is read.
+      let layers: { main: Blob | null; side: Blob | null } | undefined;
+      try {
+        const lay = await processor.layers(out.raster);
+        if (lay.main && lay.side) layers = { main: await encodeWithinLimit(lay.main), side: await encodeWithinLimit(lay.side) };
+      } catch {
+        layers = undefined;
+      }
+      const processed = { blob, sha: await sha256Hex(blob), layers };
       update(page.id, { processed, sharp: out.sharp });
       return processed;
     },
@@ -104,9 +137,18 @@ export function useScanReader({
             update(p.id, { read: same, note: "This looks like the same photo as an earlier page, so its text was reused." });
             continue;
           }
-          setStatus(`Extracting text from ${label} (${n + 1} of ${todo.length})…`);
-          const r = await post<OcrReply>("/api/scan/ocr", processed.blob, {}, signal);
-          const read: PageRead = { text: r.text, source: "ocr", confidence: r.confidence, uncertain: r.uncertain.map((u) => u.text) };
+          const at = `${label} (${n + 1} of ${todo.length})`;
+          let read: PageRead;
+          if (processed.layers?.main && processed.layers.side) {
+            setStatus(`Extracting main notes from ${at}…`);
+            const main = await post<OcrReply>("/api/scan/ocr", processed.layers.main, {}, signal);
+            setStatus(`Extracting side notes from ${at}…`);
+            const side = await post<OcrReply>("/api/scan/ocr", processed.layers.side, {}, signal);
+            read = mergeReads(main, side);
+          } else {
+            setStatus(`Extracting text from ${at}…`);
+            read = toRead(await post<OcrReply>("/api/scan/ocr", processed.blob, {}, signal));
+          }
           done.set(processed.sha, read);
           update(p.id, { read, note: undefined });
         }

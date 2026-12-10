@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:contrast": "node scripts/check-contrast.mjs",
+    "bench:ocr": "node scripts/ocr-bench.mjs",
     "check": "npm run typecheck && npm run lint && npm run check:contrast && npm test",
     "setup": "prisma migrate deploy && prisma generate",
     "db:migrate": "prisma migrate dev",
