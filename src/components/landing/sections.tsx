@@ -95,7 +95,7 @@ export function Pillars() {
       {PILLARS.map((f) => (
         <li key={f.title} className="flex flex-col gap-2 py-5">
           <f.icon className="h-6 w-6 text-accent" aria-hidden />
-          <h3 className="mt-1 font-semibold text-ink">{f.title}</h3>
+          <h2 className="mt-1 font-semibold text-ink">{f.title}</h2>
           <p className="text-ink-soft">{f.body}</p>
         </li>
       ))}
