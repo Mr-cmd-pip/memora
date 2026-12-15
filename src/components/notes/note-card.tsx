@@ -59,7 +59,7 @@ export function NoteCard({
 }) {
   const href = note.deletedAt ? null : note.isDraft ? `/notes/${note.id}/edit` : `/notes/${note.id}`;
   const blurb = note.description || excerpt(note.excerpt);
-  const heading = title?.length ? <Marked parts={title} /> : note.title || <span className="text-muted italic">Untitled note</span>;
+  const heading = title?.length ? <Marked parts={title} /> : note.title || <span className="text-muted">Untitled note</span>;
   return (
     <Card className="group relative flex h-full flex-col p-4 transition-colors has-[a.note-link:hover]:border-line-strong has-[a.note-link:focus-visible]:outline-2 has-[a.note-link:focus-visible]:outline-offset-2 has-[a.note-link:focus-visible]:outline-accent">
       <div className="flex items-start justify-between gap-2">

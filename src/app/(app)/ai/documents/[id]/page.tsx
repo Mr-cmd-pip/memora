@@ -131,7 +131,7 @@ export default async function DocumentPage({
               {text.trim() ? (
                 <p className="max-h-96 overflow-y-auto text-sm leading-relaxed whitespace-pre-wrap text-ink-soft">{text}</p>
               ) : (
-                <p className="text-sm text-muted italic">No text on this {unit}.</p>
+                <p className="text-sm text-muted">No text on this {unit}.</p>
               )}
             </Card>
           </li>

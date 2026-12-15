@@ -68,8 +68,8 @@ export default async function Home() {
             <span />
           </div>
           <div className="hero-copy flex flex-col items-center">
-            <p className="mb-4 text-xs font-medium tracking-[0.14em] text-muted uppercase">{BRAND.tagline}</p>
-            <h1 id="hero-heading" className="max-w-3xl font-display text-4xl leading-[1.05] font-bold tracking-tight text-balance text-ink sm:text-5xl">
+            <p className="mb-4 text-sm font-medium text-muted">{BRAND.tagline.replace(/\.$/, "")}</p>
+            <h1 id="hero-heading" className="max-w-3xl font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance text-ink sm:text-5xl">
               Turn what you learn into what you remember.
             </h1>
             <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-soft sm:text-xl">

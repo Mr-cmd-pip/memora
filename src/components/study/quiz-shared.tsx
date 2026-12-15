@@ -228,7 +228,7 @@ export function QuizResults({
                   <p className="font-medium whitespace-pre-wrap">{a.prompt}</p>
                   <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-[8rem_1fr]">
                     <dt className="text-muted">Your answer</dt>
-                    <dd className={cn("whitespace-pre-wrap text-danger", !a.given && "italic")}>
+                    <dd className={cn("whitespace-pre-wrap text-danger")}>
                       <X className="mr-1 inline h-3.5 w-3.5" aria-hidden />
                       {a.given || "No answer"}
                     </dd>

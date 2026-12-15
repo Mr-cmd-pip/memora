@@ -47,7 +47,7 @@ function Palette() {
 }
 
 const typeScale = [
-  { name: "Display", cls: "font-display text-4xl font-bold tracking-tight", use: "Landing hero only" },
+  { name: "Display", cls: "font-display text-4xl font-semibold tracking-tight", use: "Landing hero only" },
   { name: "Page title", cls: "font-display text-3xl font-semibold", use: "h1 on app pages (text-2xl on phones)" },
   { name: "Section", cls: "font-display text-xl font-semibold", use: "h2" },
   { name: "Subsection", cls: "font-display text-base font-semibold", use: "h3, card titles" },

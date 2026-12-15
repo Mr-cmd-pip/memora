@@ -22,7 +22,7 @@ const logoSizes = { sm: "text-base", md: "text-lg", lg: "text-xl" };
 
 export function Logo({ size = "md", className }: { size?: keyof typeof logoSizes; className?: string }) {
   return (
-    <span className={cn("touch-target inline-flex items-center gap-2 font-display font-bold tracking-tight text-ink", logoSizes[size], className)}>
+    <span className={cn("touch-target inline-flex items-center gap-2 font-display font-semibold tracking-tight text-ink", logoSizes[size], className)}>
       <LogoMark />
       {/* Below 352px the wordmark would push the header controls off screen; the mark stays and the name stays for screen readers. */}
       <span className="max-[22rem]:sr-only">{BRAND.name}</span>

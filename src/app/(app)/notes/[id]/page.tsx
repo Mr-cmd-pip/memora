@@ -64,7 +64,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
           {note.isDraft && <Badge tone="warning">Draft</Badge>}
         </div>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          {note.title || <span className="text-muted italic">Untitled note</span>}
+          {note.title || <span className="text-muted">Untitled note</span>}
         </h1>
         {note.description && <p className="mt-3 text-lg text-muted text-pretty">{note.description}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">

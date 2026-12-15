@@ -107,7 +107,7 @@ export function FolderNav({ tree, counts, current }: { tree: FolderNode[]; count
 
       <div>
         <div className="mb-1 flex items-center justify-between gap-2 px-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted uppercase">Folders</h2>
+          <h2 className="text-xs font-medium text-muted">Folders</h2>
           <button
             type="button"
             className="toolbar-button text-muted"

@@ -109,7 +109,7 @@ function NavLink({
         {item.label}
         {item.badge && !!dueCount && (
           <span
-            className="ml-auto rounded-md bg-highlight px-1.5 text-xs font-bold text-on-highlight tabular-nums"
+            className="ml-auto rounded-md bg-highlight px-1.5 text-xs font-semibold text-on-highlight tabular-nums"
             aria-label={`${dueCount} due`}
           >
             {dueCount > 99 ? "99+" : dueCount}

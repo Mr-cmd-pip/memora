@@ -43,7 +43,7 @@ export function AppPreview() {
       <figure className="overflow-hidden rounded-2xl border border-line-strong bg-canvas shadow-lg">
         <div inert className="grid min-h-[26rem] select-none md:grid-cols-[12rem_1fr]" aria-hidden>
           <aside className="hidden border-r border-line bg-sunken/60 p-3 md:block">
-            <div className="mb-4 flex items-center gap-2 px-1.5 pt-1 font-display text-sm font-bold">
+            <div className="mb-4 flex items-center gap-2 px-1.5 pt-1 font-display text-sm font-semibold">
               <LogoMark className="h-5 w-5" /> Memora
             </div>
             <ul className="space-y-0.5 text-[0.8125rem]">
@@ -59,7 +59,7 @@ export function AppPreview() {
                   >
                     <n.icon className={cn("h-3.5 w-3.5", active ? "text-accent" : "text-muted")} />
                     {n.label}
-                    {n.label === "Review" && <span className="ml-auto rounded bg-highlight px-1 text-2xs font-bold text-on-highlight">12</span>}
+                    {n.label === "Review" && <span className="ml-auto rounded bg-highlight px-1 text-2xs font-semibold text-on-highlight">12</span>}
                   </li>
                 );
               })}
@@ -157,11 +157,11 @@ function StudyView() {
       </div>
       <div className="index-card mt-4 flex h-48 flex-col rounded-xl border border-line-strong shadow-md">
         <div className="flex h-14 items-center px-5 text-xs font-semibold text-muted">Question</div>
-        <p className="px-5 pt-1.5 font-display text-lg leading-8">Where does glycolysis take place?</p>
+        <p className="px-5 font-display text-lg leading-8">Where does glycolysis take place?</p>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 text-sm font-medium">
-        <span className="flex h-10 items-center justify-center rounded-lg border border-warning-line text-warning-ink">Need practice</span>
-        <span className="flex h-10 items-center justify-center rounded-lg border border-success-line text-success-ink">Know it</span>
+        <span className="flex h-10 items-center justify-center gap-2 rounded-lg border border-line-strong text-ink"><span aria-hidden className="h-2 w-2 rounded-full bg-warning" />Need practice</span>
+        <span className="flex h-10 items-center justify-center gap-2 rounded-lg border border-line-strong text-ink"><span aria-hidden className="h-2 w-2 rounded-full bg-success" />Know it</span>
       </div>
       <p className="mt-3 text-center text-xs text-muted">
         <Kbd>Space</Kbd> flip <span className="mx-1" /> <Kbd>1</Kbd>–<Kbd>4</Kbd> how sure you were

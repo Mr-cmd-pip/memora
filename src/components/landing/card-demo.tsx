@@ -98,7 +98,7 @@ export function CardDemo() {
                       {i + 1} of {CARDS.length}
                     </span>
                   </div>
-                  <p className="flex-1 px-6 pt-1.5 font-display text-2xl leading-8 font-medium text-ink">{card.q}</p>
+                  <p className="flex-1 px-6 font-display text-2xl leading-8 font-medium text-ink">{card.q}</p>
                   <span className="px-6 pb-3 text-right text-xs text-muted">Tap to flip</span>
                 </div>
                 <div
@@ -127,13 +127,9 @@ export function CardDemo() {
                     type="button"
                     onClick={() => rate(r)}
                     disabled={leaving}
-                    className={cn(
-                      "min-h-11 rounded-lg border bg-surface px-2 text-sm font-medium transition-colors",
-                      r <= 2
-                        ? "border-warning-line text-warning-ink hover:bg-warning-soft"
-                        : "border-success-line text-success-ink hover:bg-success-soft",
-                    )}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-2 text-sm font-medium text-ink transition-colors hover:bg-sunken disabled:opacity-60"
                   >
+                    <span aria-hidden className={cn("h-2 w-2 shrink-0 rounded-full", r <= 2 ? "bg-warning" : "bg-success")} />
                     {RATING_LABELS[r]}
                   </button>
                 ))}

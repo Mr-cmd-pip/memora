@@ -40,7 +40,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
               <p className="flex h-14 items-center px-5 text-sm font-semibold text-muted">Question</p>
               <p className="px-5 font-display text-lg leading-8 font-medium text-ink">Where does glycolysis take place?</p>
             </div>
-            <p className="mt-10 font-display text-3xl leading-tight font-bold tracking-tight text-balance text-ink">Review just in time.</p>
+            <p className="mt-10 font-display text-3xl leading-tight font-semibold tracking-tight text-balance text-ink">Review just in time.</p>
             <p className="mt-3 max-w-sm text-ink-soft">Memora brings each card back right before you would forget it.</p>
             <ul className="mt-8 space-y-5">
               {POINTS.map((p) => (
